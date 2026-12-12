@@ -28,42 +28,47 @@ model Drop {
 }
 
 model Order {
-  id                    String       @id @default(uuid())
-  orderNumber           String       @unique
-  userId                String
-  status                OrderStatus  @default(PENDING)
-  total                 Decimal      @db.Decimal(10, 2)
-  campaignDiscount      Decimal?     @db.Decimal(10, 2)
-  campaignName          String?
-  platformFeeAmount     Decimal?     @db.Decimal(10, 2)
-  connectedAccountId    String?
-  stripePaymentIntentId String?      @unique
-  shippingFirstName     String?
-  shippingLastName      String?
-  shippingEmail         String?
-  shippingPhone         String?
-  shippingAddress       String?
-  shippingCity          String?
-  shippingState         String?
-  shippingZipCode       String?
-  shippingCountry       String?
-  deliveryMethod        String?
-  pickupLocationId      String?
-  pickupLocationName    String?
-  shippingApartment     String?
+  id                      String       @id @default(uuid())
+  orderNumber             String       @unique
+  userId                  String
+  status                  OrderStatus  @default(PENDING)
+  total                   Decimal      @db.Decimal(10, 2)
+  campaignDiscount        Decimal?     @db.Decimal(10, 2)
+  campaignName            String?
+  platformFeeAmount       Decimal?     @db.Decimal(10, 2)
+  connectedAccountId      String?
+  stripePaymentIntentId   String?      @unique
+  shippingFirstName       String?
+  shippingLastName        String?
+  shippingEmail           String?
+  shippingPhone           String?
+  shippingAddress         String?
+  shippingCity            String?
+  shippingState           String?
+  shippingZipCode         String?
+  shippingCountry         String?
+  deliveryMethod          String?
+  pickupLocationId        String?
+  pickupLocationName      String?
+  shippingApartment       String?
   // "web" for the storefront, "pos" for sales taken at the table (/pos)
-  channel               String       @default("web")
+  channel                 String       @default("web")
   // POS only: "stripe_app" (charged in the Stripe Dashboard app). Null for web orders.
-  paymentMethod         String?
+  paymentMethod           String?
   // POS stripe_app sales: the transfer that sends the client their share
-  stripeTransferId      String?      @unique
-  createdAt             DateTime     @default(now())
-  updatedAt             DateTime     @updatedAt
-  archivedAt            DateTime?
-  User                  User         @relation(fields: [userId], references: [id])
-  OrderItem             OrderItem[]
-  WebhookLog            WebhookLog[]
-  StockHold             StockHold[]
+  stripeTransferId        String?      @unique
+  // POS refunds: when the card was refunded (status becomes CANCELLED) and the Stripe refund
+  refundedAt              DateTime?
+  stripeRefundId          String?      @unique
+  // POS QR sales: the Stripe Checkout session the customer scans to pay
+  stripeCheckoutSessionId String?      @unique
+  createdAt               DateTime     @default(now())
+  updatedAt               DateTime     @updatedAt
+  archivedAt              DateTime?
+  User                    User         @relation(fields: [userId], references: [id])
+  OrderItem               OrderItem[]
+  WebhookLog              WebhookLog[]
+  StockHold               StockHold[]
 }
 
 model OrderItem {

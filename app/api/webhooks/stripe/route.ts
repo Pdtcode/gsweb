@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { updateOrderStatus, getOrderByPaymentIntentId, restoreOrderStock, decrementOrderStock } from "@/app/actions/orderActions";
 import { DualSyncService } from "@/lib/dualSyncService";
-import prisma from "@/lib/prismaClient";
+import prisma, { prismaWrite } from "@/lib/prismaClient";
+import { handlePosPaymentIntent } from "@/lib/pos/qr";
 import { orderEventEmitter } from "@/lib/events/order-events";
 import "@/lib/services/email-service"; // Initialize email service
 
@@ -61,6 +62,21 @@ export async function POST(req: NextRequest) {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
         console.log("Payment Intent ID:", paymentIntent.id);
         console.log("Amount:", paymentIntent.amount, paymentIntent.currency);
+        // POS QR sales carry their order id in metadata; no confirmation email for walk-ins
+        if (
+          await handlePosPaymentIntent(
+            {
+              db: prismaWrite,
+              onPaid: async (orderId) => {
+                await DualSyncService.syncExistingOrderToSanity(orderId);
+              },
+            },
+            paymentIntent,
+          )
+        ) {
+          console.log("✅ POS QR sale recorded");
+          break;
+        }
         await handlePaymentSuccess(paymentIntent);
         break;
 

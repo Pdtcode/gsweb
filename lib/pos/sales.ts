@@ -14,6 +14,8 @@ import { InsufficientStockError, purgeExpiredHolds, reserveStock } from "@/lib/p
  *   2. markStripeAppSalePaid finds that payment, links it, takes the stock and
  *                           releases the holds, then sends the client their share
  *   or cancelSale           releases the holds
+ *   3. refundStripeAppSale  takes back the client's share, refunds the card and
+ *                           puts the items back in stock
  */
 export const STRIPE_APP_HOLD_MINUTES = 20;
 // How far before the sale started to look for its payment
@@ -30,7 +32,10 @@ export type PosErrorCode =
   | "cancelled"
   | "already_paid"
   | "invalid_choice"
-  | "payment_taken";
+  | "payment_taken"
+  | "not_paid"
+  | "refund_failed"
+  | "checkout_failed";
 
 const STATUS: Record<PosErrorCode, number> = {
   bad_request: 400,
@@ -42,6 +47,9 @@ const STATUS: Record<PosErrorCode, number> = {
   already_paid: 409,
   invalid_choice: 409,
   payment_taken: 409,
+  not_paid: 409,
+  refund_failed: 502,
+  checkout_failed: 502,
 };
 
 export class PosSaleError extends Error {
@@ -68,6 +76,10 @@ export interface PaymentGateway {
     orderId: string;
     orderNumber: string;
   }): Promise<{ id: string }>;
+  /** Refunds the whole payment. Must be idempotent per order. */
+  refund(args: { paymentIntentId: string; orderId: string; orderNumber: string }): Promise<{ id: string }>;
+  /** Takes back whatever is left of every transfer made for this order. Idempotent. */
+  reverseTransfers(args: { orderId: string; orderNumber: string }): Promise<{ reversalIds: string[] }>;
 }
 
 interface Clock {
@@ -89,7 +101,19 @@ export interface CreateSaleDeps extends Clock {
   connectedAccountId?: string;
 }
 
-export async function createStripeAppSale(deps: CreateSaleDeps, input: SaleInput) {
+export type PosPaymentMethod = "stripe_app" | "qr";
+
+/** Starts a sale to be charged in the Stripe Dashboard app. */
+export function createStripeAppSale(deps: CreateSaleDeps, input: SaleInput) {
+  return createPosSale(deps, input, { paymentMethod: "stripe_app", holdMinutes: STRIPE_APP_HOLD_MINUTES });
+}
+
+/** A PENDING POS order priced on the server, with its stock held for `holdMinutes`. */
+export async function createPosSale(
+  deps: CreateSaleDeps,
+  input: SaleInput,
+  { paymentMethod, holdMinutes }: { paymentMethod: PosPaymentMethod; holdMinutes: number },
+) {
   const now = (deps.now ?? (() => new Date()))();
   const lines = normalizeLines(input);
 
@@ -119,7 +143,7 @@ export async function createStripeAppSale(deps: CreateSaleDeps, input: SaleInput
   });
 
   const price = priceSale(priced);
-  const holdExpiresAt = new Date(now.getTime() + STRIPE_APP_HOLD_MINUTES * 60_000);
+  const holdExpiresAt = new Date(now.getTime() + holdMinutes * 60_000);
   const userId = await walkInUserId(deps.db);
 
   await purgeExpiredHolds(deps.db, now);
@@ -134,7 +158,7 @@ export async function createStripeAppSale(deps: CreateSaleDeps, input: SaleInput
             userId,
             status: "PENDING",
             channel: "pos",
-            paymentMethod: "stripe_app",
+            paymentMethod,
             deliveryMethod: "inperson",
             total: price.totalCents / 100,
             platformFeeAmount: price.serviceFeeCents / 100,
@@ -214,20 +238,37 @@ function posOrderNumber(now: Date) {
 }
 
 // ---------------------------------------------------------------------------
-// Read / cancel
+// Read / list / cancel
 // ---------------------------------------------------------------------------
 
+const SALE_INCLUDE = {
+  OrderItem: { include: { Product: { select: { name: true } }, ProductVariant: { select: { size: true, color: true } } } },
+  StockHold: { select: { expiresAt: true } },
+} satisfies Prisma.OrderInclude;
+
+type SaleRow = Prisma.OrderGetPayload<{ include: typeof SALE_INCLUDE }>;
+
 export async function getSale(db: PrismaClient, orderId: string) {
-  const order = await db.order.findFirst({
-    where: { id: orderId, channel: "pos" },
-    include: {
-      OrderItem: { include: { Product: { select: { name: true } }, ProductVariant: { select: { size: true, color: true } } } },
-      StockHold: { select: { expiresAt: true } },
-    },
-  });
+  const order = await db.order.findFirst({ where: { id: orderId, channel: "pos" }, include: SALE_INCLUDE });
 
   if (!order) throw new PosSaleError("sale_not_found", "Sale not found");
 
+  return toSaleView(order);
+}
+
+/** POS sales, newest first, for the payment history screen. */
+export async function listPosSales(db: PrismaClient, { limit = 50 }: { limit?: number } = {}) {
+  const orders = await db.order.findMany({
+    where: { channel: "pos" },
+    include: SALE_INCLUDE,
+    orderBy: { createdAt: "desc" },
+    take: Math.min(Math.max(1, Math.floor(limit)), 200),
+  });
+
+  return orders.map(toSaleView);
+}
+
+function toSaleView(order: SaleRow) {
   const holdTimes = order.StockHold.map((hold) => hold.expiresAt.getTime());
 
   return {
@@ -239,6 +280,7 @@ export async function getSale(db: PrismaClient, orderId: string) {
     serviceFeeCents: toCents(Number(order.platformFeeAmount ?? 0)),
     paymentIntentId: order.stripePaymentIntentId,
     transferId: order.stripeTransferId,
+    refundedAt: order.refundedAt,
     holdExpiresAt: holdTimes.length > 0 ? new Date(Math.min(...holdTimes)) : null,
     createdAt: order.createdAt,
     items: order.OrderItem.map((item) => ({
@@ -433,4 +475,93 @@ async function ensureTransfer(
 
     return { transferId: null, transferError: message };
   }
+}
+
+// ---------------------------------------------------------------------------
+// Refund
+// ---------------------------------------------------------------------------
+
+export interface RefundDeps extends Clock {
+  db: PrismaClient;
+  payments: PaymentGateway;
+  /** After the refund is saved, e.g. mirror the order to Sanity. Failures are logged, not thrown. */
+  onRefunded?: (orderId: string) => Promise<void>;
+}
+
+/**
+ * Refunds a paid POS sale in full. The client's share is taken back first, so
+ * the platform never pays a refund out of its own pocket; if that fails, the
+ * card isn't refunded. Both Stripe calls are idempotent, so a failed refund can
+ * simply be tried again. The order becomes CANCELLED with refundedAt set, and
+ * the items go back in stock unless `restock` is false (e.g. damaged).
+ */
+export async function refundStripeAppSale(
+  deps: RefundDeps,
+  orderId: string,
+  { restock = true }: { restock?: boolean } = {},
+) {
+  const now = (deps.now ?? (() => new Date()))();
+  const order = await deps.db.order.findFirst({ where: { id: orderId, channel: "pos" } });
+
+  if (!order) throw new PosSaleError("sale_not_found", "Sale not found");
+  if (order.refundedAt) return refundResult(order, order.stripeRefundId, false);
+  if (!order.stripePaymentIntentId || order.status === "PENDING" || order.status === "CANCELLED") {
+    throw new PosSaleError("not_paid", "This sale wasn't paid, so there's nothing to refund");
+  }
+
+  try {
+    await deps.payments.reverseTransfers({ orderId, orderNumber: order.orderNumber });
+  } catch (error) {
+    throw new PosSaleError(
+      "refund_failed",
+      `Couldn't take back the client's share, so the card wasn't refunded: ${errorMessage(error)}`,
+    );
+  }
+
+  let refundId: string;
+
+  try {
+    refundId = (
+      await deps.payments.refund({ paymentIntentId: order.stripePaymentIntentId, orderId, orderNumber: order.orderNumber })
+    ).id;
+  } catch (error) {
+    throw new PosSaleError("refund_failed", `Couldn't refund the card: ${errorMessage(error)}`);
+  }
+
+  const restocked = await deps.db.$transaction(async (tx) => {
+    // Only the first of two simultaneous refunds gets past this
+    const { count } = await tx.order.updateMany({
+      where: { id: orderId, refundedAt: null },
+      data: { status: "CANCELLED", refundedAt: now, stripeRefundId: refundId },
+    });
+
+    if (count === 0 || !restock) return false;
+
+    const items = await tx.orderItem.findMany({ where: { orderId }, select: { variantId: true, quantity: true } });
+
+    for (const item of items) {
+      if (!item.variantId) continue;
+      await tx.$executeRaw`UPDATE "ProductVariant" SET stock = stock + ${item.quantity} WHERE id = ${item.variantId}`;
+    }
+
+    return true;
+  });
+
+  if (deps.onRefunded) {
+    try {
+      await deps.onRefunded(orderId);
+    } catch (error) {
+      console.error(`[pos] onRefunded failed for ${order.orderNumber}:`, error);
+    }
+  }
+
+  return refundResult(order, refundId, restocked);
+}
+
+function refundResult(order: OrderRow, refundId: string | null, restocked: boolean) {
+  return { status: "refunded" as const, orderId: order.id, orderNumber: order.orderNumber, refundId, restocked };
+}
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
 }

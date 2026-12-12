@@ -58,6 +58,11 @@ model Order {
   paymentMethod         String?
   // POS stripe_app sales: the transfer that sends the client their share
   stripeTransferId      String?      @unique
+  // POS refunds: when the card was refunded (status becomes CANCELLED) and the Stripe refund
+  refundedAt            DateTime?
+  stripeRefundId        String?      @unique
+  // POS QR sales: the Stripe Checkout session the customer scans to pay
+  stripeCheckoutSessionId String?    @unique
   createdAt             DateTime     @default(now())
   updatedAt             DateTime     @updatedAt
   archivedAt            DateTime?

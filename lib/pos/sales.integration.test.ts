@@ -6,7 +6,9 @@ import {
   cancelSale,
   createStripeAppSale,
   getSale,
+  listPosSales,
   markStripeAppSalePaid,
+  refundStripeAppSale,
   STRIPE_APP_HOLD_MINUTES,
   type PaymentGateway,
 } from "@/lib/pos/sales";
@@ -46,6 +48,10 @@ function fakeGateway(payments: PaymentCandidate[] = [stripePayment()]) {
   return {
     listRecent: vi.fn(async (_since: Date) => payments),
     transfer: vi.fn(async (_args: Parameters<PaymentGateway["transfer"]>[0]) => ({ id: "tr_1" })),
+    refund: vi.fn(async (_args: Parameters<PaymentGateway["refund"]>[0]) => ({ id: "re_1" })),
+    reverseTransfers: vi.fn(async (_args: Parameters<PaymentGateway["reverseTransfers"]>[0]) => ({
+      reversalIds: ["trr_1"],
+    })),
   } satisfies PaymentGateway;
 }
 
@@ -332,5 +338,214 @@ describe("marking a Stripe-app sale paid", () => {
 
     expect(retry).toMatchObject({ status: "paid", transferId: "tr_1" });
     expect(await stockOf(ids["HOODIE-M"])).toBe(0);
+  });
+});
+
+describe("refunding a Stripe-app sale", () => {
+  async function paidSale(payments = fakeGateway()) {
+    const sale = await createStripeAppSale(deps(), hoodieAndSticker());
+
+    await markStripeAppSalePaid({ db, payments, connectedAccountId, now }, sale.orderId);
+
+    return sale;
+  }
+
+  it("refunds the card, takes back the client's share and puts the items back in stock", async () => {
+    const payments = fakeGateway();
+    const sale = await paidSale(payments);
+    const onRefunded = vi.fn(async () => {});
+
+    clock = minutes(30);
+    const result = await refundStripeAppSale({ db, payments, now, onRefunded }, sale.orderId);
+
+    expect(result).toMatchObject({
+      status: "refunded",
+      orderNumber: sale.orderNumber,
+      refundId: "re_1",
+    });
+    expect(payments.reverseTransfers).toHaveBeenCalledWith({
+      orderId: sale.orderId,
+      orderNumber: sale.orderNumber,
+    });
+    expect(payments.refund).toHaveBeenCalledWith({
+      paymentIntentId: "pi_tap_1",
+      orderId: sale.orderId,
+      orderNumber: sale.orderNumber,
+    });
+    expect(await db.order.findUniqueOrThrow({ where: { id: sale.orderId } })).toMatchObject({
+      status: "CANCELLED",
+      refundedAt: clock,
+      stripeRefundId: "re_1",
+    });
+    expect(await stockOf(ids["HOODIE-M"])).toBe(1);
+    expect(await stockOf(ids["STICKER-Default"])).toBe(10);
+    expect(onRefunded).toHaveBeenCalledWith(sale.orderId);
+  });
+
+  it("takes back the client's share before refunding the card", async () => {
+    const payments = fakeGateway();
+    const sale = await paidSale(payments);
+
+    await refundStripeAppSale({ db, payments, now }, sale.orderId);
+
+    expect(payments.reverseTransfers.mock.invocationCallOrder[0]).toBeLessThan(
+      payments.refund.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("can leave the items out of stock, e.g. when they come back damaged", async () => {
+    const payments = fakeGateway();
+    const sale = await paidSale(payments);
+
+    await refundStripeAppSale({ db, payments, now }, sale.orderId, {
+      restock: false,
+    });
+
+    expect(await stockOf(ids["HOODIE-M"])).toBe(0);
+    expect(await stockOf(ids["STICKER-Default"])).toBe(9);
+  });
+
+  it("refunds once: pressing Refund again changes nothing", async () => {
+    const payments = fakeGateway();
+    const sale = await paidSale(payments);
+
+    await refundStripeAppSale({ db, payments, now }, sale.orderId);
+    const again = await refundStripeAppSale({ db, payments, now }, sale.orderId);
+
+    expect(again.status).toBe("refunded");
+    expect(payments.refund).toHaveBeenCalledTimes(1);
+    expect(await stockOf(ids["STICKER-Default"])).toBe(10);
+  });
+
+  it("puts the stock back only once when Refund is pressed on two devices at the same time", async () => {
+    const payments = fakeGateway();
+    const sale = await paidSale(payments);
+
+    await Promise.all([
+      refundStripeAppSale({ db, payments, now }, sale.orderId),
+      refundStripeAppSale({ db, payments, now }, sale.orderId),
+    ]);
+
+    expect(await stockOf(ids["STICKER-Default"])).toBe(10);
+    expect(await stockOf(ids["HOODIE-M"])).toBe(1);
+  });
+
+  it("refuses to refund a sale that was never paid", async () => {
+    const payments = fakeGateway();
+    const pending = await createStripeAppSale(deps(), {
+      lines: [{ variantId: ids["HOODIE-L"], quantity: 1 }],
+    });
+    const cancelled = await createStripeAppSale(deps(), {
+      lines: [{ variantId: ids["HOODIE-L"], quantity: 1 }],
+    });
+
+    await cancelSale({ db }, cancelled.orderId);
+
+    await expect(refundStripeAppSale({ db, payments, now }, pending.orderId)).rejects.toMatchObject({
+      code: "not_paid",
+    });
+    await expect(refundStripeAppSale({ db, payments, now }, cancelled.orderId)).rejects.toMatchObject({
+      code: "not_paid",
+    });
+    await expect(refundStripeAppSale({ db, payments, now }, "missing")).rejects.toMatchObject({
+      code: "sale_not_found",
+    });
+    expect(payments.refund).not.toHaveBeenCalled();
+    expect(payments.reverseTransfers).not.toHaveBeenCalled();
+  });
+
+  it("doesn't refund the card when the client's share can't be taken back", async () => {
+    const payments = fakeGateway();
+    const sale = await paidSale(payments);
+
+    payments.reverseTransfers.mockRejectedValueOnce(new Error("Insufficient funds in the connected account"));
+
+    await expect(refundStripeAppSale({ db, payments, now }, sale.orderId)).rejects.toMatchObject({
+      code: "refund_failed",
+      message: expect.stringContaining("Insufficient funds"),
+    });
+    expect(payments.refund).not.toHaveBeenCalled();
+    expect((await db.order.findUniqueOrThrow({ where: { id: sale.orderId } })).status).toBe("PROCESSING");
+    expect(await stockOf(ids["HOODIE-M"])).toBe(0);
+  });
+
+  it("changes nothing when the card refund fails, so it can be tried again", async () => {
+    const payments = fakeGateway();
+    const sale = await paidSale(payments);
+
+    payments.refund.mockRejectedValueOnce(new Error("Stripe down"));
+
+    await expect(refundStripeAppSale({ db, payments, now }, sale.orderId)).rejects.toMatchObject({
+      code: "refund_failed",
+    });
+    expect(await db.order.findUniqueOrThrow({ where: { id: sale.orderId } })).toMatchObject({
+      status: "PROCESSING",
+      refundedAt: null,
+    });
+
+    expect((await refundStripeAppSale({ db, payments, now }, sale.orderId)).status).toBe("refunded");
+    expect(await stockOf(ids["HOODIE-M"])).toBe(1);
+  });
+
+  it("won't send the client their share again after a refund", async () => {
+    const payments = fakeGateway();
+    const sale = await paidSale(payments);
+
+    await refundStripeAppSale({ db, payments, now }, sale.orderId);
+
+    await expect(markStripeAppSalePaid({ db, payments, connectedAccountId, now }, sale.orderId)).rejects.toMatchObject({
+      code: "cancelled",
+    });
+    expect(payments.transfer).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("POS sales history", () => {
+  it("lists POS sales newest first with status, refund and items, leaving web orders out", async () => {
+    const payments = fakeGateway();
+    const first = await createStripeAppSale(deps(), hoodieAndSticker());
+
+    await markStripeAppSalePaid({ db, payments, connectedAccountId, now }, first.orderId);
+    await refundStripeAppSale({ db, payments, now }, first.orderId);
+
+    clock = minutes(10);
+    const second = await createStripeAppSale(deps(), {
+      lines: [{ variantId: ids["STICKER-Default"], quantity: 2 }],
+    });
+
+    await db.order.create({
+      data: {
+        orderNumber: "ORD-WEB-1",
+        userId: (await db.user.findFirstOrThrow()).id,
+        total: 10,
+        status: "PROCESSING",
+      },
+    });
+
+    const sales = await listPosSales(db);
+
+    expect(sales.map((s) => s.orderNumber)).toEqual([second.orderNumber, first.orderNumber]);
+    expect(sales[0]).toMatchObject({
+      status: "PENDING",
+      refundedAt: null,
+      totalCents: second.totalCents,
+    });
+    expect(sales[0].items).toEqual([expect.objectContaining({ sku: "STICKER-Default", quantity: 2 })]);
+    expect(sales[1]).toMatchObject({
+      status: "CANCELLED",
+      refundedAt: expect.any(Date),
+      paymentIntentId: "pi_tap_1",
+    });
+  });
+
+  it("returns at most the number asked for", async () => {
+    for (let i = 0; i < 3; i++) {
+      clock = minutes(1);
+      await createStripeAppSale(deps(), {
+        lines: [{ variantId: ids["STICKER-Default"], quantity: 1 }],
+      });
+    }
+
+    expect(await listPosSales(db, { limit: 2 })).toHaveLength(2);
   });
 });

@@ -2889,6 +2889,9 @@ export namespace Prisma {
     channel: string | null
     paymentMethod: string | null
     stripeTransferId: string | null
+    refundedAt: Date | null
+    stripeRefundId: string | null
+    stripeCheckoutSessionId: string | null
     createdAt: Date | null
     updatedAt: Date | null
     archivedAt: Date | null
@@ -2921,6 +2924,9 @@ export namespace Prisma {
     channel: string | null
     paymentMethod: string | null
     stripeTransferId: string | null
+    refundedAt: Date | null
+    stripeRefundId: string | null
+    stripeCheckoutSessionId: string | null
     createdAt: Date | null
     updatedAt: Date | null
     archivedAt: Date | null
@@ -2953,6 +2959,9 @@ export namespace Prisma {
     channel: number
     paymentMethod: number
     stripeTransferId: number
+    refundedAt: number
+    stripeRefundId: number
+    stripeCheckoutSessionId: number
     createdAt: number
     updatedAt: number
     archivedAt: number
@@ -2999,6 +3008,9 @@ export namespace Prisma {
     channel?: true
     paymentMethod?: true
     stripeTransferId?: true
+    refundedAt?: true
+    stripeRefundId?: true
+    stripeCheckoutSessionId?: true
     createdAt?: true
     updatedAt?: true
     archivedAt?: true
@@ -3031,6 +3043,9 @@ export namespace Prisma {
     channel?: true
     paymentMethod?: true
     stripeTransferId?: true
+    refundedAt?: true
+    stripeRefundId?: true
+    stripeCheckoutSessionId?: true
     createdAt?: true
     updatedAt?: true
     archivedAt?: true
@@ -3063,6 +3078,9 @@ export namespace Prisma {
     channel?: true
     paymentMethod?: true
     stripeTransferId?: true
+    refundedAt?: true
+    stripeRefundId?: true
+    stripeCheckoutSessionId?: true
     createdAt?: true
     updatedAt?: true
     archivedAt?: true
@@ -3182,6 +3200,9 @@ export namespace Prisma {
     channel: string
     paymentMethod: string | null
     stripeTransferId: string | null
+    refundedAt: Date | null
+    stripeRefundId: string | null
+    stripeCheckoutSessionId: string | null
     createdAt: Date
     updatedAt: Date
     archivedAt: Date | null
@@ -3233,6 +3254,9 @@ export namespace Prisma {
     channel?: boolean
     paymentMethod?: boolean
     stripeTransferId?: boolean
+    refundedAt?: boolean
+    stripeRefundId?: boolean
+    stripeCheckoutSessionId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     archivedAt?: boolean
@@ -3270,6 +3294,9 @@ export namespace Prisma {
     channel?: boolean
     paymentMethod?: boolean
     stripeTransferId?: boolean
+    refundedAt?: boolean
+    stripeRefundId?: boolean
+    stripeCheckoutSessionId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     archivedAt?: boolean
@@ -3303,6 +3330,9 @@ export namespace Prisma {
     channel?: boolean
     paymentMethod?: boolean
     stripeTransferId?: boolean
+    refundedAt?: boolean
+    stripeRefundId?: boolean
+    stripeCheckoutSessionId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     archivedAt?: boolean
@@ -3336,12 +3366,15 @@ export namespace Prisma {
     channel?: boolean
     paymentMethod?: boolean
     stripeTransferId?: boolean
+    refundedAt?: boolean
+    stripeRefundId?: boolean
+    stripeCheckoutSessionId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     archivedAt?: boolean
   }
 
-  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderNumber" | "userId" | "status" | "total" | "campaignDiscount" | "campaignName" | "platformFeeAmount" | "connectedAccountId" | "stripePaymentIntentId" | "shippingFirstName" | "shippingLastName" | "shippingEmail" | "shippingPhone" | "shippingAddress" | "shippingCity" | "shippingState" | "shippingZipCode" | "shippingCountry" | "deliveryMethod" | "pickupLocationId" | "pickupLocationName" | "shippingApartment" | "channel" | "paymentMethod" | "stripeTransferId" | "createdAt" | "updatedAt" | "archivedAt", ExtArgs["result"]["order"]>
+  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderNumber" | "userId" | "status" | "total" | "campaignDiscount" | "campaignName" | "platformFeeAmount" | "connectedAccountId" | "stripePaymentIntentId" | "shippingFirstName" | "shippingLastName" | "shippingEmail" | "shippingPhone" | "shippingAddress" | "shippingCity" | "shippingState" | "shippingZipCode" | "shippingCountry" | "deliveryMethod" | "pickupLocationId" | "pickupLocationName" | "shippingApartment" | "channel" | "paymentMethod" | "stripeTransferId" | "refundedAt" | "stripeRefundId" | "stripeCheckoutSessionId" | "createdAt" | "updatedAt" | "archivedAt", ExtArgs["result"]["order"]>
   export type OrderInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     User?: boolean | UserDefaultArgs<ExtArgs>
     OrderItem?: boolean | Order$OrderItemArgs<ExtArgs>
@@ -3391,6 +3424,9 @@ export namespace Prisma {
       channel: string
       paymentMethod: string | null
       stripeTransferId: string | null
+      refundedAt: Date | null
+      stripeRefundId: string | null
+      stripeCheckoutSessionId: string | null
       createdAt: Date
       updatedAt: Date
       archivedAt: Date | null
@@ -3847,6 +3883,9 @@ export namespace Prisma {
     readonly channel: FieldRef<"Order", 'String'>
     readonly paymentMethod: FieldRef<"Order", 'String'>
     readonly stripeTransferId: FieldRef<"Order", 'String'>
+    readonly refundedAt: FieldRef<"Order", 'DateTime'>
+    readonly stripeRefundId: FieldRef<"Order", 'String'>
+    readonly stripeCheckoutSessionId: FieldRef<"Order", 'String'>
     readonly createdAt: FieldRef<"Order", 'DateTime'>
     readonly updatedAt: FieldRef<"Order", 'DateTime'>
     readonly archivedAt: FieldRef<"Order", 'DateTime'>
@@ -11267,6 +11306,9 @@ export namespace Prisma {
     channel: 'channel',
     paymentMethod: 'paymentMethod',
     stripeTransferId: 'stripeTransferId',
+    refundedAt: 'refundedAt',
+    stripeRefundId: 'stripeRefundId',
+    stripeCheckoutSessionId: 'stripeCheckoutSessionId',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt',
     archivedAt: 'archivedAt'
@@ -11583,6 +11625,9 @@ export namespace Prisma {
     channel?: StringFilter<"Order"> | string
     paymentMethod?: StringNullableFilter<"Order"> | string | null
     stripeTransferId?: StringNullableFilter<"Order"> | string | null
+    refundedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
+    stripeRefundId?: StringNullableFilter<"Order"> | string | null
+    stripeCheckoutSessionId?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     archivedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
@@ -11619,6 +11664,9 @@ export namespace Prisma {
     channel?: SortOrder
     paymentMethod?: SortOrderInput | SortOrder
     stripeTransferId?: SortOrderInput | SortOrder
+    refundedAt?: SortOrderInput | SortOrder
+    stripeRefundId?: SortOrderInput | SortOrder
+    stripeCheckoutSessionId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     archivedAt?: SortOrderInput | SortOrder
@@ -11633,6 +11681,8 @@ export namespace Prisma {
     orderNumber?: string
     stripePaymentIntentId?: string
     stripeTransferId?: string
+    stripeRefundId?: string
+    stripeCheckoutSessionId?: string
     AND?: OrderWhereInput | OrderWhereInput[]
     OR?: OrderWhereInput[]
     NOT?: OrderWhereInput | OrderWhereInput[]
@@ -11658,6 +11708,7 @@ export namespace Prisma {
     shippingApartment?: StringNullableFilter<"Order"> | string | null
     channel?: StringFilter<"Order"> | string
     paymentMethod?: StringNullableFilter<"Order"> | string | null
+    refundedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     archivedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
@@ -11665,7 +11716,7 @@ export namespace Prisma {
     OrderItem?: OrderItemListRelationFilter
     WebhookLog?: WebhookLogListRelationFilter
     StockHold?: StockHoldListRelationFilter
-  }, "id" | "orderNumber" | "stripePaymentIntentId" | "stripeTransferId">
+  }, "id" | "orderNumber" | "stripePaymentIntentId" | "stripeTransferId" | "stripeRefundId" | "stripeCheckoutSessionId">
 
   export type OrderOrderByWithAggregationInput = {
     id?: SortOrder
@@ -11694,6 +11745,9 @@ export namespace Prisma {
     channel?: SortOrder
     paymentMethod?: SortOrderInput | SortOrder
     stripeTransferId?: SortOrderInput | SortOrder
+    refundedAt?: SortOrderInput | SortOrder
+    stripeRefundId?: SortOrderInput | SortOrder
+    stripeCheckoutSessionId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     archivedAt?: SortOrderInput | SortOrder
@@ -11734,6 +11788,9 @@ export namespace Prisma {
     channel?: StringWithAggregatesFilter<"Order"> | string
     paymentMethod?: StringNullableWithAggregatesFilter<"Order"> | string | null
     stripeTransferId?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    refundedAt?: DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
+    stripeRefundId?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    stripeCheckoutSessionId?: StringNullableWithAggregatesFilter<"Order"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
     archivedAt?: DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
@@ -12282,6 +12339,9 @@ export namespace Prisma {
     channel?: string
     paymentMethod?: string | null
     stripeTransferId?: string | null
+    refundedAt?: Date | string | null
+    stripeRefundId?: string | null
+    stripeCheckoutSessionId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
@@ -12318,6 +12378,9 @@ export namespace Prisma {
     channel?: string
     paymentMethod?: string | null
     stripeTransferId?: string | null
+    refundedAt?: Date | string | null
+    stripeRefundId?: string | null
+    stripeCheckoutSessionId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
@@ -12352,6 +12415,9 @@ export namespace Prisma {
     channel?: StringFieldUpdateOperationsInput | string
     paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
     stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeCheckoutSessionId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -12388,6 +12454,9 @@ export namespace Prisma {
     channel?: StringFieldUpdateOperationsInput | string
     paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
     stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeCheckoutSessionId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -12423,6 +12492,9 @@ export namespace Prisma {
     channel?: string
     paymentMethod?: string | null
     stripeTransferId?: string | null
+    refundedAt?: Date | string | null
+    stripeRefundId?: string | null
+    stripeCheckoutSessionId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
@@ -12454,6 +12526,9 @@ export namespace Prisma {
     channel?: StringFieldUpdateOperationsInput | string
     paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
     stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeCheckoutSessionId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -12486,6 +12561,9 @@ export namespace Prisma {
     channel?: StringFieldUpdateOperationsInput | string
     paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
     stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeCheckoutSessionId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -13208,6 +13286,9 @@ export namespace Prisma {
     channel?: SortOrder
     paymentMethod?: SortOrder
     stripeTransferId?: SortOrder
+    refundedAt?: SortOrder
+    stripeRefundId?: SortOrder
+    stripeCheckoutSessionId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     archivedAt?: SortOrder
@@ -13246,6 +13327,9 @@ export namespace Prisma {
     channel?: SortOrder
     paymentMethod?: SortOrder
     stripeTransferId?: SortOrder
+    refundedAt?: SortOrder
+    stripeRefundId?: SortOrder
+    stripeCheckoutSessionId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     archivedAt?: SortOrder
@@ -13278,6 +13362,9 @@ export namespace Prisma {
     channel?: SortOrder
     paymentMethod?: SortOrder
     stripeTransferId?: SortOrder
+    refundedAt?: SortOrder
+    stripeRefundId?: SortOrder
+    stripeCheckoutSessionId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     archivedAt?: SortOrder
@@ -14770,6 +14857,9 @@ export namespace Prisma {
     channel?: string
     paymentMethod?: string | null
     stripeTransferId?: string | null
+    refundedAt?: Date | string | null
+    stripeRefundId?: string | null
+    stripeCheckoutSessionId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
@@ -14805,6 +14895,9 @@ export namespace Prisma {
     channel?: string
     paymentMethod?: string | null
     stripeTransferId?: string | null
+    refundedAt?: Date | string | null
+    stripeRefundId?: string | null
+    stripeCheckoutSessionId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
@@ -14916,6 +15009,9 @@ export namespace Prisma {
     channel?: StringFieldUpdateOperationsInput | string
     paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
     stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeCheckoutSessionId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -14951,6 +15047,9 @@ export namespace Prisma {
     channel?: StringFieldUpdateOperationsInput | string
     paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
     stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeCheckoutSessionId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -15390,6 +15489,9 @@ export namespace Prisma {
     channel?: string
     paymentMethod?: string | null
     stripeTransferId?: string | null
+    refundedAt?: Date | string | null
+    stripeRefundId?: string | null
+    stripeCheckoutSessionId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
@@ -15425,6 +15527,9 @@ export namespace Prisma {
     channel?: string
     paymentMethod?: string | null
     stripeTransferId?: string | null
+    refundedAt?: Date | string | null
+    stripeRefundId?: string | null
+    stripeCheckoutSessionId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
@@ -15499,6 +15604,9 @@ export namespace Prisma {
     channel?: StringFieldUpdateOperationsInput | string
     paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
     stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeCheckoutSessionId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -15534,6 +15642,9 @@ export namespace Prisma {
     channel?: StringFieldUpdateOperationsInput | string
     paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
     stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeCheckoutSessionId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -15598,6 +15709,9 @@ export namespace Prisma {
     channel?: string
     paymentMethod?: string | null
     stripeTransferId?: string | null
+    refundedAt?: Date | string | null
+    stripeRefundId?: string | null
+    stripeCheckoutSessionId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
@@ -15632,6 +15746,9 @@ export namespace Prisma {
     channel?: string
     paymentMethod?: string | null
     stripeTransferId?: string | null
+    refundedAt?: Date | string | null
+    stripeRefundId?: string | null
+    stripeCheckoutSessionId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
@@ -15696,6 +15813,9 @@ export namespace Prisma {
     channel?: StringFilter<"Order"> | string
     paymentMethod?: StringNullableFilter<"Order"> | string | null
     stripeTransferId?: StringNullableFilter<"Order"> | string | null
+    refundedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
+    stripeRefundId?: StringNullableFilter<"Order"> | string | null
+    stripeCheckoutSessionId?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     archivedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
@@ -15727,6 +15847,9 @@ export namespace Prisma {
     channel?: string
     paymentMethod?: string | null
     stripeTransferId?: string | null
+    refundedAt?: Date | string | null
+    stripeRefundId?: string | null
+    stripeCheckoutSessionId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
@@ -15762,6 +15885,9 @@ export namespace Prisma {
     channel?: string
     paymentMethod?: string | null
     stripeTransferId?: string | null
+    refundedAt?: Date | string | null
+    stripeRefundId?: string | null
+    stripeCheckoutSessionId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
@@ -15811,6 +15937,9 @@ export namespace Prisma {
     channel?: StringFieldUpdateOperationsInput | string
     paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
     stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeCheckoutSessionId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -15846,6 +15975,9 @@ export namespace Prisma {
     channel?: StringFieldUpdateOperationsInput | string
     paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
     stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeCheckoutSessionId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -16175,6 +16307,9 @@ export namespace Prisma {
     channel?: string
     paymentMethod?: string | null
     stripeTransferId?: string | null
+    refundedAt?: Date | string | null
+    stripeRefundId?: string | null
+    stripeCheckoutSessionId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
@@ -16206,6 +16341,9 @@ export namespace Prisma {
     channel?: StringFieldUpdateOperationsInput | string
     paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
     stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeCheckoutSessionId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -16240,6 +16378,9 @@ export namespace Prisma {
     channel?: StringFieldUpdateOperationsInput | string
     paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
     stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeCheckoutSessionId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -16274,6 +16415,9 @@ export namespace Prisma {
     channel?: StringFieldUpdateOperationsInput | string
     paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
     stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    stripeRefundId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeCheckoutSessionId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null

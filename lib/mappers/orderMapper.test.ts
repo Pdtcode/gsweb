@@ -37,6 +37,14 @@ describe("order mapper", () => {
     });
   });
 
+  it("maps when a POS sale was refunded", () => {
+    expect(mapNeonOrderToSanity(order({ status: "CANCELLED", refundedAt: new Date("2026-12-12T18:30:00Z") }))).toMatchObject({
+      status: "CANCELLED",
+      refundedAt: "2026-12-12T18:30:00.000Z",
+    });
+    expect(mapNeonOrderToSanity(order())).not.toHaveProperty("refundedAt");
+  });
+
   it("leaves the POS fields out for web orders that predate them", () => {
     const doc = mapNeonOrderToSanity(order());
 

@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /**
  * The POS screen (/pos): sign in with the POS PIN, build a sale, charge it in
- * the Stripe Dashboard app, then Mark paid or Cancel. Stock is held on the
- * server from "Charge" until one of those (or the hold expires).
+ * the Stripe Dashboard app (then Mark paid or Cancel), or show a QR code the
+ * customer scans to pay on their own phone (paid is detected by itself). Stock is held on the
+ * server from "Charge" until one of those (or the hold expires). History lists
+ * past sales, where a paid sale can be refunded.
  * See docs/pos-plan.md, "Interim card payments".
  */
 
@@ -41,6 +43,18 @@ interface Sale {
   status: string;
   totalCents: number;
   holdExpiresAt: string | null;
+  paymentMethod?: string | null;
+}
+
+type PayBy = "qr" | "stripe_app";
+
+interface SaleRecord extends Sale {
+  serviceFeeCents: number;
+  paymentIntentId: string | null;
+  transferId: string | null;
+  refundedAt: string | null;
+  createdAt: string;
+  items: Array<{ name: string; sku: string; size: string | null; color: string | null; quantity: number; priceCents: number }>;
 }
 
 interface PaymentOption {
@@ -57,12 +71,19 @@ type Screen =
   | { name: "login" }
   | { name: "sell" }
   | { name: "charging"; sale: Sale }
+  | { name: "qr"; sale: Sale; qrDataUrl?: string }
+  | { name: "history" }
   | { name: "paid"; sale: Sale; transferError?: string };
 
 const ACTIVE_SALE_KEY = "pos-active-sale";
 const SERVICE_FEE_RATE = 0.05;
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+
+// The screen that waits for an unpaid sale's payment
+function payScreen(sale: Sale): Screen {
+  return sale.paymentMethod === "qr" ? { name: "qr", sale } : { name: "charging", sale };
+}
 
 function variantLabel(variant: Variant) {
   if (variant.size === "Default" && !variant.color) return "";
@@ -112,7 +133,7 @@ export function PosApp() {
       if (activeId) {
         const res = await api<Sale>(`/api/pos/sale/${activeId}`);
 
-        if (res.ok && res.body.status === "PENDING") return setScreen({ name: "charging", sale: res.body });
+        if (res.ok && res.body.status === "PENDING") return setScreen(payScreen(res.body));
         localStorage.removeItem(ACTIVE_SALE_KEY);
       }
       setScreen({ name: "sell" });
@@ -135,10 +156,10 @@ export function PosApp() {
     setScreen({ name: "login" });
   };
 
-  const charge = async () => {
+  const charge = async (payBy: PayBy) => {
     setBusy(true);
     setError(null);
-    const res = await api<Sale & { orderId: string }>("/api/pos/sale", {
+    const res = await api<Sale & { orderId: string; qrDataUrl?: string }>(payBy === "qr" ? "/api/pos/sale/qr" : "/api/pos/sale", {
       method: "POST",
       body: JSON.stringify({ lines: cart.map((line) => ({ variantId: line.variantId, quantity: line.quantity })) }),
     });
@@ -152,7 +173,11 @@ export function PosApp() {
     }
 
     localStorage.setItem(ACTIVE_SALE_KEY, res.body.orderId);
-    setScreen({ name: "charging", sale: { ...res.body, status: "PENDING" } });
+    setScreen(
+      payBy === "qr"
+        ? { name: "qr", sale: { ...res.body, status: "PENDING" }, qrDataUrl: res.body.qrDataUrl }
+        : { name: "charging", sale: { ...res.body, status: "PENDING" } },
+    );
   };
 
   const finishSale = async (next: Screen) => {
@@ -168,8 +193,26 @@ export function PosApp() {
       <header className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
         <h1 className="text-lg font-semibold">GS POS</h1>
         {screen.name === "sell" && (
-          <button className="text-sm underline" type="button" onClick={logout}>
-            Sign out
+          <div className="flex gap-4">
+            <button className="text-sm underline" type="button" onClick={() => setScreen({ name: "history" })}>
+              History
+            </button>
+            <button className="text-sm underline" type="button" onClick={logout}>
+              Sign out
+            </button>
+          </div>
+        )}
+        {screen.name === "history" && (
+          <button
+            className="text-sm underline"
+            type="button"
+            onClick={async () => {
+              setError(null);
+              await loadCatalog();
+              setScreen({ name: "sell" });
+            }}
+          >
+            Back to till
           </button>
         )}
       </header>
@@ -192,6 +235,26 @@ export function PosApp() {
           onCancelled={() => finishSale({ name: "sell" })}
           onError={setError}
           onPaid={(transferError) => finishSale({ name: "paid", sale: screen.sale, transferError })}
+          onSignedOut={() => setScreen({ name: "login" })}
+        />
+      )}
+      {screen.name === "qr" && (
+        <QrScreen
+          initialQr={screen.qrDataUrl}
+          sale={screen.sale}
+          onCancelled={() => finishSale({ name: "sell" })}
+          onError={setError}
+          onPaid={() => finishSale({ name: "paid", sale: screen.sale })}
+          onSignedOut={() => setScreen({ name: "login" })}
+        />
+      )}
+      {screen.name === "history" && (
+        <HistoryScreen
+          onError={setError}
+          onResume={(sale) => {
+            localStorage.setItem(ACTIVE_SALE_KEY, sale.orderId);
+            setScreen(payScreen(sale));
+          }}
           onSignedOut={() => setScreen({ name: "login" })}
         />
       )}
@@ -247,7 +310,7 @@ function SellScreen({
   cart: CartLine[];
   setCart: React.Dispatch<React.SetStateAction<CartLine[]>>;
   busy: boolean;
-  onCharge: () => void;
+  onCharge: (payBy: PayBy) => void;
 }) {
   const [query, setQuery] = useState("");
   const [picking, setPicking] = useState<Product | null>(null);
@@ -394,9 +457,17 @@ function SellScreen({
           className="mt-4 w-full rounded-lg bg-neutral-900 py-3 font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-neutral-900"
           disabled={busy || cart.length === 0}
           type="button"
-          onClick={onCharge}
+          onClick={() => onCharge("qr")}
         >
-          {busy ? "Holding stock…" : "Charge in Stripe app"}
+          {busy ? "Holding stock…" : "Charge by QR code"}
+        </button>
+        <button
+          className="mt-2 w-full rounded-lg border border-neutral-300 py-3 font-semibold disabled:opacity-40 dark:border-neutral-700"
+          disabled={busy || cart.length === 0}
+          type="button"
+          onClick={() => onCharge("stripe_app")}
+        >
+          Tap in Stripe app
         </button>
       </aside>
 
@@ -573,6 +644,377 @@ function PaidScreen({ sale, transferError, onNext }: { sale: Sale; transferError
         onClick={onNext}
       >
         New sale
+      </button>
+    </div>
+  );
+}
+
+function saleStatus(sale: SaleRecord, now: number): { label: string; tone: string } {
+  if (sale.refundedAt)
+    return {
+      label: "Refunded",
+      tone: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
+    };
+  if (sale.status === "CANCELLED") {
+    return {
+      label: "Cancelled",
+      tone: "bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300",
+    };
+  }
+  if (sale.status === "PENDING") {
+    const held = sale.holdExpiresAt && new Date(sale.holdExpiresAt).getTime() > now;
+
+    return {
+      label: held ? "Waiting for payment" : "Unpaid, hold expired",
+      tone: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
+    };
+  }
+
+  return {
+    label: "Paid",
+    tone: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200",
+  };
+}
+
+const isPaid = (sale: SaleRecord) => !sale.refundedAt && sale.status !== "PENDING" && sale.status !== "CANCELLED";
+
+function HistoryScreen({
+  onResume,
+  onError,
+  onSignedOut,
+}: {
+  onResume: (sale: Sale) => void;
+  onError: (message: string | null) => void;
+  onSignedOut: () => void;
+}) {
+  const [sales, setSales] = useState<SaleRecord[] | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const res = await api<{ sales: SaleRecord[] }>("/api/pos/sales");
+
+    if (res.status === 401) return onSignedOut();
+    if (!res.ok) return onError(res.body.error || "Couldn't load the history");
+    setSales(res.body.sales);
+  }, [onError, onSignedOut]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (!sales) return <p className="p-6 text-center">Loading…</p>;
+  if (sales.length === 0) return <p className="p-6 text-center">No POS sales yet.</p>;
+
+  const now = Date.now();
+  const paidToday = sales.filter(
+    (sale) => isPaid(sale) && new Date(sale.createdAt).toDateString() === new Date(now).toDateString(),
+  );
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-3 p-4">
+      <p className="text-sm text-neutral-500">
+        Today: {paidToday.length} paid {paidToday.length === 1 ? "sale" : "sales"},{" "}
+        {money(paidToday.reduce((sum, sale) => sum + sale.totalCents, 0))}
+      </p>
+      <ul className="flex flex-col gap-2">
+        {sales.map((sale) => {
+          const status = saleStatus(sale, now);
+          const open = openId === sale.orderId;
+
+          return (
+            <li
+              key={sale.orderId}
+              className="rounded-lg border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
+            >
+              <button
+                aria-expanded={open}
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                type="button"
+                onClick={() => setOpenId(open ? null : sale.orderId)}
+              >
+                <span className="min-w-0">
+                  <span className="block font-semibold">{money(sale.totalCents)}</span>
+                  <span className="block truncate text-xs text-neutral-500">
+                    {new Date(sale.createdAt).toLocaleString([], {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}{" "}
+                    · {sale.items.map((item) => `${item.quantity}× ${item.name}`).join(", ")}
+                  </span>
+                </span>
+                <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${status.tone}`}>
+                  {status.label}
+                </span>
+              </button>
+              {open && (
+                <SaleDetail
+                  sale={sale}
+                  onChanged={load}
+                  onError={onError}
+                  onResume={() => onResume(sale)}
+                  onSignedOut={onSignedOut}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function SaleDetail({
+  sale,
+  onChanged,
+  onResume,
+  onError,
+  onSignedOut,
+}: {
+  sale: SaleRecord;
+  onChanged: () => Promise<void>;
+  onResume: () => void;
+  onError: (message: string | null) => void;
+  onSignedOut: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [restock, setRestock] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const refund = async () => {
+    setBusy(true);
+    onError(null);
+    const res = await api<{ restocked: boolean }>(`/api/pos/sale/${sale.orderId}/refund`, {
+      method: "POST",
+      body: JSON.stringify({ restock }),
+    });
+
+    setBusy(false);
+    if (res.status === 401) return onSignedOut();
+    if (!res.ok) return onError(res.body.error || "Couldn't refund");
+    setConfirming(false);
+    setNotice(`Refunded ${money(sale.totalCents)}${res.body.restocked ? ". The items are back in stock." : "."}`);
+    await onChanged();
+  };
+
+  // Mark paid again on a paid sale only retries the client's transfer
+  const retryTransfer = async () => {
+    setBusy(true);
+    onError(null);
+    const res = await api<{ transferError?: string }>(`/api/pos/sale/${sale.orderId}/mark-paid`, {
+      method: "POST",
+      body: "{}",
+    });
+
+    setBusy(false);
+    if (res.status === 401) return onSignedOut();
+    if (!res.ok || res.body.transferError) return onError(res.body.error || res.body.transferError || "Retry failed");
+    await onChanged();
+  };
+
+  return (
+    <div className="flex flex-col gap-3 border-t border-neutral-200 px-4 py-3 text-sm dark:border-neutral-800">
+      <p className="text-xs text-neutral-500">{sale.orderNumber}</p>
+      <ul className="flex flex-col gap-1">
+        {sale.items.map((item) => (
+          <li key={item.sku} className="flex justify-between gap-3">
+            <span>
+              {item.quantity}× {item.name}
+              {(item.color || (item.size && item.size !== "Default")) && (
+                <span className="text-neutral-500">
+                  {" "}
+                  ({[item.color, item.size === "Default" ? null : item.size].filter(Boolean).join(" / ")})
+                </span>
+              )}
+            </span>
+            <span>{money(item.priceCents * item.quantity)}</span>
+          </li>
+        ))}
+        <li className="flex justify-between gap-3 text-neutral-500">
+          <span>Service fee</span>
+          <span>{money(sale.serviceFeeCents)}</span>
+        </li>
+        <li className="flex justify-between gap-3 font-semibold">
+          <span>Total</span>
+          <span>{money(sale.totalCents)}</span>
+        </li>
+      </ul>
+      {sale.refundedAt && (
+        <p className="text-neutral-500">
+          Refunded{" "}
+          {new Date(sale.refundedAt).toLocaleString([], {
+            dateStyle: "short",
+            timeStyle: "short",
+          })}
+        </p>
+      )}
+      {notice && <p className="text-green-700 dark:text-green-400">{notice}</p>}
+
+      {sale.status === "PENDING" && (
+        <button
+          className="rounded-lg bg-neutral-900 py-3 font-semibold text-white dark:bg-white dark:text-neutral-900"
+          type="button"
+          onClick={onResume}
+        >
+          Open this sale (Mark paid or Cancel)
+        </button>
+      )}
+
+      {/* QR sales are split by Stripe itself; only Stripe-app sales send the share separately */}
+      {isPaid(sale) && sale.paymentMethod === "stripe_app" && !sale.transferId && (
+        <div className="rounded-md bg-amber-100 px-3 py-2 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <p>The client&apos;s share hasn&apos;t been sent for this sale.</p>
+          <button className="mt-1 underline disabled:opacity-50" disabled={busy} type="button" onClick={retryTransfer}>
+            Retry sending
+          </button>
+        </div>
+      )}
+
+      {isPaid(sale) && !confirming && (
+        <button
+          className="rounded-lg border border-red-700 py-3 font-semibold text-red-700 disabled:opacity-50 dark:border-red-400 dark:text-red-400"
+          disabled={busy}
+          type="button"
+          onClick={() => setConfirming(true)}
+        >
+          Refund
+        </button>
+      )}
+
+      {isPaid(sale) && confirming && (
+        <div className="flex flex-col gap-3 rounded-md bg-red-50 p-3 dark:bg-red-950">
+          <p className="font-semibold">Refund {money(sale.totalCents)} to the customer&apos;s card?</p>
+          <p className="text-neutral-600 dark:text-neutral-300">
+            The whole sale is refunded and the client&apos;s share is taken back. This can&apos;t be undone.
+          </p>
+          <label className="flex items-center gap-2" htmlFor={`restock-${sale.orderId}`}>
+            <input
+              checked={restock}
+              id={`restock-${sale.orderId}`}
+              type="checkbox"
+              onChange={(e) => setRestock(e.target.checked)}
+            />
+            Put the items back in stock
+          </label>
+          <div className="flex gap-2">
+            <button
+              className="flex-1 rounded-lg bg-red-700 py-3 font-semibold text-white disabled:opacity-50"
+              disabled={busy}
+              type="button"
+              onClick={refund}
+            >
+              {busy ? "Refunding…" : `Yes, refund ${money(sale.totalCents)}`}
+            </button>
+            <button
+              className="flex-1 rounded-lg border border-neutral-300 py-3 disabled:opacity-50 dark:border-neutral-700"
+              disabled={busy}
+              type="button"
+              onClick={() => setConfirming(false)}
+            >
+              Keep sale
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const QR_POLL_MS = 3000;
+
+function QrScreen({
+  sale,
+  initialQr,
+  onPaid,
+  onCancelled,
+  onError,
+  onSignedOut,
+}: {
+  sale: Sale;
+  initialQr?: string;
+  onPaid: () => void;
+  onCancelled: () => void;
+  onError: (message: string | null) => void;
+  onSignedOut: () => void;
+}) {
+  const [qr, setQr] = useState(initialQr);
+  const [busy, setBusy] = useState(false);
+  // The latest handlers, so polling isn't restarted each time the parent redraws
+  const handlers = useRef({ onPaid, onCancelled, onError, onSignedOut });
+  const hasQr = useRef(Boolean(initialQr));
+
+  handlers.current = { onPaid, onCancelled, onError, onSignedOut };
+
+  // Ask the server every few seconds; it also asks Stripe, in case the webhook is slow
+  useEffect(() => {
+    let done = false;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const finish = (next: () => void) => {
+      done = true;
+      clearInterval(timer);
+      next();
+    };
+
+    const check = async () => {
+      const res = await api<{ status: string; qrDataUrl?: string }>(`/api/pos/sale/${sale.orderId}/qr`);
+      const h = handlers.current;
+
+      if (done) return;
+      if (res.status === 401) return finish(h.onSignedOut);
+      if (!res.ok) return; // try again on the next tick
+      if (res.body.status === "paid") return finish(h.onPaid);
+      if (res.body.status === "expired") {
+        return finish(() => {
+          h.onCancelled();
+          h.onError("The QR code expired before it was paid, so the sale was cancelled and the stock released.");
+        });
+      }
+      if (res.body.status === "cancelled") return finish(h.onCancelled);
+      if (res.body.qrDataUrl) setQr(res.body.qrDataUrl);
+    };
+
+    if (!hasQr.current) check();
+    timer = setInterval(check, QR_POLL_MS);
+
+    return () => {
+      done = true;
+      clearInterval(timer);
+    };
+  }, [sale.orderId]);
+
+  const cancel = async () => {
+    setBusy(true);
+    onError(null);
+    const res = await api<{ code?: string }>(`/api/pos/sale/${sale.orderId}/cancel`, { method: "POST" });
+
+    setBusy(false);
+    if (res.status === 401) return onSignedOut();
+    if (res.body.code === "already_paid") return onPaid();
+    if (!res.ok) return onError(res.body.error || "Couldn't cancel");
+    onCancelled();
+  };
+
+  return (
+    <div className="mx-auto flex max-w-md flex-col items-center gap-4 p-6 text-center">
+      <p className="text-sm text-neutral-500">{sale.orderNumber}</p>
+      <p className="text-5xl font-bold">{money(sale.totalCents)}</p>
+      <div className="rounded-xl bg-white p-3">
+        {qr ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img alt={`QR code to pay ${money(sale.totalCents)}`} className="h-64 w-64" src={qr} />
+        ) : (
+          <div className="flex h-64 w-64 items-center justify-center text-sm text-neutral-500">Loading QR code…</div>
+        )}
+      </div>
+      <p className="text-sm">
+        Customer scans with their phone camera and pays with Apple Pay, Google Pay or a card. This screen turns to Paid by
+        itself.
+      </p>
+      <p className="animate-pulse text-sm text-neutral-500" role="status">
+        Waiting for payment…
+      </p>
+      <button className="py-2 text-sm underline disabled:opacity-50" disabled={busy} type="button" onClick={cancel}>
+        {busy ? "Cancelling…" : "Cancel sale (releases the stock)"}
       </button>
     </div>
   );
