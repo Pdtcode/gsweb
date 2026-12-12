@@ -2,13 +2,13 @@ import GrailChapterView from "@/components/grail-chapter";
 import GrailJoin from "@/components/grail-join";
 import GrailNext from "@/components/grail-next";
 import GrailVideo from "@/components/grail-video";
-import { grailChapters, openerVideo } from "@/lib/grails";
+import { openerVideo } from "@/lib/grails";
 import { studioGrailsQuery, studioGrailToChapter, type StudioGrail } from "@/lib/grails-studio";
 import { client } from "@/sanity/lib/client";
 
 // The homepage's Grails section. Chapters come from the Studio (Grails), in
-// story order. While the Studio has none yet, the chapters written in
-// lib/grails.ts still show.
+// story order. If Sanity can't be reached, the section shows without them and
+// the page tries again on its next refresh.
 export default async function GrailsSection() {
   let studioGrails: StudioGrail[] = [];
 
@@ -18,7 +18,7 @@ export default async function GrailsSection() {
     console.error("[grails] Couldn't load the Grails from Sanity:", error);
   }
 
-  const chapters = studioGrails.length > 0 ? studioGrails.map(studioGrailToChapter) : grailChapters;
+  const chapters = studioGrails.map(studioGrailToChapter);
 
   return (
     <section aria-labelledby="grails-heading" className="grails">
@@ -40,6 +40,7 @@ export default async function GrailsSection() {
       <h2 className="grail-header" id="grails-heading">
         Grails
       </h2>
+      {/* Chapters run in story order, from "Position in the story" in the Studio */}
 
       {chapters.map((chapter, index) => (
         <GrailChapterView
