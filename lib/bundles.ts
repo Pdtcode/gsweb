@@ -1,4 +1,5 @@
 import prisma from "@/lib/prismaClient";
+import { heldQuantities } from "@/lib/pos/stock-holds";
 import { client as sanityClient } from "@/sanity/lib/client";
 
 /**
@@ -212,12 +213,16 @@ export async function resolveBundle(
         name: product.name,
       });
 
-      const variants: ResolvedVariant[] = (neonProduct?.ProductVariant ?? [])
+      // Stock held by in-progress POS sales isn't available here
+      const neonVariants = neonProduct?.ProductVariant ?? [];
+      const held = await heldQuantities(prisma, neonVariants.map((v) => v.id), new Date());
+
+      const variants: ResolvedVariant[] = neonVariants
         .map((v) => ({
           sku: v.sku,
           size: v.size,
           color: v.color,
-          stock: v.stock,
+          stock: Math.max(0, v.stock - (held.get(v.id) ?? 0)),
         }))
         .sort((a, b) => compareSizes(a.size, b.size));
 

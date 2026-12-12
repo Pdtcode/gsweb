@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prismaClient";
+import { heldQuantities } from "@/lib/pos/stock-holds";
 
 export async function POST(req: NextRequest) {
   try {
@@ -54,7 +55,10 @@ export async function POST(req: NextRequest) {
         continue;
       }
 
-      const isAvailable = variant.stock >= quantity;
+      // Stock held by an in-progress POS sale isn't available
+      const held = (await heldQuantities(prisma, [variant.id], new Date())).get(variant.id) ?? 0;
+      const availableStock = Math.max(0, variant.stock - held);
+      const isAvailable = availableStock >= quantity;
 
       validationResults.push({
         productId,
@@ -64,11 +68,11 @@ export async function POST(req: NextRequest) {
         variantSize: variant.size,
         variantColor: variant.color,
         requestedQuantity: quantity,
-        availableStock: variant.stock,
+        availableStock,
         available: isAvailable,
         message: isAvailable
           ? "In stock"
-          : `Only ${variant.stock} units available, you requested ${quantity}`,
+          : `Only ${availableStock} units available, you requested ${quantity}`,
       });
 
       if (!isAvailable) {

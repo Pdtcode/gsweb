@@ -39,6 +39,11 @@ export type Product = $Result.DefaultSelection<Prisma.$ProductPayload>
  */
 export type ProductVariant = $Result.DefaultSelection<Prisma.$ProductVariantPayload>
 /**
+ * Model StockHold
+ * 
+ */
+export type StockHold = $Result.DefaultSelection<Prisma.$StockHoldPayload>
+/**
  * Model User
  * 
  */
@@ -243,6 +248,16 @@ export class PrismaClient<
     * ```
     */
   get productVariant(): Prisma.ProductVariantDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.stockHold`: Exposes CRUD operations for the **StockHold** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StockHolds
+    * const stockHolds = await prisma.stockHold.findMany()
+    * ```
+    */
+  get stockHold(): Prisma.StockHoldDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.user`: Exposes CRUD operations for the **User** model.
@@ -708,6 +723,7 @@ export namespace Prisma {
     OrderItem: 'OrderItem',
     Product: 'Product',
     ProductVariant: 'ProductVariant',
+    StockHold: 'StockHold',
     User: 'User',
     WebhookLog: 'WebhookLog'
   };
@@ -728,7 +744,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "drop" | "order" | "orderItem" | "product" | "productVariant" | "user" | "webhookLog"
+      modelProps: "drop" | "order" | "orderItem" | "product" | "productVariant" | "stockHold" | "user" | "webhookLog"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1102,6 +1118,80 @@ export namespace Prisma {
           }
         }
       }
+      StockHold: {
+        payload: Prisma.$StockHoldPayload<ExtArgs>
+        fields: Prisma.StockHoldFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StockHoldFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockHoldPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StockHoldFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockHoldPayload>
+          }
+          findFirst: {
+            args: Prisma.StockHoldFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockHoldPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StockHoldFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockHoldPayload>
+          }
+          findMany: {
+            args: Prisma.StockHoldFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockHoldPayload>[]
+          }
+          create: {
+            args: Prisma.StockHoldCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockHoldPayload>
+          }
+          createMany: {
+            args: Prisma.StockHoldCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StockHoldCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockHoldPayload>[]
+          }
+          delete: {
+            args: Prisma.StockHoldDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockHoldPayload>
+          }
+          update: {
+            args: Prisma.StockHoldUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockHoldPayload>
+          }
+          deleteMany: {
+            args: Prisma.StockHoldDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StockHoldUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StockHoldUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockHoldPayload>[]
+          }
+          upsert: {
+            args: Prisma.StockHoldUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockHoldPayload>
+          }
+          aggregate: {
+            args: Prisma.StockHoldAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStockHold>
+          }
+          groupBy: {
+            args: Prisma.StockHoldGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StockHoldGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StockHoldCountArgs<ExtArgs>
+            result: $Utils.Optional<StockHoldCountAggregateOutputType> | number
+          }
+        }
+      }
       User: {
         payload: Prisma.$UserPayload<ExtArgs>
         fields: Prisma.UserFieldRefs
@@ -1339,6 +1429,7 @@ export namespace Prisma {
     orderItem?: OrderItemOmit
     product?: ProductOmit
     productVariant?: ProductVariantOmit
+    stockHold?: StockHoldOmit
     user?: UserOmit
     webhookLog?: WebhookLogOmit
   }
@@ -1468,11 +1559,13 @@ export namespace Prisma {
   export type OrderCountOutputType = {
     OrderItem: number
     WebhookLog: number
+    StockHold: number
   }
 
   export type OrderCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     OrderItem?: boolean | OrderCountOutputTypeCountOrderItemArgs
     WebhookLog?: boolean | OrderCountOutputTypeCountWebhookLogArgs
+    StockHold?: boolean | OrderCountOutputTypeCountStockHoldArgs
   }
 
   // Custom InputTypes
@@ -1498,6 +1591,13 @@ export namespace Prisma {
    */
   export type OrderCountOutputTypeCountWebhookLogArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: WebhookLogWhereInput
+  }
+
+  /**
+   * OrderCountOutputType without action
+   */
+  export type OrderCountOutputTypeCountStockHoldArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StockHoldWhereInput
   }
 
 
@@ -1547,10 +1647,12 @@ export namespace Prisma {
 
   export type ProductVariantCountOutputType = {
     OrderItem: number
+    StockHold: number
   }
 
   export type ProductVariantCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     OrderItem?: boolean | ProductVariantCountOutputTypeCountOrderItemArgs
+    StockHold?: boolean | ProductVariantCountOutputTypeCountStockHoldArgs
   }
 
   // Custom InputTypes
@@ -1569,6 +1671,13 @@ export namespace Prisma {
    */
   export type ProductVariantCountOutputTypeCountOrderItemArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: OrderItemWhereInput
+  }
+
+  /**
+   * ProductVariantCountOutputType without action
+   */
+  export type ProductVariantCountOutputTypeCountStockHoldArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StockHoldWhereInput
   }
 
 
@@ -2777,6 +2886,9 @@ export namespace Prisma {
     pickupLocationId: string | null
     pickupLocationName: string | null
     shippingApartment: string | null
+    channel: string | null
+    paymentMethod: string | null
+    stripeTransferId: string | null
     createdAt: Date | null
     updatedAt: Date | null
     archivedAt: Date | null
@@ -2806,6 +2918,9 @@ export namespace Prisma {
     pickupLocationId: string | null
     pickupLocationName: string | null
     shippingApartment: string | null
+    channel: string | null
+    paymentMethod: string | null
+    stripeTransferId: string | null
     createdAt: Date | null
     updatedAt: Date | null
     archivedAt: Date | null
@@ -2835,6 +2950,9 @@ export namespace Prisma {
     pickupLocationId: number
     pickupLocationName: number
     shippingApartment: number
+    channel: number
+    paymentMethod: number
+    stripeTransferId: number
     createdAt: number
     updatedAt: number
     archivedAt: number
@@ -2878,6 +2996,9 @@ export namespace Prisma {
     pickupLocationId?: true
     pickupLocationName?: true
     shippingApartment?: true
+    channel?: true
+    paymentMethod?: true
+    stripeTransferId?: true
     createdAt?: true
     updatedAt?: true
     archivedAt?: true
@@ -2907,6 +3028,9 @@ export namespace Prisma {
     pickupLocationId?: true
     pickupLocationName?: true
     shippingApartment?: true
+    channel?: true
+    paymentMethod?: true
+    stripeTransferId?: true
     createdAt?: true
     updatedAt?: true
     archivedAt?: true
@@ -2936,6 +3060,9 @@ export namespace Prisma {
     pickupLocationId?: true
     pickupLocationName?: true
     shippingApartment?: true
+    channel?: true
+    paymentMethod?: true
+    stripeTransferId?: true
     createdAt?: true
     updatedAt?: true
     archivedAt?: true
@@ -3052,6 +3179,9 @@ export namespace Prisma {
     pickupLocationId: string | null
     pickupLocationName: string | null
     shippingApartment: string | null
+    channel: string
+    paymentMethod: string | null
+    stripeTransferId: string | null
     createdAt: Date
     updatedAt: Date
     archivedAt: Date | null
@@ -3100,12 +3230,16 @@ export namespace Prisma {
     pickupLocationId?: boolean
     pickupLocationName?: boolean
     shippingApartment?: boolean
+    channel?: boolean
+    paymentMethod?: boolean
+    stripeTransferId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     archivedAt?: boolean
     User?: boolean | UserDefaultArgs<ExtArgs>
     OrderItem?: boolean | Order$OrderItemArgs<ExtArgs>
     WebhookLog?: boolean | Order$WebhookLogArgs<ExtArgs>
+    StockHold?: boolean | Order$StockHoldArgs<ExtArgs>
     _count?: boolean | OrderCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["order"]>
 
@@ -3133,6 +3267,9 @@ export namespace Prisma {
     pickupLocationId?: boolean
     pickupLocationName?: boolean
     shippingApartment?: boolean
+    channel?: boolean
+    paymentMethod?: boolean
+    stripeTransferId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     archivedAt?: boolean
@@ -3163,6 +3300,9 @@ export namespace Prisma {
     pickupLocationId?: boolean
     pickupLocationName?: boolean
     shippingApartment?: boolean
+    channel?: boolean
+    paymentMethod?: boolean
+    stripeTransferId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     archivedAt?: boolean
@@ -3193,16 +3333,20 @@ export namespace Prisma {
     pickupLocationId?: boolean
     pickupLocationName?: boolean
     shippingApartment?: boolean
+    channel?: boolean
+    paymentMethod?: boolean
+    stripeTransferId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     archivedAt?: boolean
   }
 
-  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderNumber" | "userId" | "status" | "total" | "campaignDiscount" | "campaignName" | "platformFeeAmount" | "connectedAccountId" | "stripePaymentIntentId" | "shippingFirstName" | "shippingLastName" | "shippingEmail" | "shippingPhone" | "shippingAddress" | "shippingCity" | "shippingState" | "shippingZipCode" | "shippingCountry" | "deliveryMethod" | "pickupLocationId" | "pickupLocationName" | "shippingApartment" | "createdAt" | "updatedAt" | "archivedAt", ExtArgs["result"]["order"]>
+  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "orderNumber" | "userId" | "status" | "total" | "campaignDiscount" | "campaignName" | "platformFeeAmount" | "connectedAccountId" | "stripePaymentIntentId" | "shippingFirstName" | "shippingLastName" | "shippingEmail" | "shippingPhone" | "shippingAddress" | "shippingCity" | "shippingState" | "shippingZipCode" | "shippingCountry" | "deliveryMethod" | "pickupLocationId" | "pickupLocationName" | "shippingApartment" | "channel" | "paymentMethod" | "stripeTransferId" | "createdAt" | "updatedAt" | "archivedAt", ExtArgs["result"]["order"]>
   export type OrderInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     User?: boolean | UserDefaultArgs<ExtArgs>
     OrderItem?: boolean | Order$OrderItemArgs<ExtArgs>
     WebhookLog?: boolean | Order$WebhookLogArgs<ExtArgs>
+    StockHold?: boolean | Order$StockHoldArgs<ExtArgs>
     _count?: boolean | OrderCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type OrderIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3218,6 +3362,7 @@ export namespace Prisma {
       User: Prisma.$UserPayload<ExtArgs>
       OrderItem: Prisma.$OrderItemPayload<ExtArgs>[]
       WebhookLog: Prisma.$WebhookLogPayload<ExtArgs>[]
+      StockHold: Prisma.$StockHoldPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -3243,6 +3388,9 @@ export namespace Prisma {
       pickupLocationId: string | null
       pickupLocationName: string | null
       shippingApartment: string | null
+      channel: string
+      paymentMethod: string | null
+      stripeTransferId: string | null
       createdAt: Date
       updatedAt: Date
       archivedAt: Date | null
@@ -3643,6 +3791,7 @@ export namespace Prisma {
     User<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     OrderItem<T extends Order$OrderItemArgs<ExtArgs> = {}>(args?: Subset<T, Order$OrderItemArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     WebhookLog<T extends Order$WebhookLogArgs<ExtArgs> = {}>(args?: Subset<T, Order$WebhookLogArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WebhookLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    StockHold<T extends Order$StockHoldArgs<ExtArgs> = {}>(args?: Subset<T, Order$StockHoldArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StockHoldPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3695,6 +3844,9 @@ export namespace Prisma {
     readonly pickupLocationId: FieldRef<"Order", 'String'>
     readonly pickupLocationName: FieldRef<"Order", 'String'>
     readonly shippingApartment: FieldRef<"Order", 'String'>
+    readonly channel: FieldRef<"Order", 'String'>
+    readonly paymentMethod: FieldRef<"Order", 'String'>
+    readonly stripeTransferId: FieldRef<"Order", 'String'>
     readonly createdAt: FieldRef<"Order", 'DateTime'>
     readonly updatedAt: FieldRef<"Order", 'DateTime'>
     readonly archivedAt: FieldRef<"Order", 'DateTime'>
@@ -4139,6 +4291,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: WebhookLogScalarFieldEnum | WebhookLogScalarFieldEnum[]
+  }
+
+  /**
+   * Order.StockHold
+   */
+  export type Order$StockHoldArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockHold
+     */
+    select?: StockHoldSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockHold
+     */
+    omit?: StockHoldOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StockHoldInclude<ExtArgs> | null
+    where?: StockHoldWhereInput
+    orderBy?: StockHoldOrderByWithRelationInput | StockHoldOrderByWithRelationInput[]
+    cursor?: StockHoldWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: StockHoldScalarFieldEnum | StockHoldScalarFieldEnum[]
   }
 
   /**
@@ -6780,6 +6956,7 @@ export namespace Prisma {
     sku?: boolean
     stock?: boolean
     OrderItem?: boolean | ProductVariant$OrderItemArgs<ExtArgs>
+    StockHold?: boolean | ProductVariant$StockHoldArgs<ExtArgs>
     Product?: boolean | ProductDefaultArgs<ExtArgs>
     _count?: boolean | ProductVariantCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["productVariant"]>
@@ -6816,6 +6993,7 @@ export namespace Prisma {
   export type ProductVariantOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "productId" | "size" | "color" | "sku" | "stock", ExtArgs["result"]["productVariant"]>
   export type ProductVariantInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     OrderItem?: boolean | ProductVariant$OrderItemArgs<ExtArgs>
+    StockHold?: boolean | ProductVariant$StockHoldArgs<ExtArgs>
     Product?: boolean | ProductDefaultArgs<ExtArgs>
     _count?: boolean | ProductVariantCountOutputTypeDefaultArgs<ExtArgs>
   }
@@ -6830,6 +7008,7 @@ export namespace Prisma {
     name: "ProductVariant"
     objects: {
       OrderItem: Prisma.$OrderItemPayload<ExtArgs>[]
+      StockHold: Prisma.$StockHoldPayload<ExtArgs>[]
       Product: Prisma.$ProductPayload<ExtArgs>
     }
     scalars: $Extensions.GetPayloadResult<{
@@ -7234,6 +7413,7 @@ export namespace Prisma {
   export interface Prisma__ProductVariantClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     OrderItem<T extends ProductVariant$OrderItemArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariant$OrderItemArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    StockHold<T extends ProductVariant$StockHoldArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariant$StockHoldArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StockHoldPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     Product<T extends ProductDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductDefaultArgs<ExtArgs>>): Prisma__ProductClient<$Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -7690,6 +7870,30 @@ export namespace Prisma {
   }
 
   /**
+   * ProductVariant.StockHold
+   */
+  export type ProductVariant$StockHoldArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockHold
+     */
+    select?: StockHoldSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockHold
+     */
+    omit?: StockHoldOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StockHoldInclude<ExtArgs> | null
+    where?: StockHoldWhereInput
+    orderBy?: StockHoldOrderByWithRelationInput | StockHoldOrderByWithRelationInput[]
+    cursor?: StockHoldWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: StockHoldScalarFieldEnum | StockHoldScalarFieldEnum[]
+  }
+
+  /**
    * ProductVariant without action
    */
   export type ProductVariantDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -7705,6 +7909,1119 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: ProductVariantInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StockHold
+   */
+
+  export type AggregateStockHold = {
+    _count: StockHoldCountAggregateOutputType | null
+    _avg: StockHoldAvgAggregateOutputType | null
+    _sum: StockHoldSumAggregateOutputType | null
+    _min: StockHoldMinAggregateOutputType | null
+    _max: StockHoldMaxAggregateOutputType | null
+  }
+
+  export type StockHoldAvgAggregateOutputType = {
+    quantity: number | null
+  }
+
+  export type StockHoldSumAggregateOutputType = {
+    quantity: number | null
+  }
+
+  export type StockHoldMinAggregateOutputType = {
+    id: string | null
+    variantId: string | null
+    quantity: number | null
+    orderId: string | null
+    expiresAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type StockHoldMaxAggregateOutputType = {
+    id: string | null
+    variantId: string | null
+    quantity: number | null
+    orderId: string | null
+    expiresAt: Date | null
+    createdAt: Date | null
+  }
+
+  export type StockHoldCountAggregateOutputType = {
+    id: number
+    variantId: number
+    quantity: number
+    orderId: number
+    expiresAt: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type StockHoldAvgAggregateInputType = {
+    quantity?: true
+  }
+
+  export type StockHoldSumAggregateInputType = {
+    quantity?: true
+  }
+
+  export type StockHoldMinAggregateInputType = {
+    id?: true
+    variantId?: true
+    quantity?: true
+    orderId?: true
+    expiresAt?: true
+    createdAt?: true
+  }
+
+  export type StockHoldMaxAggregateInputType = {
+    id?: true
+    variantId?: true
+    quantity?: true
+    orderId?: true
+    expiresAt?: true
+    createdAt?: true
+  }
+
+  export type StockHoldCountAggregateInputType = {
+    id?: true
+    variantId?: true
+    quantity?: true
+    orderId?: true
+    expiresAt?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type StockHoldAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StockHold to aggregate.
+     */
+    where?: StockHoldWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StockHolds to fetch.
+     */
+    orderBy?: StockHoldOrderByWithRelationInput | StockHoldOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StockHoldWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StockHolds from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StockHolds.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StockHolds
+    **/
+    _count?: true | StockHoldCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: StockHoldAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: StockHoldSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StockHoldMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StockHoldMaxAggregateInputType
+  }
+
+  export type GetStockHoldAggregateType<T extends StockHoldAggregateArgs> = {
+        [P in keyof T & keyof AggregateStockHold]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStockHold[P]>
+      : GetScalarType<T[P], AggregateStockHold[P]>
+  }
+
+
+
+
+  export type StockHoldGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StockHoldWhereInput
+    orderBy?: StockHoldOrderByWithAggregationInput | StockHoldOrderByWithAggregationInput[]
+    by: StockHoldScalarFieldEnum[] | StockHoldScalarFieldEnum
+    having?: StockHoldScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StockHoldCountAggregateInputType | true
+    _avg?: StockHoldAvgAggregateInputType
+    _sum?: StockHoldSumAggregateInputType
+    _min?: StockHoldMinAggregateInputType
+    _max?: StockHoldMaxAggregateInputType
+  }
+
+  export type StockHoldGroupByOutputType = {
+    id: string
+    variantId: string
+    quantity: number
+    orderId: string
+    expiresAt: Date
+    createdAt: Date
+    _count: StockHoldCountAggregateOutputType | null
+    _avg: StockHoldAvgAggregateOutputType | null
+    _sum: StockHoldSumAggregateOutputType | null
+    _min: StockHoldMinAggregateOutputType | null
+    _max: StockHoldMaxAggregateOutputType | null
+  }
+
+  type GetStockHoldGroupByPayload<T extends StockHoldGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StockHoldGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StockHoldGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StockHoldGroupByOutputType[P]>
+            : GetScalarType<T[P], StockHoldGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StockHoldSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    variantId?: boolean
+    quantity?: boolean
+    orderId?: boolean
+    expiresAt?: boolean
+    createdAt?: boolean
+    Order?: boolean | OrderDefaultArgs<ExtArgs>
+    ProductVariant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["stockHold"]>
+
+  export type StockHoldSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    variantId?: boolean
+    quantity?: boolean
+    orderId?: boolean
+    expiresAt?: boolean
+    createdAt?: boolean
+    Order?: boolean | OrderDefaultArgs<ExtArgs>
+    ProductVariant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["stockHold"]>
+
+  export type StockHoldSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    variantId?: boolean
+    quantity?: boolean
+    orderId?: boolean
+    expiresAt?: boolean
+    createdAt?: boolean
+    Order?: boolean | OrderDefaultArgs<ExtArgs>
+    ProductVariant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["stockHold"]>
+
+  export type StockHoldSelectScalar = {
+    id?: boolean
+    variantId?: boolean
+    quantity?: boolean
+    orderId?: boolean
+    expiresAt?: boolean
+    createdAt?: boolean
+  }
+
+  export type StockHoldOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "variantId" | "quantity" | "orderId" | "expiresAt" | "createdAt", ExtArgs["result"]["stockHold"]>
+  export type StockHoldInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    Order?: boolean | OrderDefaultArgs<ExtArgs>
+    ProductVariant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }
+  export type StockHoldIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    Order?: boolean | OrderDefaultArgs<ExtArgs>
+    ProductVariant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }
+  export type StockHoldIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    Order?: boolean | OrderDefaultArgs<ExtArgs>
+    ProductVariant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }
+
+  export type $StockHoldPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StockHold"
+    objects: {
+      Order: Prisma.$OrderPayload<ExtArgs>
+      ProductVariant: Prisma.$ProductVariantPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      variantId: string
+      quantity: number
+      orderId: string
+      expiresAt: Date
+      createdAt: Date
+    }, ExtArgs["result"]["stockHold"]>
+    composites: {}
+  }
+
+  type StockHoldGetPayload<S extends boolean | null | undefined | StockHoldDefaultArgs> = $Result.GetResult<Prisma.$StockHoldPayload, S>
+
+  type StockHoldCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StockHoldFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StockHoldCountAggregateInputType | true
+    }
+
+  export interface StockHoldDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StockHold'], meta: { name: 'StockHold' } }
+    /**
+     * Find zero or one StockHold that matches the filter.
+     * @param {StockHoldFindUniqueArgs} args - Arguments to find a StockHold
+     * @example
+     * // Get one StockHold
+     * const stockHold = await prisma.stockHold.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StockHoldFindUniqueArgs>(args: SelectSubset<T, StockHoldFindUniqueArgs<ExtArgs>>): Prisma__StockHoldClient<$Result.GetResult<Prisma.$StockHoldPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StockHold that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StockHoldFindUniqueOrThrowArgs} args - Arguments to find a StockHold
+     * @example
+     * // Get one StockHold
+     * const stockHold = await prisma.stockHold.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StockHoldFindUniqueOrThrowArgs>(args: SelectSubset<T, StockHoldFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StockHoldClient<$Result.GetResult<Prisma.$StockHoldPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StockHold that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StockHoldFindFirstArgs} args - Arguments to find a StockHold
+     * @example
+     * // Get one StockHold
+     * const stockHold = await prisma.stockHold.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StockHoldFindFirstArgs>(args?: SelectSubset<T, StockHoldFindFirstArgs<ExtArgs>>): Prisma__StockHoldClient<$Result.GetResult<Prisma.$StockHoldPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StockHold that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StockHoldFindFirstOrThrowArgs} args - Arguments to find a StockHold
+     * @example
+     * // Get one StockHold
+     * const stockHold = await prisma.stockHold.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StockHoldFindFirstOrThrowArgs>(args?: SelectSubset<T, StockHoldFindFirstOrThrowArgs<ExtArgs>>): Prisma__StockHoldClient<$Result.GetResult<Prisma.$StockHoldPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StockHolds that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StockHoldFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StockHolds
+     * const stockHolds = await prisma.stockHold.findMany()
+     * 
+     * // Get first 10 StockHolds
+     * const stockHolds = await prisma.stockHold.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const stockHoldWithIdOnly = await prisma.stockHold.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends StockHoldFindManyArgs>(args?: SelectSubset<T, StockHoldFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StockHoldPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StockHold.
+     * @param {StockHoldCreateArgs} args - Arguments to create a StockHold.
+     * @example
+     * // Create one StockHold
+     * const StockHold = await prisma.stockHold.create({
+     *   data: {
+     *     // ... data to create a StockHold
+     *   }
+     * })
+     * 
+     */
+    create<T extends StockHoldCreateArgs>(args: SelectSubset<T, StockHoldCreateArgs<ExtArgs>>): Prisma__StockHoldClient<$Result.GetResult<Prisma.$StockHoldPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StockHolds.
+     * @param {StockHoldCreateManyArgs} args - Arguments to create many StockHolds.
+     * @example
+     * // Create many StockHolds
+     * const stockHold = await prisma.stockHold.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StockHoldCreateManyArgs>(args?: SelectSubset<T, StockHoldCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StockHolds and returns the data saved in the database.
+     * @param {StockHoldCreateManyAndReturnArgs} args - Arguments to create many StockHolds.
+     * @example
+     * // Create many StockHolds
+     * const stockHold = await prisma.stockHold.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StockHolds and only return the `id`
+     * const stockHoldWithIdOnly = await prisma.stockHold.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StockHoldCreateManyAndReturnArgs>(args?: SelectSubset<T, StockHoldCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StockHoldPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StockHold.
+     * @param {StockHoldDeleteArgs} args - Arguments to delete one StockHold.
+     * @example
+     * // Delete one StockHold
+     * const StockHold = await prisma.stockHold.delete({
+     *   where: {
+     *     // ... filter to delete one StockHold
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StockHoldDeleteArgs>(args: SelectSubset<T, StockHoldDeleteArgs<ExtArgs>>): Prisma__StockHoldClient<$Result.GetResult<Prisma.$StockHoldPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StockHold.
+     * @param {StockHoldUpdateArgs} args - Arguments to update one StockHold.
+     * @example
+     * // Update one StockHold
+     * const stockHold = await prisma.stockHold.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StockHoldUpdateArgs>(args: SelectSubset<T, StockHoldUpdateArgs<ExtArgs>>): Prisma__StockHoldClient<$Result.GetResult<Prisma.$StockHoldPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StockHolds.
+     * @param {StockHoldDeleteManyArgs} args - Arguments to filter StockHolds to delete.
+     * @example
+     * // Delete a few StockHolds
+     * const { count } = await prisma.stockHold.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StockHoldDeleteManyArgs>(args?: SelectSubset<T, StockHoldDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StockHolds.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StockHoldUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StockHolds
+     * const stockHold = await prisma.stockHold.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StockHoldUpdateManyArgs>(args: SelectSubset<T, StockHoldUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StockHolds and returns the data updated in the database.
+     * @param {StockHoldUpdateManyAndReturnArgs} args - Arguments to update many StockHolds.
+     * @example
+     * // Update many StockHolds
+     * const stockHold = await prisma.stockHold.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StockHolds and only return the `id`
+     * const stockHoldWithIdOnly = await prisma.stockHold.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StockHoldUpdateManyAndReturnArgs>(args: SelectSubset<T, StockHoldUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StockHoldPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StockHold.
+     * @param {StockHoldUpsertArgs} args - Arguments to update or create a StockHold.
+     * @example
+     * // Update or create a StockHold
+     * const stockHold = await prisma.stockHold.upsert({
+     *   create: {
+     *     // ... data to create a StockHold
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StockHold we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StockHoldUpsertArgs>(args: SelectSubset<T, StockHoldUpsertArgs<ExtArgs>>): Prisma__StockHoldClient<$Result.GetResult<Prisma.$StockHoldPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StockHolds.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StockHoldCountArgs} args - Arguments to filter StockHolds to count.
+     * @example
+     * // Count the number of StockHolds
+     * const count = await prisma.stockHold.count({
+     *   where: {
+     *     // ... the filter for the StockHolds we want to count
+     *   }
+     * })
+    **/
+    count<T extends StockHoldCountArgs>(
+      args?: Subset<T, StockHoldCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StockHoldCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StockHold.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StockHoldAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StockHoldAggregateArgs>(args: Subset<T, StockHoldAggregateArgs>): Prisma.PrismaPromise<GetStockHoldAggregateType<T>>
+
+    /**
+     * Group by StockHold.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StockHoldGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StockHoldGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StockHoldGroupByArgs['orderBy'] }
+        : { orderBy?: StockHoldGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StockHoldGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStockHoldGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StockHold model
+   */
+  readonly fields: StockHoldFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StockHold.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StockHoldClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    Order<T extends OrderDefaultArgs<ExtArgs> = {}>(args?: Subset<T, OrderDefaultArgs<ExtArgs>>): Prisma__OrderClient<$Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    ProductVariant<T extends ProductVariantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariantDefaultArgs<ExtArgs>>): Prisma__ProductVariantClient<$Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StockHold model
+   */
+  interface StockHoldFieldRefs {
+    readonly id: FieldRef<"StockHold", 'String'>
+    readonly variantId: FieldRef<"StockHold", 'String'>
+    readonly quantity: FieldRef<"StockHold", 'Int'>
+    readonly orderId: FieldRef<"StockHold", 'String'>
+    readonly expiresAt: FieldRef<"StockHold", 'DateTime'>
+    readonly createdAt: FieldRef<"StockHold", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StockHold findUnique
+   */
+  export type StockHoldFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockHold
+     */
+    select?: StockHoldSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockHold
+     */
+    omit?: StockHoldOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StockHoldInclude<ExtArgs> | null
+    /**
+     * Filter, which StockHold to fetch.
+     */
+    where: StockHoldWhereUniqueInput
+  }
+
+  /**
+   * StockHold findUniqueOrThrow
+   */
+  export type StockHoldFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockHold
+     */
+    select?: StockHoldSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockHold
+     */
+    omit?: StockHoldOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StockHoldInclude<ExtArgs> | null
+    /**
+     * Filter, which StockHold to fetch.
+     */
+    where: StockHoldWhereUniqueInput
+  }
+
+  /**
+   * StockHold findFirst
+   */
+  export type StockHoldFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockHold
+     */
+    select?: StockHoldSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockHold
+     */
+    omit?: StockHoldOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StockHoldInclude<ExtArgs> | null
+    /**
+     * Filter, which StockHold to fetch.
+     */
+    where?: StockHoldWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StockHolds to fetch.
+     */
+    orderBy?: StockHoldOrderByWithRelationInput | StockHoldOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StockHolds.
+     */
+    cursor?: StockHoldWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StockHolds from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StockHolds.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StockHolds.
+     */
+    distinct?: StockHoldScalarFieldEnum | StockHoldScalarFieldEnum[]
+  }
+
+  /**
+   * StockHold findFirstOrThrow
+   */
+  export type StockHoldFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockHold
+     */
+    select?: StockHoldSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockHold
+     */
+    omit?: StockHoldOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StockHoldInclude<ExtArgs> | null
+    /**
+     * Filter, which StockHold to fetch.
+     */
+    where?: StockHoldWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StockHolds to fetch.
+     */
+    orderBy?: StockHoldOrderByWithRelationInput | StockHoldOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StockHolds.
+     */
+    cursor?: StockHoldWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StockHolds from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StockHolds.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StockHolds.
+     */
+    distinct?: StockHoldScalarFieldEnum | StockHoldScalarFieldEnum[]
+  }
+
+  /**
+   * StockHold findMany
+   */
+  export type StockHoldFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockHold
+     */
+    select?: StockHoldSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockHold
+     */
+    omit?: StockHoldOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StockHoldInclude<ExtArgs> | null
+    /**
+     * Filter, which StockHolds to fetch.
+     */
+    where?: StockHoldWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StockHolds to fetch.
+     */
+    orderBy?: StockHoldOrderByWithRelationInput | StockHoldOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StockHolds.
+     */
+    cursor?: StockHoldWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StockHolds from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StockHolds.
+     */
+    skip?: number
+    distinct?: StockHoldScalarFieldEnum | StockHoldScalarFieldEnum[]
+  }
+
+  /**
+   * StockHold create
+   */
+  export type StockHoldCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockHold
+     */
+    select?: StockHoldSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockHold
+     */
+    omit?: StockHoldOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StockHoldInclude<ExtArgs> | null
+    /**
+     * The data needed to create a StockHold.
+     */
+    data: XOR<StockHoldCreateInput, StockHoldUncheckedCreateInput>
+  }
+
+  /**
+   * StockHold createMany
+   */
+  export type StockHoldCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StockHolds.
+     */
+    data: StockHoldCreateManyInput | StockHoldCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StockHold createManyAndReturn
+   */
+  export type StockHoldCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockHold
+     */
+    select?: StockHoldSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockHold
+     */
+    omit?: StockHoldOmit<ExtArgs> | null
+    /**
+     * The data used to create many StockHolds.
+     */
+    data: StockHoldCreateManyInput | StockHoldCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StockHoldIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StockHold update
+   */
+  export type StockHoldUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockHold
+     */
+    select?: StockHoldSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockHold
+     */
+    omit?: StockHoldOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StockHoldInclude<ExtArgs> | null
+    /**
+     * The data needed to update a StockHold.
+     */
+    data: XOR<StockHoldUpdateInput, StockHoldUncheckedUpdateInput>
+    /**
+     * Choose, which StockHold to update.
+     */
+    where: StockHoldWhereUniqueInput
+  }
+
+  /**
+   * StockHold updateMany
+   */
+  export type StockHoldUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StockHolds.
+     */
+    data: XOR<StockHoldUpdateManyMutationInput, StockHoldUncheckedUpdateManyInput>
+    /**
+     * Filter which StockHolds to update
+     */
+    where?: StockHoldWhereInput
+    /**
+     * Limit how many StockHolds to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StockHold updateManyAndReturn
+   */
+  export type StockHoldUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockHold
+     */
+    select?: StockHoldSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockHold
+     */
+    omit?: StockHoldOmit<ExtArgs> | null
+    /**
+     * The data used to update StockHolds.
+     */
+    data: XOR<StockHoldUpdateManyMutationInput, StockHoldUncheckedUpdateManyInput>
+    /**
+     * Filter which StockHolds to update
+     */
+    where?: StockHoldWhereInput
+    /**
+     * Limit how many StockHolds to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StockHoldIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StockHold upsert
+   */
+  export type StockHoldUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockHold
+     */
+    select?: StockHoldSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockHold
+     */
+    omit?: StockHoldOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StockHoldInclude<ExtArgs> | null
+    /**
+     * The filter to search for the StockHold to update in case it exists.
+     */
+    where: StockHoldWhereUniqueInput
+    /**
+     * In case the StockHold found by the `where` argument doesn't exist, create a new StockHold with this data.
+     */
+    create: XOR<StockHoldCreateInput, StockHoldUncheckedCreateInput>
+    /**
+     * In case the StockHold was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StockHoldUpdateInput, StockHoldUncheckedUpdateInput>
+  }
+
+  /**
+   * StockHold delete
+   */
+  export type StockHoldDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockHold
+     */
+    select?: StockHoldSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockHold
+     */
+    omit?: StockHoldOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StockHoldInclude<ExtArgs> | null
+    /**
+     * Filter which StockHold to delete.
+     */
+    where: StockHoldWhereUniqueInput
+  }
+
+  /**
+   * StockHold deleteMany
+   */
+  export type StockHoldDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StockHolds to delete
+     */
+    where?: StockHoldWhereInput
+    /**
+     * Limit how many StockHolds to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StockHold without action
+   */
+  export type StockHoldDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockHold
+     */
+    select?: StockHoldSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockHold
+     */
+    omit?: StockHoldOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StockHoldInclude<ExtArgs> | null
   }
 
 
@@ -9947,6 +11264,9 @@ export namespace Prisma {
     pickupLocationId: 'pickupLocationId',
     pickupLocationName: 'pickupLocationName',
     shippingApartment: 'shippingApartment',
+    channel: 'channel',
+    paymentMethod: 'paymentMethod',
+    stripeTransferId: 'stripeTransferId',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt',
     archivedAt: 'archivedAt'
@@ -9996,6 +11316,18 @@ export namespace Prisma {
   };
 
   export type ProductVariantScalarFieldEnum = (typeof ProductVariantScalarFieldEnum)[keyof typeof ProductVariantScalarFieldEnum]
+
+
+  export const StockHoldScalarFieldEnum: {
+    id: 'id',
+    variantId: 'variantId',
+    quantity: 'quantity',
+    orderId: 'orderId',
+    expiresAt: 'expiresAt',
+    createdAt: 'createdAt'
+  };
+
+  export type StockHoldScalarFieldEnum = (typeof StockHoldScalarFieldEnum)[keyof typeof StockHoldScalarFieldEnum]
 
 
   export const UserScalarFieldEnum: {
@@ -10248,12 +11580,16 @@ export namespace Prisma {
     pickupLocationId?: StringNullableFilter<"Order"> | string | null
     pickupLocationName?: StringNullableFilter<"Order"> | string | null
     shippingApartment?: StringNullableFilter<"Order"> | string | null
+    channel?: StringFilter<"Order"> | string
+    paymentMethod?: StringNullableFilter<"Order"> | string | null
+    stripeTransferId?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     archivedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     User?: XOR<UserScalarRelationFilter, UserWhereInput>
     OrderItem?: OrderItemListRelationFilter
     WebhookLog?: WebhookLogListRelationFilter
+    StockHold?: StockHoldListRelationFilter
   }
 
   export type OrderOrderByWithRelationInput = {
@@ -10280,18 +11616,23 @@ export namespace Prisma {
     pickupLocationId?: SortOrderInput | SortOrder
     pickupLocationName?: SortOrderInput | SortOrder
     shippingApartment?: SortOrderInput | SortOrder
+    channel?: SortOrder
+    paymentMethod?: SortOrderInput | SortOrder
+    stripeTransferId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     archivedAt?: SortOrderInput | SortOrder
     User?: UserOrderByWithRelationInput
     OrderItem?: OrderItemOrderByRelationAggregateInput
     WebhookLog?: WebhookLogOrderByRelationAggregateInput
+    StockHold?: StockHoldOrderByRelationAggregateInput
   }
 
   export type OrderWhereUniqueInput = Prisma.AtLeast<{
     id?: string
     orderNumber?: string
     stripePaymentIntentId?: string
+    stripeTransferId?: string
     AND?: OrderWhereInput | OrderWhereInput[]
     OR?: OrderWhereInput[]
     NOT?: OrderWhereInput | OrderWhereInput[]
@@ -10315,13 +11656,16 @@ export namespace Prisma {
     pickupLocationId?: StringNullableFilter<"Order"> | string | null
     pickupLocationName?: StringNullableFilter<"Order"> | string | null
     shippingApartment?: StringNullableFilter<"Order"> | string | null
+    channel?: StringFilter<"Order"> | string
+    paymentMethod?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     archivedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     User?: XOR<UserScalarRelationFilter, UserWhereInput>
     OrderItem?: OrderItemListRelationFilter
     WebhookLog?: WebhookLogListRelationFilter
-  }, "id" | "orderNumber" | "stripePaymentIntentId">
+    StockHold?: StockHoldListRelationFilter
+  }, "id" | "orderNumber" | "stripePaymentIntentId" | "stripeTransferId">
 
   export type OrderOrderByWithAggregationInput = {
     id?: SortOrder
@@ -10347,6 +11691,9 @@ export namespace Prisma {
     pickupLocationId?: SortOrderInput | SortOrder
     pickupLocationName?: SortOrderInput | SortOrder
     shippingApartment?: SortOrderInput | SortOrder
+    channel?: SortOrder
+    paymentMethod?: SortOrderInput | SortOrder
+    stripeTransferId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     archivedAt?: SortOrderInput | SortOrder
@@ -10384,6 +11731,9 @@ export namespace Prisma {
     pickupLocationId?: StringNullableWithAggregatesFilter<"Order"> | string | null
     pickupLocationName?: StringNullableWithAggregatesFilter<"Order"> | string | null
     shippingApartment?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    channel?: StringWithAggregatesFilter<"Order"> | string
+    paymentMethod?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    stripeTransferId?: StringNullableWithAggregatesFilter<"Order"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
     archivedAt?: DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
@@ -10571,6 +11921,7 @@ export namespace Prisma {
     sku?: StringFilter<"ProductVariant"> | string
     stock?: IntFilter<"ProductVariant"> | number
     OrderItem?: OrderItemListRelationFilter
+    StockHold?: StockHoldListRelationFilter
     Product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
   }
 
@@ -10582,6 +11933,7 @@ export namespace Prisma {
     sku?: SortOrder
     stock?: SortOrder
     OrderItem?: OrderItemOrderByRelationAggregateInput
+    StockHold?: StockHoldOrderByRelationAggregateInput
     Product?: ProductOrderByWithRelationInput
   }
 
@@ -10596,6 +11948,7 @@ export namespace Prisma {
     color?: StringNullableFilter<"ProductVariant"> | string | null
     stock?: IntFilter<"ProductVariant"> | number
     OrderItem?: OrderItemListRelationFilter
+    StockHold?: StockHoldListRelationFilter
     Product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
   }, "id" | "sku">
 
@@ -10623,6 +11976,71 @@ export namespace Prisma {
     color?: StringNullableWithAggregatesFilter<"ProductVariant"> | string | null
     sku?: StringWithAggregatesFilter<"ProductVariant"> | string
     stock?: IntWithAggregatesFilter<"ProductVariant"> | number
+  }
+
+  export type StockHoldWhereInput = {
+    AND?: StockHoldWhereInput | StockHoldWhereInput[]
+    OR?: StockHoldWhereInput[]
+    NOT?: StockHoldWhereInput | StockHoldWhereInput[]
+    id?: StringFilter<"StockHold"> | string
+    variantId?: StringFilter<"StockHold"> | string
+    quantity?: IntFilter<"StockHold"> | number
+    orderId?: StringFilter<"StockHold"> | string
+    expiresAt?: DateTimeFilter<"StockHold"> | Date | string
+    createdAt?: DateTimeFilter<"StockHold"> | Date | string
+    Order?: XOR<OrderScalarRelationFilter, OrderWhereInput>
+    ProductVariant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
+  }
+
+  export type StockHoldOrderByWithRelationInput = {
+    id?: SortOrder
+    variantId?: SortOrder
+    quantity?: SortOrder
+    orderId?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
+    Order?: OrderOrderByWithRelationInput
+    ProductVariant?: ProductVariantOrderByWithRelationInput
+  }
+
+  export type StockHoldWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: StockHoldWhereInput | StockHoldWhereInput[]
+    OR?: StockHoldWhereInput[]
+    NOT?: StockHoldWhereInput | StockHoldWhereInput[]
+    variantId?: StringFilter<"StockHold"> | string
+    quantity?: IntFilter<"StockHold"> | number
+    orderId?: StringFilter<"StockHold"> | string
+    expiresAt?: DateTimeFilter<"StockHold"> | Date | string
+    createdAt?: DateTimeFilter<"StockHold"> | Date | string
+    Order?: XOR<OrderScalarRelationFilter, OrderWhereInput>
+    ProductVariant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
+  }, "id">
+
+  export type StockHoldOrderByWithAggregationInput = {
+    id?: SortOrder
+    variantId?: SortOrder
+    quantity?: SortOrder
+    orderId?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
+    _count?: StockHoldCountOrderByAggregateInput
+    _avg?: StockHoldAvgOrderByAggregateInput
+    _max?: StockHoldMaxOrderByAggregateInput
+    _min?: StockHoldMinOrderByAggregateInput
+    _sum?: StockHoldSumOrderByAggregateInput
+  }
+
+  export type StockHoldScalarWhereWithAggregatesInput = {
+    AND?: StockHoldScalarWhereWithAggregatesInput | StockHoldScalarWhereWithAggregatesInput[]
+    OR?: StockHoldScalarWhereWithAggregatesInput[]
+    NOT?: StockHoldScalarWhereWithAggregatesInput | StockHoldScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"StockHold"> | string
+    variantId?: StringWithAggregatesFilter<"StockHold"> | string
+    quantity?: IntWithAggregatesFilter<"StockHold"> | number
+    orderId?: StringWithAggregatesFilter<"StockHold"> | string
+    expiresAt?: DateTimeWithAggregatesFilter<"StockHold"> | Date | string
+    createdAt?: DateTimeWithAggregatesFilter<"StockHold"> | Date | string
   }
 
   export type UserWhereInput = {
@@ -10861,12 +12279,16 @@ export namespace Prisma {
     pickupLocationId?: string | null
     pickupLocationName?: string | null
     shippingApartment?: string | null
+    channel?: string
+    paymentMethod?: string | null
+    stripeTransferId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
     User: UserCreateNestedOneWithoutOrderInput
     OrderItem?: OrderItemCreateNestedManyWithoutOrderInput
     WebhookLog?: WebhookLogCreateNestedManyWithoutOrderInput
+    StockHold?: StockHoldCreateNestedManyWithoutOrderInput
   }
 
   export type OrderUncheckedCreateInput = {
@@ -10893,11 +12315,15 @@ export namespace Prisma {
     pickupLocationId?: string | null
     pickupLocationName?: string | null
     shippingApartment?: string | null
+    channel?: string
+    paymentMethod?: string | null
+    stripeTransferId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
     OrderItem?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
     WebhookLog?: WebhookLogUncheckedCreateNestedManyWithoutOrderInput
+    StockHold?: StockHoldUncheckedCreateNestedManyWithoutOrderInput
   }
 
   export type OrderUpdateInput = {
@@ -10923,12 +12349,16 @@ export namespace Prisma {
     pickupLocationId?: NullableStringFieldUpdateOperationsInput | string | null
     pickupLocationName?: NullableStringFieldUpdateOperationsInput | string | null
     shippingApartment?: NullableStringFieldUpdateOperationsInput | string | null
+    channel?: StringFieldUpdateOperationsInput | string
+    paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     User?: UserUpdateOneRequiredWithoutOrderNestedInput
     OrderItem?: OrderItemUpdateManyWithoutOrderNestedInput
     WebhookLog?: WebhookLogUpdateManyWithoutOrderNestedInput
+    StockHold?: StockHoldUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderUncheckedUpdateInput = {
@@ -10955,11 +12385,15 @@ export namespace Prisma {
     pickupLocationId?: NullableStringFieldUpdateOperationsInput | string | null
     pickupLocationName?: NullableStringFieldUpdateOperationsInput | string | null
     shippingApartment?: NullableStringFieldUpdateOperationsInput | string | null
+    channel?: StringFieldUpdateOperationsInput | string
+    paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     OrderItem?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
     WebhookLog?: WebhookLogUncheckedUpdateManyWithoutOrderNestedInput
+    StockHold?: StockHoldUncheckedUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderCreateManyInput = {
@@ -10986,6 +12420,9 @@ export namespace Prisma {
     pickupLocationId?: string | null
     pickupLocationName?: string | null
     shippingApartment?: string | null
+    channel?: string
+    paymentMethod?: string | null
+    stripeTransferId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
@@ -11014,6 +12451,9 @@ export namespace Prisma {
     pickupLocationId?: NullableStringFieldUpdateOperationsInput | string | null
     pickupLocationName?: NullableStringFieldUpdateOperationsInput | string | null
     shippingApartment?: NullableStringFieldUpdateOperationsInput | string | null
+    channel?: StringFieldUpdateOperationsInput | string
+    paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -11043,6 +12483,9 @@ export namespace Prisma {
     pickupLocationId?: NullableStringFieldUpdateOperationsInput | string | null
     pickupLocationName?: NullableStringFieldUpdateOperationsInput | string | null
     shippingApartment?: NullableStringFieldUpdateOperationsInput | string | null
+    channel?: StringFieldUpdateOperationsInput | string
+    paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -11234,6 +12677,7 @@ export namespace Prisma {
     sku: string
     stock?: number
     OrderItem?: OrderItemCreateNestedManyWithoutProductVariantInput
+    StockHold?: StockHoldCreateNestedManyWithoutProductVariantInput
     Product: ProductCreateNestedOneWithoutProductVariantInput
   }
 
@@ -11245,6 +12689,7 @@ export namespace Prisma {
     sku: string
     stock?: number
     OrderItem?: OrderItemUncheckedCreateNestedManyWithoutProductVariantInput
+    StockHold?: StockHoldUncheckedCreateNestedManyWithoutProductVariantInput
   }
 
   export type ProductVariantUpdateInput = {
@@ -11254,6 +12699,7 @@ export namespace Prisma {
     sku?: StringFieldUpdateOperationsInput | string
     stock?: IntFieldUpdateOperationsInput | number
     OrderItem?: OrderItemUpdateManyWithoutProductVariantNestedInput
+    StockHold?: StockHoldUpdateManyWithoutProductVariantNestedInput
     Product?: ProductUpdateOneRequiredWithoutProductVariantNestedInput
   }
 
@@ -11265,6 +12711,7 @@ export namespace Prisma {
     sku?: StringFieldUpdateOperationsInput | string
     stock?: IntFieldUpdateOperationsInput | number
     OrderItem?: OrderItemUncheckedUpdateManyWithoutProductVariantNestedInput
+    StockHold?: StockHoldUncheckedUpdateManyWithoutProductVariantNestedInput
   }
 
   export type ProductVariantCreateManyInput = {
@@ -11291,6 +12738,67 @@ export namespace Prisma {
     color?: NullableStringFieldUpdateOperationsInput | string | null
     sku?: StringFieldUpdateOperationsInput | string
     stock?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type StockHoldCreateInput = {
+    id?: string
+    quantity: number
+    expiresAt: Date | string
+    createdAt?: Date | string
+    Order: OrderCreateNestedOneWithoutStockHoldInput
+    ProductVariant: ProductVariantCreateNestedOneWithoutStockHoldInput
+  }
+
+  export type StockHoldUncheckedCreateInput = {
+    id?: string
+    variantId: string
+    quantity: number
+    orderId: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type StockHoldUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    Order?: OrderUpdateOneRequiredWithoutStockHoldNestedInput
+    ProductVariant?: ProductVariantUpdateOneRequiredWithoutStockHoldNestedInput
+  }
+
+  export type StockHoldUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    orderId?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StockHoldCreateManyInput = {
+    id?: string
+    variantId: string
+    quantity: number
+    orderId: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type StockHoldUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StockHoldUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    orderId?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type UserCreateInput = {
@@ -11655,11 +13163,21 @@ export namespace Prisma {
     none?: WebhookLogWhereInput
   }
 
+  export type StockHoldListRelationFilter = {
+    every?: StockHoldWhereInput
+    some?: StockHoldWhereInput
+    none?: StockHoldWhereInput
+  }
+
   export type OrderItemOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
   export type WebhookLogOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type StockHoldOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -11687,6 +13205,9 @@ export namespace Prisma {
     pickupLocationId?: SortOrder
     pickupLocationName?: SortOrder
     shippingApartment?: SortOrder
+    channel?: SortOrder
+    paymentMethod?: SortOrder
+    stripeTransferId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     archivedAt?: SortOrder
@@ -11722,6 +13243,9 @@ export namespace Prisma {
     pickupLocationId?: SortOrder
     pickupLocationName?: SortOrder
     shippingApartment?: SortOrder
+    channel?: SortOrder
+    paymentMethod?: SortOrder
+    stripeTransferId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     archivedAt?: SortOrder
@@ -11751,6 +13275,9 @@ export namespace Prisma {
     pickupLocationId?: SortOrder
     pickupLocationName?: SortOrder
     shippingApartment?: SortOrder
+    channel?: SortOrder
+    paymentMethod?: SortOrder
+    stripeTransferId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     archivedAt?: SortOrder
@@ -11995,6 +13522,46 @@ export namespace Prisma {
     stock?: SortOrder
   }
 
+  export type ProductVariantScalarRelationFilter = {
+    is?: ProductVariantWhereInput
+    isNot?: ProductVariantWhereInput
+  }
+
+  export type StockHoldCountOrderByAggregateInput = {
+    id?: SortOrder
+    variantId?: SortOrder
+    quantity?: SortOrder
+    orderId?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StockHoldAvgOrderByAggregateInput = {
+    quantity?: SortOrder
+  }
+
+  export type StockHoldMaxOrderByAggregateInput = {
+    id?: SortOrder
+    variantId?: SortOrder
+    quantity?: SortOrder
+    orderId?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StockHoldMinOrderByAggregateInput = {
+    id?: SortOrder
+    variantId?: SortOrder
+    quantity?: SortOrder
+    orderId?: SortOrder
+    expiresAt?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type StockHoldSumOrderByAggregateInput = {
+    quantity?: SortOrder
+  }
+
   export type OrderListRelationFilter = {
     every?: OrderWhereInput
     some?: OrderWhereInput
@@ -12149,6 +13716,13 @@ export namespace Prisma {
     connect?: WebhookLogWhereUniqueInput | WebhookLogWhereUniqueInput[]
   }
 
+  export type StockHoldCreateNestedManyWithoutOrderInput = {
+    create?: XOR<StockHoldCreateWithoutOrderInput, StockHoldUncheckedCreateWithoutOrderInput> | StockHoldCreateWithoutOrderInput[] | StockHoldUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: StockHoldCreateOrConnectWithoutOrderInput | StockHoldCreateOrConnectWithoutOrderInput[]
+    createMany?: StockHoldCreateManyOrderInputEnvelope
+    connect?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+  }
+
   export type OrderItemUncheckedCreateNestedManyWithoutOrderInput = {
     create?: XOR<OrderItemCreateWithoutOrderInput, OrderItemUncheckedCreateWithoutOrderInput> | OrderItemCreateWithoutOrderInput[] | OrderItemUncheckedCreateWithoutOrderInput[]
     connectOrCreate?: OrderItemCreateOrConnectWithoutOrderInput | OrderItemCreateOrConnectWithoutOrderInput[]
@@ -12161,6 +13735,13 @@ export namespace Prisma {
     connectOrCreate?: WebhookLogCreateOrConnectWithoutOrderInput | WebhookLogCreateOrConnectWithoutOrderInput[]
     createMany?: WebhookLogCreateManyOrderInputEnvelope
     connect?: WebhookLogWhereUniqueInput | WebhookLogWhereUniqueInput[]
+  }
+
+  export type StockHoldUncheckedCreateNestedManyWithoutOrderInput = {
+    create?: XOR<StockHoldCreateWithoutOrderInput, StockHoldUncheckedCreateWithoutOrderInput> | StockHoldCreateWithoutOrderInput[] | StockHoldUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: StockHoldCreateOrConnectWithoutOrderInput | StockHoldCreateOrConnectWithoutOrderInput[]
+    createMany?: StockHoldCreateManyOrderInputEnvelope
+    connect?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
   }
 
   export type EnumOrderStatusFieldUpdateOperationsInput = {
@@ -12219,6 +13800,20 @@ export namespace Prisma {
     deleteMany?: WebhookLogScalarWhereInput | WebhookLogScalarWhereInput[]
   }
 
+  export type StockHoldUpdateManyWithoutOrderNestedInput = {
+    create?: XOR<StockHoldCreateWithoutOrderInput, StockHoldUncheckedCreateWithoutOrderInput> | StockHoldCreateWithoutOrderInput[] | StockHoldUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: StockHoldCreateOrConnectWithoutOrderInput | StockHoldCreateOrConnectWithoutOrderInput[]
+    upsert?: StockHoldUpsertWithWhereUniqueWithoutOrderInput | StockHoldUpsertWithWhereUniqueWithoutOrderInput[]
+    createMany?: StockHoldCreateManyOrderInputEnvelope
+    set?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    disconnect?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    delete?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    connect?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    update?: StockHoldUpdateWithWhereUniqueWithoutOrderInput | StockHoldUpdateWithWhereUniqueWithoutOrderInput[]
+    updateMany?: StockHoldUpdateManyWithWhereWithoutOrderInput | StockHoldUpdateManyWithWhereWithoutOrderInput[]
+    deleteMany?: StockHoldScalarWhereInput | StockHoldScalarWhereInput[]
+  }
+
   export type OrderItemUncheckedUpdateManyWithoutOrderNestedInput = {
     create?: XOR<OrderItemCreateWithoutOrderInput, OrderItemUncheckedCreateWithoutOrderInput> | OrderItemCreateWithoutOrderInput[] | OrderItemUncheckedCreateWithoutOrderInput[]
     connectOrCreate?: OrderItemCreateOrConnectWithoutOrderInput | OrderItemCreateOrConnectWithoutOrderInput[]
@@ -12245,6 +13840,20 @@ export namespace Prisma {
     update?: WebhookLogUpdateWithWhereUniqueWithoutOrderInput | WebhookLogUpdateWithWhereUniqueWithoutOrderInput[]
     updateMany?: WebhookLogUpdateManyWithWhereWithoutOrderInput | WebhookLogUpdateManyWithWhereWithoutOrderInput[]
     deleteMany?: WebhookLogScalarWhereInput | WebhookLogScalarWhereInput[]
+  }
+
+  export type StockHoldUncheckedUpdateManyWithoutOrderNestedInput = {
+    create?: XOR<StockHoldCreateWithoutOrderInput, StockHoldUncheckedCreateWithoutOrderInput> | StockHoldCreateWithoutOrderInput[] | StockHoldUncheckedCreateWithoutOrderInput[]
+    connectOrCreate?: StockHoldCreateOrConnectWithoutOrderInput | StockHoldCreateOrConnectWithoutOrderInput[]
+    upsert?: StockHoldUpsertWithWhereUniqueWithoutOrderInput | StockHoldUpsertWithWhereUniqueWithoutOrderInput[]
+    createMany?: StockHoldCreateManyOrderInputEnvelope
+    set?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    disconnect?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    delete?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    connect?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    update?: StockHoldUpdateWithWhereUniqueWithoutOrderInput | StockHoldUpdateWithWhereUniqueWithoutOrderInput[]
+    updateMany?: StockHoldUpdateManyWithWhereWithoutOrderInput | StockHoldUpdateManyWithWhereWithoutOrderInput[]
+    deleteMany?: StockHoldScalarWhereInput | StockHoldScalarWhereInput[]
   }
 
   export type OrderCreateNestedOneWithoutOrderItemInput = {
@@ -12415,6 +14024,13 @@ export namespace Prisma {
     connect?: OrderItemWhereUniqueInput | OrderItemWhereUniqueInput[]
   }
 
+  export type StockHoldCreateNestedManyWithoutProductVariantInput = {
+    create?: XOR<StockHoldCreateWithoutProductVariantInput, StockHoldUncheckedCreateWithoutProductVariantInput> | StockHoldCreateWithoutProductVariantInput[] | StockHoldUncheckedCreateWithoutProductVariantInput[]
+    connectOrCreate?: StockHoldCreateOrConnectWithoutProductVariantInput | StockHoldCreateOrConnectWithoutProductVariantInput[]
+    createMany?: StockHoldCreateManyProductVariantInputEnvelope
+    connect?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+  }
+
   export type ProductCreateNestedOneWithoutProductVariantInput = {
     create?: XOR<ProductCreateWithoutProductVariantInput, ProductUncheckedCreateWithoutProductVariantInput>
     connectOrCreate?: ProductCreateOrConnectWithoutProductVariantInput
@@ -12426,6 +14042,13 @@ export namespace Prisma {
     connectOrCreate?: OrderItemCreateOrConnectWithoutProductVariantInput | OrderItemCreateOrConnectWithoutProductVariantInput[]
     createMany?: OrderItemCreateManyProductVariantInputEnvelope
     connect?: OrderItemWhereUniqueInput | OrderItemWhereUniqueInput[]
+  }
+
+  export type StockHoldUncheckedCreateNestedManyWithoutProductVariantInput = {
+    create?: XOR<StockHoldCreateWithoutProductVariantInput, StockHoldUncheckedCreateWithoutProductVariantInput> | StockHoldCreateWithoutProductVariantInput[] | StockHoldUncheckedCreateWithoutProductVariantInput[]
+    connectOrCreate?: StockHoldCreateOrConnectWithoutProductVariantInput | StockHoldCreateOrConnectWithoutProductVariantInput[]
+    createMany?: StockHoldCreateManyProductVariantInputEnvelope
+    connect?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
   }
 
   export type OrderItemUpdateManyWithoutProductVariantNestedInput = {
@@ -12440,6 +14063,20 @@ export namespace Prisma {
     update?: OrderItemUpdateWithWhereUniqueWithoutProductVariantInput | OrderItemUpdateWithWhereUniqueWithoutProductVariantInput[]
     updateMany?: OrderItemUpdateManyWithWhereWithoutProductVariantInput | OrderItemUpdateManyWithWhereWithoutProductVariantInput[]
     deleteMany?: OrderItemScalarWhereInput | OrderItemScalarWhereInput[]
+  }
+
+  export type StockHoldUpdateManyWithoutProductVariantNestedInput = {
+    create?: XOR<StockHoldCreateWithoutProductVariantInput, StockHoldUncheckedCreateWithoutProductVariantInput> | StockHoldCreateWithoutProductVariantInput[] | StockHoldUncheckedCreateWithoutProductVariantInput[]
+    connectOrCreate?: StockHoldCreateOrConnectWithoutProductVariantInput | StockHoldCreateOrConnectWithoutProductVariantInput[]
+    upsert?: StockHoldUpsertWithWhereUniqueWithoutProductVariantInput | StockHoldUpsertWithWhereUniqueWithoutProductVariantInput[]
+    createMany?: StockHoldCreateManyProductVariantInputEnvelope
+    set?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    disconnect?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    delete?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    connect?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    update?: StockHoldUpdateWithWhereUniqueWithoutProductVariantInput | StockHoldUpdateWithWhereUniqueWithoutProductVariantInput[]
+    updateMany?: StockHoldUpdateManyWithWhereWithoutProductVariantInput | StockHoldUpdateManyWithWhereWithoutProductVariantInput[]
+    deleteMany?: StockHoldScalarWhereInput | StockHoldScalarWhereInput[]
   }
 
   export type ProductUpdateOneRequiredWithoutProductVariantNestedInput = {
@@ -12462,6 +14099,48 @@ export namespace Prisma {
     update?: OrderItemUpdateWithWhereUniqueWithoutProductVariantInput | OrderItemUpdateWithWhereUniqueWithoutProductVariantInput[]
     updateMany?: OrderItemUpdateManyWithWhereWithoutProductVariantInput | OrderItemUpdateManyWithWhereWithoutProductVariantInput[]
     deleteMany?: OrderItemScalarWhereInput | OrderItemScalarWhereInput[]
+  }
+
+  export type StockHoldUncheckedUpdateManyWithoutProductVariantNestedInput = {
+    create?: XOR<StockHoldCreateWithoutProductVariantInput, StockHoldUncheckedCreateWithoutProductVariantInput> | StockHoldCreateWithoutProductVariantInput[] | StockHoldUncheckedCreateWithoutProductVariantInput[]
+    connectOrCreate?: StockHoldCreateOrConnectWithoutProductVariantInput | StockHoldCreateOrConnectWithoutProductVariantInput[]
+    upsert?: StockHoldUpsertWithWhereUniqueWithoutProductVariantInput | StockHoldUpsertWithWhereUniqueWithoutProductVariantInput[]
+    createMany?: StockHoldCreateManyProductVariantInputEnvelope
+    set?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    disconnect?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    delete?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    connect?: StockHoldWhereUniqueInput | StockHoldWhereUniqueInput[]
+    update?: StockHoldUpdateWithWhereUniqueWithoutProductVariantInput | StockHoldUpdateWithWhereUniqueWithoutProductVariantInput[]
+    updateMany?: StockHoldUpdateManyWithWhereWithoutProductVariantInput | StockHoldUpdateManyWithWhereWithoutProductVariantInput[]
+    deleteMany?: StockHoldScalarWhereInput | StockHoldScalarWhereInput[]
+  }
+
+  export type OrderCreateNestedOneWithoutStockHoldInput = {
+    create?: XOR<OrderCreateWithoutStockHoldInput, OrderUncheckedCreateWithoutStockHoldInput>
+    connectOrCreate?: OrderCreateOrConnectWithoutStockHoldInput
+    connect?: OrderWhereUniqueInput
+  }
+
+  export type ProductVariantCreateNestedOneWithoutStockHoldInput = {
+    create?: XOR<ProductVariantCreateWithoutStockHoldInput, ProductVariantUncheckedCreateWithoutStockHoldInput>
+    connectOrCreate?: ProductVariantCreateOrConnectWithoutStockHoldInput
+    connect?: ProductVariantWhereUniqueInput
+  }
+
+  export type OrderUpdateOneRequiredWithoutStockHoldNestedInput = {
+    create?: XOR<OrderCreateWithoutStockHoldInput, OrderUncheckedCreateWithoutStockHoldInput>
+    connectOrCreate?: OrderCreateOrConnectWithoutStockHoldInput
+    upsert?: OrderUpsertWithoutStockHoldInput
+    connect?: OrderWhereUniqueInput
+    update?: XOR<XOR<OrderUpdateToOneWithWhereWithoutStockHoldInput, OrderUpdateWithoutStockHoldInput>, OrderUncheckedUpdateWithoutStockHoldInput>
+  }
+
+  export type ProductVariantUpdateOneRequiredWithoutStockHoldNestedInput = {
+    create?: XOR<ProductVariantCreateWithoutStockHoldInput, ProductVariantUncheckedCreateWithoutStockHoldInput>
+    connectOrCreate?: ProductVariantCreateOrConnectWithoutStockHoldInput
+    upsert?: ProductVariantUpsertWithoutStockHoldInput
+    connect?: ProductVariantWhereUniqueInput
+    update?: XOR<XOR<ProductVariantUpdateToOneWithWhereWithoutStockHoldInput, ProductVariantUpdateWithoutStockHoldInput>, ProductVariantUncheckedUpdateWithoutStockHoldInput>
   }
 
   export type OrderCreateNestedManyWithoutUserInput = {
@@ -12922,6 +14601,32 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type StockHoldCreateWithoutOrderInput = {
+    id?: string
+    quantity: number
+    expiresAt: Date | string
+    createdAt?: Date | string
+    ProductVariant: ProductVariantCreateNestedOneWithoutStockHoldInput
+  }
+
+  export type StockHoldUncheckedCreateWithoutOrderInput = {
+    id?: string
+    variantId: string
+    quantity: number
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type StockHoldCreateOrConnectWithoutOrderInput = {
+    where: StockHoldWhereUniqueInput
+    create: XOR<StockHoldCreateWithoutOrderInput, StockHoldUncheckedCreateWithoutOrderInput>
+  }
+
+  export type StockHoldCreateManyOrderInputEnvelope = {
+    data: StockHoldCreateManyOrderInput | StockHoldCreateManyOrderInput[]
+    skipDuplicates?: boolean
+  }
+
   export type UserUpsertWithoutOrderInput = {
     update: XOR<UserUpdateWithoutOrderInput, UserUncheckedUpdateWithoutOrderInput>
     create: XOR<UserCreateWithoutOrderInput, UserUncheckedCreateWithoutOrderInput>
@@ -13011,6 +14716,34 @@ export namespace Prisma {
     orderId?: StringNullableFilter<"WebhookLog"> | string | null
   }
 
+  export type StockHoldUpsertWithWhereUniqueWithoutOrderInput = {
+    where: StockHoldWhereUniqueInput
+    update: XOR<StockHoldUpdateWithoutOrderInput, StockHoldUncheckedUpdateWithoutOrderInput>
+    create: XOR<StockHoldCreateWithoutOrderInput, StockHoldUncheckedCreateWithoutOrderInput>
+  }
+
+  export type StockHoldUpdateWithWhereUniqueWithoutOrderInput = {
+    where: StockHoldWhereUniqueInput
+    data: XOR<StockHoldUpdateWithoutOrderInput, StockHoldUncheckedUpdateWithoutOrderInput>
+  }
+
+  export type StockHoldUpdateManyWithWhereWithoutOrderInput = {
+    where: StockHoldScalarWhereInput
+    data: XOR<StockHoldUpdateManyMutationInput, StockHoldUncheckedUpdateManyWithoutOrderInput>
+  }
+
+  export type StockHoldScalarWhereInput = {
+    AND?: StockHoldScalarWhereInput | StockHoldScalarWhereInput[]
+    OR?: StockHoldScalarWhereInput[]
+    NOT?: StockHoldScalarWhereInput | StockHoldScalarWhereInput[]
+    id?: StringFilter<"StockHold"> | string
+    variantId?: StringFilter<"StockHold"> | string
+    quantity?: IntFilter<"StockHold"> | number
+    orderId?: StringFilter<"StockHold"> | string
+    expiresAt?: DateTimeFilter<"StockHold"> | Date | string
+    createdAt?: DateTimeFilter<"StockHold"> | Date | string
+  }
+
   export type OrderCreateWithoutOrderItemInput = {
     id?: string
     orderNumber: string
@@ -13034,11 +14767,15 @@ export namespace Prisma {
     pickupLocationId?: string | null
     pickupLocationName?: string | null
     shippingApartment?: string | null
+    channel?: string
+    paymentMethod?: string | null
+    stripeTransferId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
     User: UserCreateNestedOneWithoutOrderInput
     WebhookLog?: WebhookLogCreateNestedManyWithoutOrderInput
+    StockHold?: StockHoldCreateNestedManyWithoutOrderInput
   }
 
   export type OrderUncheckedCreateWithoutOrderItemInput = {
@@ -13065,10 +14802,14 @@ export namespace Prisma {
     pickupLocationId?: string | null
     pickupLocationName?: string | null
     shippingApartment?: string | null
+    channel?: string
+    paymentMethod?: string | null
+    stripeTransferId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
     WebhookLog?: WebhookLogUncheckedCreateNestedManyWithoutOrderInput
+    StockHold?: StockHoldUncheckedCreateNestedManyWithoutOrderInput
   }
 
   export type OrderCreateOrConnectWithoutOrderItemInput = {
@@ -13119,6 +14860,7 @@ export namespace Prisma {
     color?: string | null
     sku: string
     stock?: number
+    StockHold?: StockHoldCreateNestedManyWithoutProductVariantInput
     Product: ProductCreateNestedOneWithoutProductVariantInput
   }
 
@@ -13129,6 +14871,7 @@ export namespace Prisma {
     color?: string | null
     sku: string
     stock?: number
+    StockHold?: StockHoldUncheckedCreateNestedManyWithoutProductVariantInput
   }
 
   export type ProductVariantCreateOrConnectWithoutOrderItemInput = {
@@ -13170,11 +14913,15 @@ export namespace Prisma {
     pickupLocationId?: NullableStringFieldUpdateOperationsInput | string | null
     pickupLocationName?: NullableStringFieldUpdateOperationsInput | string | null
     shippingApartment?: NullableStringFieldUpdateOperationsInput | string | null
+    channel?: StringFieldUpdateOperationsInput | string
+    paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     User?: UserUpdateOneRequiredWithoutOrderNestedInput
     WebhookLog?: WebhookLogUpdateManyWithoutOrderNestedInput
+    StockHold?: StockHoldUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderUncheckedUpdateWithoutOrderItemInput = {
@@ -13201,10 +14948,14 @@ export namespace Prisma {
     pickupLocationId?: NullableStringFieldUpdateOperationsInput | string | null
     pickupLocationName?: NullableStringFieldUpdateOperationsInput | string | null
     shippingApartment?: NullableStringFieldUpdateOperationsInput | string | null
+    channel?: StringFieldUpdateOperationsInput | string
+    paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     WebhookLog?: WebhookLogUncheckedUpdateManyWithoutOrderNestedInput
+    StockHold?: StockHoldUncheckedUpdateManyWithoutOrderNestedInput
   }
 
   export type ProductUpsertWithoutOrderItemInput = {
@@ -13267,6 +15018,7 @@ export namespace Prisma {
     color?: NullableStringFieldUpdateOperationsInput | string | null
     sku?: StringFieldUpdateOperationsInput | string
     stock?: IntFieldUpdateOperationsInput | number
+    StockHold?: StockHoldUpdateManyWithoutProductVariantNestedInput
     Product?: ProductUpdateOneRequiredWithoutProductVariantNestedInput
   }
 
@@ -13277,6 +15029,7 @@ export namespace Prisma {
     color?: NullableStringFieldUpdateOperationsInput | string | null
     sku?: StringFieldUpdateOperationsInput | string
     stock?: IntFieldUpdateOperationsInput | number
+    StockHold?: StockHoldUncheckedUpdateManyWithoutProductVariantNestedInput
   }
 
   export type OrderItemCreateWithoutProductInput = {
@@ -13343,6 +15096,7 @@ export namespace Prisma {
     sku: string
     stock?: number
     OrderItem?: OrderItemCreateNestedManyWithoutProductVariantInput
+    StockHold?: StockHoldCreateNestedManyWithoutProductVariantInput
   }
 
   export type ProductVariantUncheckedCreateWithoutProductInput = {
@@ -13352,6 +15106,7 @@ export namespace Prisma {
     sku: string
     stock?: number
     OrderItem?: OrderItemUncheckedCreateNestedManyWithoutProductVariantInput
+    StockHold?: StockHoldUncheckedCreateNestedManyWithoutProductVariantInput
   }
 
   export type ProductVariantCreateOrConnectWithoutProductInput = {
@@ -13471,6 +15226,32 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type StockHoldCreateWithoutProductVariantInput = {
+    id?: string
+    quantity: number
+    expiresAt: Date | string
+    createdAt?: Date | string
+    Order: OrderCreateNestedOneWithoutStockHoldInput
+  }
+
+  export type StockHoldUncheckedCreateWithoutProductVariantInput = {
+    id?: string
+    quantity: number
+    orderId: string
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
+  export type StockHoldCreateOrConnectWithoutProductVariantInput = {
+    where: StockHoldWhereUniqueInput
+    create: XOR<StockHoldCreateWithoutProductVariantInput, StockHoldUncheckedCreateWithoutProductVariantInput>
+  }
+
+  export type StockHoldCreateManyProductVariantInputEnvelope = {
+    data: StockHoldCreateManyProductVariantInput | StockHoldCreateManyProductVariantInput[]
+    skipDuplicates?: boolean
+  }
+
   export type ProductCreateWithoutProductVariantInput = {
     id?: string
     name: string
@@ -13524,6 +15305,22 @@ export namespace Prisma {
     data: XOR<OrderItemUpdateManyMutationInput, OrderItemUncheckedUpdateManyWithoutProductVariantInput>
   }
 
+  export type StockHoldUpsertWithWhereUniqueWithoutProductVariantInput = {
+    where: StockHoldWhereUniqueInput
+    update: XOR<StockHoldUpdateWithoutProductVariantInput, StockHoldUncheckedUpdateWithoutProductVariantInput>
+    create: XOR<StockHoldCreateWithoutProductVariantInput, StockHoldUncheckedCreateWithoutProductVariantInput>
+  }
+
+  export type StockHoldUpdateWithWhereUniqueWithoutProductVariantInput = {
+    where: StockHoldWhereUniqueInput
+    data: XOR<StockHoldUpdateWithoutProductVariantInput, StockHoldUncheckedUpdateWithoutProductVariantInput>
+  }
+
+  export type StockHoldUpdateManyWithWhereWithoutProductVariantInput = {
+    where: StockHoldScalarWhereInput
+    data: XOR<StockHoldUpdateManyMutationInput, StockHoldUncheckedUpdateManyWithoutProductVariantInput>
+  }
+
   export type ProductUpsertWithoutProductVariantInput = {
     update: XOR<ProductUpdateWithoutProductVariantInput, ProductUncheckedUpdateWithoutProductVariantInput>
     create: XOR<ProductCreateWithoutProductVariantInput, ProductUncheckedCreateWithoutProductVariantInput>
@@ -13567,6 +15364,214 @@ export namespace Prisma {
     OrderItem?: OrderItemUncheckedUpdateManyWithoutProductNestedInput
   }
 
+  export type OrderCreateWithoutStockHoldInput = {
+    id?: string
+    orderNumber: string
+    status?: $Enums.OrderStatus
+    total: Decimal | DecimalJsLike | number | string
+    campaignDiscount?: Decimal | DecimalJsLike | number | string | null
+    campaignName?: string | null
+    platformFeeAmount?: Decimal | DecimalJsLike | number | string | null
+    connectedAccountId?: string | null
+    stripePaymentIntentId?: string | null
+    shippingFirstName?: string | null
+    shippingLastName?: string | null
+    shippingEmail?: string | null
+    shippingPhone?: string | null
+    shippingAddress?: string | null
+    shippingCity?: string | null
+    shippingState?: string | null
+    shippingZipCode?: string | null
+    shippingCountry?: string | null
+    deliveryMethod?: string | null
+    pickupLocationId?: string | null
+    pickupLocationName?: string | null
+    shippingApartment?: string | null
+    channel?: string
+    paymentMethod?: string | null
+    stripeTransferId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    archivedAt?: Date | string | null
+    User: UserCreateNestedOneWithoutOrderInput
+    OrderItem?: OrderItemCreateNestedManyWithoutOrderInput
+    WebhookLog?: WebhookLogCreateNestedManyWithoutOrderInput
+  }
+
+  export type OrderUncheckedCreateWithoutStockHoldInput = {
+    id?: string
+    orderNumber: string
+    userId: string
+    status?: $Enums.OrderStatus
+    total: Decimal | DecimalJsLike | number | string
+    campaignDiscount?: Decimal | DecimalJsLike | number | string | null
+    campaignName?: string | null
+    platformFeeAmount?: Decimal | DecimalJsLike | number | string | null
+    connectedAccountId?: string | null
+    stripePaymentIntentId?: string | null
+    shippingFirstName?: string | null
+    shippingLastName?: string | null
+    shippingEmail?: string | null
+    shippingPhone?: string | null
+    shippingAddress?: string | null
+    shippingCity?: string | null
+    shippingState?: string | null
+    shippingZipCode?: string | null
+    shippingCountry?: string | null
+    deliveryMethod?: string | null
+    pickupLocationId?: string | null
+    pickupLocationName?: string | null
+    shippingApartment?: string | null
+    channel?: string
+    paymentMethod?: string | null
+    stripeTransferId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    archivedAt?: Date | string | null
+    OrderItem?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
+    WebhookLog?: WebhookLogUncheckedCreateNestedManyWithoutOrderInput
+  }
+
+  export type OrderCreateOrConnectWithoutStockHoldInput = {
+    where: OrderWhereUniqueInput
+    create: XOR<OrderCreateWithoutStockHoldInput, OrderUncheckedCreateWithoutStockHoldInput>
+  }
+
+  export type ProductVariantCreateWithoutStockHoldInput = {
+    id?: string
+    size: string
+    color?: string | null
+    sku: string
+    stock?: number
+    OrderItem?: OrderItemCreateNestedManyWithoutProductVariantInput
+    Product: ProductCreateNestedOneWithoutProductVariantInput
+  }
+
+  export type ProductVariantUncheckedCreateWithoutStockHoldInput = {
+    id?: string
+    productId: string
+    size: string
+    color?: string | null
+    sku: string
+    stock?: number
+    OrderItem?: OrderItemUncheckedCreateNestedManyWithoutProductVariantInput
+  }
+
+  export type ProductVariantCreateOrConnectWithoutStockHoldInput = {
+    where: ProductVariantWhereUniqueInput
+    create: XOR<ProductVariantCreateWithoutStockHoldInput, ProductVariantUncheckedCreateWithoutStockHoldInput>
+  }
+
+  export type OrderUpsertWithoutStockHoldInput = {
+    update: XOR<OrderUpdateWithoutStockHoldInput, OrderUncheckedUpdateWithoutStockHoldInput>
+    create: XOR<OrderCreateWithoutStockHoldInput, OrderUncheckedCreateWithoutStockHoldInput>
+    where?: OrderWhereInput
+  }
+
+  export type OrderUpdateToOneWithWhereWithoutStockHoldInput = {
+    where?: OrderWhereInput
+    data: XOR<OrderUpdateWithoutStockHoldInput, OrderUncheckedUpdateWithoutStockHoldInput>
+  }
+
+  export type OrderUpdateWithoutStockHoldInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    orderNumber?: StringFieldUpdateOperationsInput | string
+    status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+    total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    campaignDiscount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    campaignName?: NullableStringFieldUpdateOperationsInput | string | null
+    platformFeeAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    connectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingFirstName?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingLastName?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingCity?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingState?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingZipCode?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    deliveryMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    pickupLocationId?: NullableStringFieldUpdateOperationsInput | string | null
+    pickupLocationName?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingApartment?: NullableStringFieldUpdateOperationsInput | string | null
+    channel?: StringFieldUpdateOperationsInput | string
+    paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    User?: UserUpdateOneRequiredWithoutOrderNestedInput
+    OrderItem?: OrderItemUpdateManyWithoutOrderNestedInput
+    WebhookLog?: WebhookLogUpdateManyWithoutOrderNestedInput
+  }
+
+  export type OrderUncheckedUpdateWithoutStockHoldInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    orderNumber?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+    total?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    campaignDiscount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    campaignName?: NullableStringFieldUpdateOperationsInput | string | null
+    platformFeeAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    connectedAccountId?: NullableStringFieldUpdateOperationsInput | string | null
+    stripePaymentIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingFirstName?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingLastName?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingCity?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingState?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingZipCode?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    deliveryMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    pickupLocationId?: NullableStringFieldUpdateOperationsInput | string | null
+    pickupLocationName?: NullableStringFieldUpdateOperationsInput | string | null
+    shippingApartment?: NullableStringFieldUpdateOperationsInput | string | null
+    channel?: StringFieldUpdateOperationsInput | string
+    paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    OrderItem?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+    WebhookLog?: WebhookLogUncheckedUpdateManyWithoutOrderNestedInput
+  }
+
+  export type ProductVariantUpsertWithoutStockHoldInput = {
+    update: XOR<ProductVariantUpdateWithoutStockHoldInput, ProductVariantUncheckedUpdateWithoutStockHoldInput>
+    create: XOR<ProductVariantCreateWithoutStockHoldInput, ProductVariantUncheckedCreateWithoutStockHoldInput>
+    where?: ProductVariantWhereInput
+  }
+
+  export type ProductVariantUpdateToOneWithWhereWithoutStockHoldInput = {
+    where?: ProductVariantWhereInput
+    data: XOR<ProductVariantUpdateWithoutStockHoldInput, ProductVariantUncheckedUpdateWithoutStockHoldInput>
+  }
+
+  export type ProductVariantUpdateWithoutStockHoldInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    size?: StringFieldUpdateOperationsInput | string
+    color?: NullableStringFieldUpdateOperationsInput | string | null
+    sku?: StringFieldUpdateOperationsInput | string
+    stock?: IntFieldUpdateOperationsInput | number
+    OrderItem?: OrderItemUpdateManyWithoutProductVariantNestedInput
+    Product?: ProductUpdateOneRequiredWithoutProductVariantNestedInput
+  }
+
+  export type ProductVariantUncheckedUpdateWithoutStockHoldInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    size?: StringFieldUpdateOperationsInput | string
+    color?: NullableStringFieldUpdateOperationsInput | string | null
+    sku?: StringFieldUpdateOperationsInput | string
+    stock?: IntFieldUpdateOperationsInput | number
+    OrderItem?: OrderItemUncheckedUpdateManyWithoutProductVariantNestedInput
+  }
+
   export type OrderCreateWithoutUserInput = {
     id?: string
     orderNumber: string
@@ -13590,11 +15595,15 @@ export namespace Prisma {
     pickupLocationId?: string | null
     pickupLocationName?: string | null
     shippingApartment?: string | null
+    channel?: string
+    paymentMethod?: string | null
+    stripeTransferId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
     OrderItem?: OrderItemCreateNestedManyWithoutOrderInput
     WebhookLog?: WebhookLogCreateNestedManyWithoutOrderInput
+    StockHold?: StockHoldCreateNestedManyWithoutOrderInput
   }
 
   export type OrderUncheckedCreateWithoutUserInput = {
@@ -13620,11 +15629,15 @@ export namespace Prisma {
     pickupLocationId?: string | null
     pickupLocationName?: string | null
     shippingApartment?: string | null
+    channel?: string
+    paymentMethod?: string | null
+    stripeTransferId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
     OrderItem?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
     WebhookLog?: WebhookLogUncheckedCreateNestedManyWithoutOrderInput
+    StockHold?: StockHoldUncheckedCreateNestedManyWithoutOrderInput
   }
 
   export type OrderCreateOrConnectWithoutUserInput = {
@@ -13680,6 +15693,9 @@ export namespace Prisma {
     pickupLocationId?: StringNullableFilter<"Order"> | string | null
     pickupLocationName?: StringNullableFilter<"Order"> | string | null
     shippingApartment?: StringNullableFilter<"Order"> | string | null
+    channel?: StringFilter<"Order"> | string
+    paymentMethod?: StringNullableFilter<"Order"> | string | null
+    stripeTransferId?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     archivedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
@@ -13708,11 +15724,15 @@ export namespace Prisma {
     pickupLocationId?: string | null
     pickupLocationName?: string | null
     shippingApartment?: string | null
+    channel?: string
+    paymentMethod?: string | null
+    stripeTransferId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
     User: UserCreateNestedOneWithoutOrderInput
     OrderItem?: OrderItemCreateNestedManyWithoutOrderInput
+    StockHold?: StockHoldCreateNestedManyWithoutOrderInput
   }
 
   export type OrderUncheckedCreateWithoutWebhookLogInput = {
@@ -13739,10 +15759,14 @@ export namespace Prisma {
     pickupLocationId?: string | null
     pickupLocationName?: string | null
     shippingApartment?: string | null
+    channel?: string
+    paymentMethod?: string | null
+    stripeTransferId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
     OrderItem?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
+    StockHold?: StockHoldUncheckedCreateNestedManyWithoutOrderInput
   }
 
   export type OrderCreateOrConnectWithoutWebhookLogInput = {
@@ -13784,11 +15808,15 @@ export namespace Prisma {
     pickupLocationId?: NullableStringFieldUpdateOperationsInput | string | null
     pickupLocationName?: NullableStringFieldUpdateOperationsInput | string | null
     shippingApartment?: NullableStringFieldUpdateOperationsInput | string | null
+    channel?: StringFieldUpdateOperationsInput | string
+    paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     User?: UserUpdateOneRequiredWithoutOrderNestedInput
     OrderItem?: OrderItemUpdateManyWithoutOrderNestedInput
+    StockHold?: StockHoldUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderUncheckedUpdateWithoutWebhookLogInput = {
@@ -13815,10 +15843,14 @@ export namespace Prisma {
     pickupLocationId?: NullableStringFieldUpdateOperationsInput | string | null
     pickupLocationName?: NullableStringFieldUpdateOperationsInput | string | null
     shippingApartment?: NullableStringFieldUpdateOperationsInput | string | null
+    channel?: StringFieldUpdateOperationsInput | string
+    paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     OrderItem?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+    StockHold?: StockHoldUncheckedUpdateManyWithoutOrderNestedInput
   }
 
   export type ProductCreateManyDropInput = {
@@ -13897,6 +15929,14 @@ export namespace Prisma {
     processedAt?: Date | string
   }
 
+  export type StockHoldCreateManyOrderInput = {
+    id?: string
+    variantId: string
+    quantity: number
+    expiresAt: Date | string
+    createdAt?: Date | string
+  }
+
   export type OrderItemUpdateWithoutOrderInput = {
     id?: StringFieldUpdateOperationsInput | string
     sku?: NullableStringFieldUpdateOperationsInput | string | null
@@ -13943,6 +15983,30 @@ export namespace Prisma {
     paymentIntentId?: StringFieldUpdateOperationsInput | string
     eventType?: StringFieldUpdateOperationsInput | string
     processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StockHoldUpdateWithoutOrderInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    ProductVariant?: ProductVariantUpdateOneRequiredWithoutStockHoldNestedInput
+  }
+
+  export type StockHoldUncheckedUpdateWithoutOrderInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StockHoldUncheckedUpdateManyWithoutOrderInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type OrderItemCreateManyProductInput = {
@@ -13996,6 +16060,7 @@ export namespace Prisma {
     sku?: StringFieldUpdateOperationsInput | string
     stock?: IntFieldUpdateOperationsInput | number
     OrderItem?: OrderItemUpdateManyWithoutProductVariantNestedInput
+    StockHold?: StockHoldUpdateManyWithoutProductVariantNestedInput
   }
 
   export type ProductVariantUncheckedUpdateWithoutProductInput = {
@@ -14005,6 +16070,7 @@ export namespace Prisma {
     sku?: StringFieldUpdateOperationsInput | string
     stock?: IntFieldUpdateOperationsInput | number
     OrderItem?: OrderItemUncheckedUpdateManyWithoutProductVariantNestedInput
+    StockHold?: StockHoldUncheckedUpdateManyWithoutProductVariantNestedInput
   }
 
   export type ProductVariantUncheckedUpdateManyWithoutProductInput = {
@@ -14022,6 +16088,14 @@ export namespace Prisma {
     sku?: string | null
     quantity: number
     price: Decimal | DecimalJsLike | number | string
+  }
+
+  export type StockHoldCreateManyProductVariantInput = {
+    id?: string
+    quantity: number
+    orderId: string
+    expiresAt: Date | string
+    createdAt?: Date | string
   }
 
   export type OrderItemUpdateWithoutProductVariantInput = {
@@ -14051,6 +16125,30 @@ export namespace Prisma {
     price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
   }
 
+  export type StockHoldUpdateWithoutProductVariantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    Order?: OrderUpdateOneRequiredWithoutStockHoldNestedInput
+  }
+
+  export type StockHoldUncheckedUpdateWithoutProductVariantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    orderId?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StockHoldUncheckedUpdateManyWithoutProductVariantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    orderId?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type OrderCreateManyUserInput = {
     id?: string
     orderNumber: string
@@ -14074,6 +16172,9 @@ export namespace Prisma {
     pickupLocationId?: string | null
     pickupLocationName?: string | null
     shippingApartment?: string | null
+    channel?: string
+    paymentMethod?: string | null
+    stripeTransferId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     archivedAt?: Date | string | null
@@ -14102,11 +16203,15 @@ export namespace Prisma {
     pickupLocationId?: NullableStringFieldUpdateOperationsInput | string | null
     pickupLocationName?: NullableStringFieldUpdateOperationsInput | string | null
     shippingApartment?: NullableStringFieldUpdateOperationsInput | string | null
+    channel?: StringFieldUpdateOperationsInput | string
+    paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     OrderItem?: OrderItemUpdateManyWithoutOrderNestedInput
     WebhookLog?: WebhookLogUpdateManyWithoutOrderNestedInput
+    StockHold?: StockHoldUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderUncheckedUpdateWithoutUserInput = {
@@ -14132,11 +16237,15 @@ export namespace Prisma {
     pickupLocationId?: NullableStringFieldUpdateOperationsInput | string | null
     pickupLocationName?: NullableStringFieldUpdateOperationsInput | string | null
     shippingApartment?: NullableStringFieldUpdateOperationsInput | string | null
+    channel?: StringFieldUpdateOperationsInput | string
+    paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     OrderItem?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
     WebhookLog?: WebhookLogUncheckedUpdateManyWithoutOrderNestedInput
+    StockHold?: StockHoldUncheckedUpdateManyWithoutOrderNestedInput
   }
 
   export type OrderUncheckedUpdateManyWithoutUserInput = {
@@ -14162,6 +16271,9 @@ export namespace Prisma {
     pickupLocationId?: NullableStringFieldUpdateOperationsInput | string | null
     pickupLocationName?: NullableStringFieldUpdateOperationsInput | string | null
     shippingApartment?: NullableStringFieldUpdateOperationsInput | string | null
+    channel?: StringFieldUpdateOperationsInput | string
+    paymentMethod?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeTransferId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null

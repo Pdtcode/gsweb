@@ -1,0 +1,436 @@
+import crypto from "crypto";
+
+import { Prisma, type PrismaClient } from "@/lib/generated/prisma";
+import { matchPayment, type PaymentCandidate } from "@/lib/pos/payment-match";
+import { priceSale, toCents } from "@/lib/pos/pricing";
+import { InsufficientStockError, purgeExpiredHolds, reserveStock } from "@/lib/pos/stock-holds";
+
+/**
+ * POS sales paid in the Stripe Dashboard app (docs/pos-plan.md, "Interim card
+ * payments"):
+ *
+ *   1. createStripeAppSale  PENDING order + stock holds; staff charge the total
+ *                           in the Stripe app
+ *   2. markStripeAppSalePaid finds that payment, links it, takes the stock and
+ *                           releases the holds, then sends the client their share
+ *   or cancelSale           releases the holds
+ */
+export const STRIPE_APP_HOLD_MINUTES = 20;
+// How far before the sale started to look for its payment
+const PAYMENT_LOOKBACK_MINUTES = 5;
+const MAX_LINES = 50;
+export const WALK_IN_EMAIL = "walkin@pos.local";
+
+export type PosErrorCode =
+  | "bad_request"
+  | "unknown_item"
+  | "unpriced_item"
+  | "insufficient_stock"
+  | "sale_not_found"
+  | "cancelled"
+  | "already_paid"
+  | "invalid_choice"
+  | "payment_taken";
+
+const STATUS: Record<PosErrorCode, number> = {
+  bad_request: 400,
+  unknown_item: 400,
+  unpriced_item: 400,
+  insufficient_stock: 409,
+  sale_not_found: 404,
+  cancelled: 409,
+  already_paid: 409,
+  invalid_choice: 409,
+  payment_taken: 409,
+};
+
+export class PosSaleError extends Error {
+  readonly status: number;
+
+  constructor(
+    readonly code: PosErrorCode,
+    message: string,
+    readonly details?: unknown,
+  ) {
+    super(message);
+    this.status = STATUS[code];
+  }
+}
+
+export interface PaymentGateway {
+  /** Payments on the platform account created at or after `since` */
+  listRecent(since: Date): Promise<PaymentCandidate[]>;
+  /** Sends the client their share of a charge. Must be idempotent per order. */
+  transfer(args: {
+    amountCents: number;
+    destination: string;
+    sourceTransaction: string;
+    orderId: string;
+    orderNumber: string;
+  }): Promise<{ id: string }>;
+}
+
+interface Clock {
+  now?: () => Date;
+}
+
+// ---------------------------------------------------------------------------
+// Start a sale
+// ---------------------------------------------------------------------------
+
+export interface SaleInput {
+  lines: Array<{ variantId: string; quantity: number }>;
+}
+
+export interface CreateSaleDeps extends Clock {
+  db: PrismaClient;
+  /** Current Sanity price in dollars per product slug; unpriced products left out */
+  getPrices: (slugs: string[]) => Promise<Map<string, number>>;
+  connectedAccountId?: string;
+}
+
+export async function createStripeAppSale(deps: CreateSaleDeps, input: SaleInput) {
+  const now = (deps.now ?? (() => new Date()))();
+  const lines = normalizeLines(input);
+
+  const variants = await deps.db.productVariant.findMany({
+    where: { id: { in: lines.map((line) => line.variantId) } },
+    include: { Product: { select: { id: true, slug: true, name: true, isActive: true } } },
+  });
+  const byId = new Map(variants.map((v) => [v.id, v]));
+  const unknown = lines.filter((line) => !byId.get(line.variantId)?.Product.isActive);
+
+  if (unknown.length > 0) {
+    throw new PosSaleError("unknown_item", "An item in this sale is no longer for sale", {
+      variantIds: unknown.map((line) => line.variantId),
+    });
+  }
+
+  const prices = await deps.getPrices([...new Set(variants.map((v) => v.Product.slug))]);
+  const priced = lines.map((line) => {
+    const variant = byId.get(line.variantId)!;
+    const price = prices.get(variant.Product.slug);
+
+    if (price === undefined) {
+      throw new PosSaleError("unpriced_item", `${variant.Product.name} has no price set in the Studio`);
+    }
+
+    return { ...line, variant, unitPriceCents: toCents(price) };
+  });
+
+  const price = priceSale(priced);
+  const holdExpiresAt = new Date(now.getTime() + STRIPE_APP_HOLD_MINUTES * 60_000);
+  const userId = await walkInUserId(deps.db);
+
+  await purgeExpiredHolds(deps.db, now);
+
+  try {
+    const order = await deps.db.$transaction(
+      async (tx) => {
+        const created = await tx.order.create({
+          data: {
+            orderNumber: posOrderNumber(now),
+            createdAt: now,
+            userId,
+            status: "PENDING",
+            channel: "pos",
+            paymentMethod: "stripe_app",
+            deliveryMethod: "inperson",
+            total: price.totalCents / 100,
+            platformFeeAmount: price.serviceFeeCents / 100,
+            connectedAccountId: deps.connectedAccountId ?? null,
+            OrderItem: {
+              create: priced.map((line) => ({
+                productId: line.variant.Product.id,
+                variantId: line.variant.id,
+                sku: line.variant.sku,
+                quantity: line.quantity,
+                price: line.unitPriceCents / 100,
+              })),
+            },
+          },
+        });
+
+        await reserveStock(tx, { orderId: created.id, lines, expiresAt: holdExpiresAt, now });
+
+        return created;
+      },
+      { timeout: 15_000 },
+    );
+
+    return {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      ...price,
+      holdExpiresAt,
+    };
+  } catch (error) {
+    if (error instanceof InsufficientStockError) {
+      throw new PosSaleError(
+        "insufficient_stock",
+        "Not enough stock: someone else may be selling the same item",
+        error.shortages.map((s) => ({ ...s, sku: byId.get(s.variantId)?.sku, name: byId.get(s.variantId)?.Product.name })),
+      );
+    }
+    throw error;
+  }
+}
+
+function normalizeLines(input: SaleInput) {
+  if (!input || !Array.isArray(input.lines) || input.lines.length === 0 || input.lines.length > MAX_LINES) {
+    throw new PosSaleError("bad_request", "A sale needs between 1 and 50 items");
+  }
+
+  const merged = new Map<string, number>();
+
+  for (const line of input.lines) {
+    if (typeof line?.variantId !== "string" || !line.variantId) {
+      throw new PosSaleError("bad_request", "Every item needs a variant");
+    }
+    if (!Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 999) {
+      throw new PosSaleError("bad_request", "Every item needs a whole quantity of at least 1");
+    }
+    merged.set(line.variantId, (merged.get(line.variantId) ?? 0) + line.quantity);
+  }
+
+  return [...merged].map(([variantId, quantity]) => ({ variantId, quantity }));
+}
+
+// Walk-in sales have no customer email; Order.userId is required, so they share
+// one User. Inserted with ON CONFLICT so two first sales at once can't collide.
+async function walkInUserId(db: PrismaClient): Promise<string> {
+  await db.$executeRaw`
+    INSERT INTO "User" (id, email, name, "createdAt", "updatedAt")
+    VALUES (${crypto.randomUUID()}, ${WALK_IN_EMAIL}, 'Walk-in (POS)', NOW(), NOW())
+    ON CONFLICT (email) DO NOTHING`;
+
+  return (await db.user.findUniqueOrThrow({ where: { email: WALK_IN_EMAIL }, select: { id: true } })).id;
+}
+
+function posOrderNumber(now: Date) {
+  const day = now.toISOString().slice(2, 10).replace(/-/g, "");
+
+  return `POS-${day}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+}
+
+// ---------------------------------------------------------------------------
+// Read / cancel
+// ---------------------------------------------------------------------------
+
+export async function getSale(db: PrismaClient, orderId: string) {
+  const order = await db.order.findFirst({
+    where: { id: orderId, channel: "pos" },
+    include: {
+      OrderItem: { include: { Product: { select: { name: true } }, ProductVariant: { select: { size: true, color: true } } } },
+      StockHold: { select: { expiresAt: true } },
+    },
+  });
+
+  if (!order) throw new PosSaleError("sale_not_found", "Sale not found");
+
+  const holdTimes = order.StockHold.map((hold) => hold.expiresAt.getTime());
+
+  return {
+    orderId: order.id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+    paymentMethod: order.paymentMethod,
+    totalCents: toCents(Number(order.total)),
+    serviceFeeCents: toCents(Number(order.platformFeeAmount ?? 0)),
+    paymentIntentId: order.stripePaymentIntentId,
+    transferId: order.stripeTransferId,
+    holdExpiresAt: holdTimes.length > 0 ? new Date(Math.min(...holdTimes)) : null,
+    createdAt: order.createdAt,
+    items: order.OrderItem.map((item) => ({
+      name: item.Product.name,
+      sku: item.sku,
+      size: item.ProductVariant?.size ?? null,
+      color: item.ProductVariant?.color ?? null,
+      quantity: item.quantity,
+      priceCents: toCents(Number(item.price)),
+    })),
+  };
+}
+
+export async function cancelSale({ db }: { db: PrismaClient }, orderId: string) {
+  await db.$transaction(async (tx) => {
+    const { count } = await tx.order.updateMany({
+      where: { id: orderId, channel: "pos", status: "PENDING", stripePaymentIntentId: null },
+      data: { status: "CANCELLED" },
+    });
+
+    if (count === 0) {
+      const order = await tx.order.findFirst({ where: { id: orderId, channel: "pos" }, select: { status: true } });
+
+      if (!order) throw new PosSaleError("sale_not_found", "Sale not found");
+      if (order.status !== "CANCELLED") {
+        throw new PosSaleError("already_paid", "This sale is already paid. Refund it instead of cancelling.");
+      }
+    }
+
+    await tx.stockHold.deleteMany({ where: { orderId } });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Mark paid
+// ---------------------------------------------------------------------------
+
+export interface MarkPaidDeps extends Clock {
+  db: PrismaClient;
+  payments: PaymentGateway;
+  connectedAccountId?: string;
+  /** After the order is paid, e.g. mirror it to Sanity. Failures are logged, not thrown. */
+  onPaid?: (orderId: string) => Promise<void>;
+}
+
+export type MarkPaidResult =
+  | {
+      status: "paid";
+      orderId: string;
+      orderNumber: string;
+      paymentIntentId: string;
+      transferId: string | null;
+      transferError?: string;
+    }
+  | { status: "not_found" }
+  | { status: "choose"; options: Array<Pick<PaymentCandidate, "id" | "amount" | "created" | "cardBrand" | "last4">> };
+
+export async function markStripeAppSalePaid(
+  deps: MarkPaidDeps,
+  orderId: string,
+  { paymentIntentId: chosenId }: { paymentIntentId?: string } = {},
+): Promise<MarkPaidResult> {
+  const order = await deps.db.order.findFirst({ where: { id: orderId, channel: "pos", paymentMethod: "stripe_app" } });
+
+  if (!order) throw new PosSaleError("sale_not_found", "Sale not found");
+  if (order.status === "CANCELLED") throw new PosSaleError("cancelled", "This sale was cancelled");
+
+  const totalCents = toCents(Number(order.total));
+  const since = new Date(order.createdAt.getTime() - PAYMENT_LOOKBACK_MINUTES * 60_000);
+  const candidates = await deps.payments.listRecent(since);
+
+  // Already paid (Mark paid pressed again, or a transfer to retry)
+  if (order.stripePaymentIntentId) {
+    const paid = candidates.find((p) => p.id === order.stripePaymentIntentId);
+
+    return { ...paidResult(order, order.stripePaymentIntentId), ...(await ensureTransfer(deps, order, paid?.chargeId ?? null)) };
+  }
+
+  const linked = await deps.db.order.findMany({
+    where: { stripePaymentIntentId: { in: candidates.map((p) => p.id) } },
+    select: { stripePaymentIntentId: true },
+  });
+  const match = matchPayment({
+    candidates,
+    totalCents,
+    linkedIds: new Set(linked.map((o) => o.stripePaymentIntentId!)),
+    chosenId,
+  });
+
+  if (match.kind === "none") return { status: "not_found" };
+  if (match.kind === "invalid_choice") {
+    throw new PosSaleError("invalid_choice", "That payment doesn't match this sale or is already used");
+  }
+  if (match.kind === "choose") {
+    return {
+      status: "choose",
+      options: match.options.map(({ id, amount, created, cardBrand, last4 }) => ({ id, amount, created, cardBrand, last4 })),
+    };
+  }
+
+  const payment = match.payment;
+
+  try {
+    await deps.db.$transaction(async (tx) => {
+      const { count } = await tx.order.updateMany({
+        where: { id: orderId, status: "PENDING", stripePaymentIntentId: null },
+        data: { status: "PROCESSING", stripePaymentIntentId: payment.id },
+      });
+
+      // Someone else marked it paid or cancelled it in the meantime
+      if (count === 0) throw new RaceLost();
+
+      const items = await tx.orderItem.findMany({ where: { orderId }, select: { variantId: true, quantity: true } });
+
+      for (const item of items) {
+        if (!item.variantId) continue;
+        // Taken even if the hold has expired: the customer has paid. Never below zero.
+        await tx.$executeRaw`
+          UPDATE "ProductVariant" SET stock = GREATEST(0, stock - ${item.quantity}) WHERE id = ${item.variantId}`;
+      }
+
+      await tx.stockHold.deleteMany({ where: { orderId } });
+
+      // The Stripe webhook skips payment intents already in WebhookLog, so it
+      // won't decrement this sale's stock a second time.
+      await tx.webhookLog.createMany({
+        data: [{ paymentIntentId: payment.id, eventType: "pos.stripe_app_paid", orderId }],
+        skipDuplicates: true,
+      });
+    });
+  } catch (error) {
+    if (error instanceof RaceLost) return markStripeAppSalePaid(deps, orderId, { paymentIntentId: chosenId });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new PosSaleError("payment_taken", "That payment was just linked to another sale");
+    }
+    throw error;
+  }
+
+  if (deps.onPaid) {
+    try {
+      await deps.onPaid(orderId);
+    } catch (error) {
+      console.error(`[pos] onPaid failed for ${order.orderNumber}:`, error);
+    }
+  }
+
+  const paidOrder = await deps.db.order.findUniqueOrThrow({ where: { id: orderId } });
+
+  return { ...paidResult(paidOrder, payment.id), ...(await ensureTransfer(deps, paidOrder, payment.chargeId)) };
+}
+
+class RaceLost extends Error {}
+
+type OrderRow = Awaited<ReturnType<PrismaClient["order"]["findUniqueOrThrow"]>>;
+
+function paidResult(order: OrderRow, paymentIntentId: string) {
+  return { status: "paid" as const, orderId: order.id, orderNumber: order.orderNumber, paymentIntentId };
+}
+
+// Sends the client their share (total − platform fee) from this charge, once.
+// A failure leaves the sale paid; pressing Mark paid again retries it.
+async function ensureTransfer(
+  deps: MarkPaidDeps,
+  order: OrderRow,
+  chargeId: string | null,
+): Promise<{ transferId: string | null; transferError?: string }> {
+  if (order.stripeTransferId) return { transferId: order.stripeTransferId };
+
+  const destination = order.connectedAccountId || deps.connectedAccountId;
+
+  if (!destination) return { transferId: null };
+  if (!chargeId) return { transferId: null, transferError: "Couldn't find the charge for this payment" };
+
+  const amountCents = toCents(Number(order.total)) - toCents(Number(order.platformFeeAmount ?? 0));
+
+  try {
+    const transfer = await deps.payments.transfer({
+      amountCents,
+      destination,
+      sourceTransaction: chargeId,
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+    });
+
+    await deps.db.order.update({ where: { id: order.id }, data: { stripeTransferId: transfer.id } });
+
+    return { transferId: transfer.id };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    console.error(`[pos] Transfer failed for ${order.orderNumber}:`, message);
+
+    return { transferId: null, transferError: message };
+  }
+}

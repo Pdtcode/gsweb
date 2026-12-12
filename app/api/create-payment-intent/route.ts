@@ -10,6 +10,7 @@ import { getProductPrices, getPromoCode } from "@/lib/checkout-pricing-server";
 import { evaluatePromo } from "@/lib/promo";
 import { calculateServiceFee, getServiceFeePercentage } from "@/lib/service-fee";
 import { connectSplitParams } from "@/lib/connect-split";
+import { heldQuantities } from "@/lib/pos/stock-holds";
 import { normalizeShippingAddress, serverDetailsError } from "@/lib/checkout-validation";
 
 // Make sure the Stripe secret key is defined
@@ -337,17 +338,21 @@ export async function POST(request: Request) {
         continue;
       }
 
-      console.log("✅ VARIANT FOUND:", variant.sku, "- Stock:", variant.stock);
+      // Stock held by an in-progress POS sale (docs/pos-plan.md) isn't for sale
+      const held = (await heldQuantities(prisma, [variant.id], new Date())).get(variant.id) ?? 0;
+      const available = Math.max(0, variant.stock - held);
 
-      if (variant.stock < item.quantity) {
+      console.log("✅ VARIANT FOUND:", variant.sku, "- Stock:", variant.stock, "- Held:", held);
+
+      if (available < item.quantity) {
         inventoryValidation.push({
           productName: variant.Product.name,
           variantId: item.variantId,
           variantSize: variant.size,
           variantColor: variant.color,
           requestedQuantity: item.quantity,
-          availableStock: variant.stock,
-          issue: `Only ${variant.stock} units available`,
+          availableStock: available,
+          issue: `Only ${available} units available`,
         });
         hasStockIssues = true;
       }

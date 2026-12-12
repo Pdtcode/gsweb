@@ -51,12 +51,19 @@ model Order {
   pickupLocationId      String?
   pickupLocationName    String?
   shippingApartment     String?
+  // "web" for the storefront, "pos" for sales taken at the table (/pos)
+  channel               String       @default("web")
+  // POS only: "stripe_app" (charged in the Stripe Dashboard app). Null for web orders.
+  paymentMethod         String?
+  // POS stripe_app sales: the transfer that sends the client their share
+  stripeTransferId      String?      @unique
   createdAt             DateTime     @default(now())
   updatedAt             DateTime     @updatedAt
   archivedAt            DateTime?
   User                  User         @relation(fields: [userId], references: [id])
   OrderItem             OrderItem[]
   WebhookLog            WebhookLog[]
+  StockHold             StockHold[]
 }
 
 model OrderItem {
@@ -101,7 +108,26 @@ model ProductVariant {
   sku       String      @unique
   stock     Int         @default(0)
   OrderItem OrderItem[]
+  StockHold StockHold[]
   Product   Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+// Stock set aside for a sale that is waiting for payment (POS). Available stock
+// is stock minus the active (unexpired) holds. A hold is deleted when its sale
+// is paid (the stock is then decremented) or cancelled; an expired hold simply
+// stops counting. See docs/pos-plan.md "Stock holds".
+model StockHold {
+  id             String         @id @default(uuid())
+  variantId      String
+  quantity       Int
+  orderId        String
+  expiresAt      DateTime
+  createdAt      DateTime       @default(now())
+  Order          Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ProductVariant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([variantId, expiresAt])
+  @@index([orderId])
 }
 
 model User {

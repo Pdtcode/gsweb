@@ -34,6 +34,10 @@ export interface NeonOrderWithRelations {
   pickupLocationId: string | null;
   pickupLocationName: string | null;
   shippingApartment: string | null;
+  // "web" | "pos"; optional so callers selecting older shapes still type-check
+  channel?: string | null;
+  // POS only, e.g. "stripe_app"
+  paymentMethod?: string | null;
   createdAt: Date;
   updatedAt: Date;
   archivedAt?: Date | null;
@@ -130,6 +134,10 @@ export function mapNeonOrderToSanity(order: NeonOrderWithRelations) {
     deliveryMethod: order.deliveryMethod ?? undefined,
     pickupLocationId: order.pickupLocationId ?? undefined,
     pickupLocationName: order.pickupLocationName ?? undefined,
+
+    // Sales channel (web / pos) and how a POS sale was paid
+    channel: order.channel ?? undefined,
+    paymentMethod: order.paymentMethod ?? undefined,
 
     // Items array
     items: order.OrderItem.map((item) => ({

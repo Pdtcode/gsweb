@@ -9,7 +9,7 @@ import { fontSans, fontUDMincho } from "@/config/fonts";
 import { NEW_ARRIVALS_HOME_ACTIVE } from "@/config/homepage";
 import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
-import SiteProtection from "@/components/site-protection";
+import { StorefrontChrome } from "@/components/storefront-chrome";
 import { accessKeyFor, getSiteProtection } from "@/lib/site-protection";
 import { getSpendCampaign } from "@/lib/spend-campaign-server";
 import { SpendCampaignBanner } from "@/components/spend-campaign-banner";
@@ -159,20 +159,19 @@ export default async function RootLayout({
           }}
         >
           <SkuProvider>
-            <SiteProtection enabled={siteGateEnabled} requiredKey={siteAccessKey}>
-              <div className="relative flex flex-col h-screen">
-                {spendCampaign && spendCampaign.showBanner !== false && (
+            <StorefrontChrome
+              banner={
+                spendCampaign && spendCampaign.showBanner !== false ? (
                   <SpendCampaignBanner campaign={spendCampaign} />
-                )}
-                <Navbar />
-                  <div className="relative flex flex-1 flex-col">
-                    <main className="container mx-auto max-w-7xl pt-4 px-6 flex-grow">
-                      {children}
-                    </main>
-                    <Footer />
-                  </div>
-              </div>
-            </SiteProtection>
+                ) : null
+              }
+              footer={<Footer />}
+              gateEnabled={siteGateEnabled}
+              navbar={<Navbar />}
+              requiredKey={siteAccessKey}
+            >
+              {children}
+            </StorefrontChrome>
           </SkuProvider>
         </Providers>
       </body>
