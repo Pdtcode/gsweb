@@ -461,14 +461,8 @@ function SellScreen({
         >
           {busy ? "Holding stock…" : "Charge by QR code"}
         </button>
-        <button
-          className="mt-2 w-full rounded-lg border border-neutral-300 py-3 font-semibold disabled:opacity-40 dark:border-neutral-700"
-          disabled={busy || cart.length === 0}
-          type="button"
-          onClick={() => onCharge("stripe_app")}
-        >
-          Tap in Stripe app
-        </button>
+        {/* "Tap in Stripe app" (onCharge("stripe_app")) is hidden for now; its
+            flow still works for sales started before, via History. */}
       </aside>
 
       {picking && (
