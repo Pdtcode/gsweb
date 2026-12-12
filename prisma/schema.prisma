@@ -63,6 +63,8 @@ model Order {
   stripeRefundId        String?      @unique
   // POS QR sales: the Stripe Checkout session the customer scans to pay
   stripeCheckoutSessionId String?    @unique
+  // POS: the name of the staff member (or owner) signed in when the sale was made
+  posSoldBy             String?
   createdAt             DateTime     @default(now())
   updatedAt             DateTime     @updatedAt
   archivedAt            DateTime?

@@ -7,6 +7,7 @@ import {
   createStripeAppSale,
   getSale,
   listPosSales,
+  listPosSellers,
   markStripeAppSalePaid,
   refundStripeAppSale,
   STRIPE_APP_HOLD_MINUTES,
@@ -547,5 +548,32 @@ describe("POS sales history", () => {
     }
 
     expect(await listPosSales(db, { limit: 2 })).toHaveLength(2);
+  });
+
+  it("records who made each sale and can show one person's sales", async () => {
+    const sam = await createStripeAppSale(deps(), {
+      lines: [{ variantId: ids["STICKER-Default"], quantity: 1 }],
+      soldBy: "Sam",
+    });
+    clock = minutes(1);
+    const jamie = await createStripeAppSale(deps(), {
+      lines: [{ variantId: ids["STICKER-Default"], quantity: 1 }],
+      soldBy: "Jamie",
+    });
+
+    expect(sam.soldBy).toBe("Sam");
+    expect((await getSale(db, jamie.orderId)).soldBy).toBe("Jamie");
+    expect((await db.order.findUniqueOrThrow({ where: { id: sam.orderId } })).posSoldBy).toBe("Sam");
+    expect((await listPosSales(db, { soldBy: "Sam" })).map((s) => s.orderNumber)).toEqual([sam.orderNumber]);
+    expect(await listPosSales(db)).toHaveLength(2);
+  });
+
+  it("lists the people who have made sales, for the history filter", async () => {
+    for (const soldBy of ["Sam", "Jamie", "Sam", undefined]) {
+      clock = minutes(1);
+      await createStripeAppSale(deps(), { lines: [{ variantId: ids["STICKER-Default"], quantity: 1 }], soldBy });
+    }
+
+    expect(await listPosSellers(db)).toEqual(["Jamie", "Sam"]);
   });
 });

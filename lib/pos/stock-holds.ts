@@ -60,7 +60,9 @@ export async function reserveStock(
 ) {
   const ids = [...new Set(lines.map((line) => line.variantId))].sort();
 
-  await tx.$queryRaw`SELECT id FROM "ProductVariant" WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE`;
+  // A plain array parameter, not Prisma.join: in the dev server a reloaded module
+  // can hold a second copy of Prisma, whose join is then sent as JSON
+  await tx.$queryRaw`SELECT id FROM "ProductVariant" WHERE id = ANY(${ids}::text[]) ORDER BY id FOR UPDATE`;
 
   const available = await availableStock(tx, ids, now);
   const shortages = lines

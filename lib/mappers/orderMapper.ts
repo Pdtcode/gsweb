@@ -40,6 +40,8 @@ export interface NeonOrderWithRelations {
   paymentMethod?: string | null;
   // POS refunds; the status is CANCELLED once refunded
   refundedAt?: Date | null;
+  // POS: who was signed in when the sale was made
+  posSoldBy?: string | null;
   createdAt: Date;
   updatedAt: Date;
   archivedAt?: Date | null;
@@ -141,6 +143,7 @@ export function mapNeonOrderToSanity(order: NeonOrderWithRelations) {
     channel: order.channel ?? undefined,
     paymentMethod: order.paymentMethod ?? undefined,
     refundedAt: order.refundedAt ? order.refundedAt.toISOString() : undefined,
+    posSoldBy: order.posSoldBy ?? undefined,
 
     // Items array
     items: order.OrderItem.map((item) => ({

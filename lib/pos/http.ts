@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 
 import { PosSaleError } from "@/lib/pos/sales";
-import { POS_SESSION_COOKIE, pinFingerprint, verifySessionToken } from "@/lib/pos/session";
+import { POS_SESSION_COOKIE, verifySessionToken, type PosPerson } from "@/lib/pos/session";
 import { getPosSettings } from "@/lib/pos/settings";
 
 /** Signs POS session cookies. Falls back to the Sanity token, like the site password gate. */
@@ -11,30 +11,53 @@ export function posSessionSecret(): string {
   return process.env.POS_SESSION_SECRET || process.env.SANITY_API_TOKEN || "";
 }
 
+type PosAuth = { person: PosPerson; denied: null } | { person: null; denied: NextResponse };
+
 /**
- * Null if the request has a valid POS session; otherwise the response to send.
- * Every /api/pos route except login calls this first.
+ * Who is signed in to the POS, or the response to send if nobody is. Every
+ * /api/pos route except login calls this (or requirePosOwner) first.
  */
-export async function requirePosSession(): Promise<NextResponse | null> {
+export async function requirePosPerson(): Promise<PosAuth> {
+  const deny = (denied: NextResponse): PosAuth => ({ person: null, denied });
   const settings = await getPosSettings();
 
-  if (!settings.enabled || !settings.pin) {
-    return NextResponse.json({ error: "The POS is switched off in the Studio", code: "pos_disabled" }, { status: 403 });
+  if (!settings.enabled) {
+    return deny(NextResponse.json({ error: "The POS is switched off in the Studio", code: "pos_disabled" }, { status: 403 }));
   }
 
   const secret = posSessionSecret();
 
   if (!secret) {
-    return NextResponse.json({ error: "POS is not configured", code: "pos_misconfigured" }, { status: 500 });
+    return deny(NextResponse.json({ error: "POS is not configured", code: "pos_misconfigured" }, { status: 500 }));
   }
 
   const token = (await cookies()).get(POS_SESSION_COOKIE)?.value;
+  const person = verifySessionToken(token, settings.people, secret, new Date());
 
-  if (!verifySessionToken(token, pinFingerprint(settings.pin, secret), secret, new Date())) {
-    return NextResponse.json({ error: "Please sign in", code: "signed_out" }, { status: 401 });
+  if (!person) {
+    return deny(NextResponse.json({ error: "Please sign in", code: "signed_out" }, { status: 401 }));
   }
 
-  return null;
+  return { person, denied: null };
+}
+
+/** Null if anyone is signed in; otherwise the response to send. */
+export async function requirePosSession(): Promise<NextResponse | null> {
+  return (await requirePosPerson()).denied;
+}
+
+/** Like requirePosPerson, but only the owner (refunds). */
+export async function requirePosOwner(): Promise<PosAuth> {
+  const auth = await requirePosPerson();
+
+  if (auth.person && auth.person.role !== "owner") {
+    return {
+      person: null,
+      denied: NextResponse.json({ error: "Only the owner can do this", code: "owner_only" }, { status: 403 }),
+    };
+  }
+
+  return auth;
 }
 
 export function posErrorResponse(error: unknown): NextResponse {

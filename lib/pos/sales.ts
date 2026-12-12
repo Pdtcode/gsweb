@@ -92,6 +92,8 @@ interface Clock {
 
 export interface SaleInput {
   lines: Array<{ variantId: string; quantity: number }>;
+  /** Name of the person signed in to the POS; shown in History and on the order */
+  soldBy?: string | null;
 }
 
 export interface CreateSaleDeps extends Clock {
@@ -159,6 +161,7 @@ export async function createPosSale(
             status: "PENDING",
             channel: "pos",
             paymentMethod,
+            posSoldBy: input.soldBy?.trim() || null,
             deliveryMethod: "inperson",
             total: price.totalCents / 100,
             platformFeeAmount: price.serviceFeeCents / 100,
@@ -185,6 +188,7 @@ export async function createPosSale(
     return {
       orderId: order.id,
       orderNumber: order.orderNumber,
+      soldBy: order.posSoldBy,
       ...price,
       holdExpiresAt,
     };
@@ -256,16 +260,31 @@ export async function getSale(db: PrismaClient, orderId: string) {
   return toSaleView(order);
 }
 
-/** POS sales, newest first, for the payment history screen. */
-export async function listPosSales(db: PrismaClient, { limit = 50 }: { limit?: number } = {}) {
+/** POS sales, newest first, for the payment history screen; `soldBy` shows one person's. */
+export async function listPosSales(
+  db: PrismaClient,
+  { limit = 50, soldBy }: { limit?: number; soldBy?: string | null } = {},
+) {
   const orders = await db.order.findMany({
-    where: { channel: "pos" },
+    where: { channel: "pos", ...(soldBy ? { posSoldBy: soldBy } : {}) },
     include: SALE_INCLUDE,
     orderBy: { createdAt: "desc" },
     take: Math.min(Math.max(1, Math.floor(limit)), 200),
   });
 
   return orders.map(toSaleView);
+}
+
+/** Everyone who has made a POS sale, A to Z, for the history filter. */
+export async function listPosSellers(db: PrismaClient): Promise<string[]> {
+  const rows = await db.order.findMany({
+    where: { channel: "pos", posSoldBy: { not: null } },
+    distinct: ["posSoldBy"],
+    select: { posSoldBy: true },
+    orderBy: { posSoldBy: "asc" },
+  });
+
+  return rows.map((row) => row.posSoldBy!);
 }
 
 function toSaleView(order: SaleRow) {
@@ -276,6 +295,7 @@ function toSaleView(order: SaleRow) {
     orderNumber: order.orderNumber,
     status: order.status,
     paymentMethod: order.paymentMethod,
+    soldBy: order.posSoldBy,
     totalCents: toCents(Number(order.total)),
     serviceFeeCents: toCents(Number(order.platformFeeAmount ?? 0)),
     paymentIntentId: order.stripePaymentIntentId,

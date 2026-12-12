@@ -45,6 +45,11 @@ describe("order mapper", () => {
     expect(mapNeonOrderToSanity(order())).not.toHaveProperty("refundedAt");
   });
 
+  it("maps who made a POS sale", () => {
+    expect(mapNeonOrderToSanity(order({ posSoldBy: "Sam" }))).toMatchObject({ posSoldBy: "Sam" });
+    expect(mapNeonOrderToSanity(order())).not.toHaveProperty("posSoldBy");
+  });
+
   it("leaves the POS fields out for web orders that predate them", () => {
     const doc = mapNeonOrderToSanity(order());
 

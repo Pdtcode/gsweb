@@ -95,7 +95,7 @@ export async function createQrSale(deps: CreateQrSaleDeps, input: SaleInput) {
     // No page, no sale: free the stock straight away
     await cancelSale({ db: deps.db }, sale.orderId).catch(() => {});
     console.error(`[pos] Couldn't create the QR payment page for ${sale.orderNumber}:`, error);
-    throw new PosSaleError("checkout_failed", "Couldn't create the QR payment. Try again or use the Stripe app.");
+    throw new PosSaleError("checkout_failed", "Couldn't create the QR payment. Try again.");
   }
 }
 

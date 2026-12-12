@@ -87,8 +87,9 @@ function deps(checkout = fakeCheckout()) {
 describe("starting a QR sale", () => {
   it("creates a Stripe Checkout page for the exact total, with the fee kept and the rest sent to the client", async () => {
     const checkout = fakeCheckout();
-    const sale = await createQrSale(deps(checkout), hoodieAndSticker());
+    const sale = await createQrSale(deps(checkout), { ...hoodieAndSticker(), soldBy: "Sam" });
 
+    expect(sale.soldBy).toBe("Sam");
     // The QR code holds a short link on our site, so it stays easy to scan
     expect(sale).toMatchObject({ totalCents: 8925, serviceFeeCents: 425, payUrl: `https://shop.test/pos/pay/${sale.orderId}` });
     expect(sale.qrDataUrl).toMatch(/^data:image\/svg\+xml;base64,/);

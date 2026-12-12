@@ -48,11 +48,18 @@ interface Sale {
 
 type PayBy = "qr" | "stripe_app";
 
+interface PosPerson {
+  key: string;
+  name: string;
+  role: "owner" | "staff";
+}
+
 interface SaleRecord extends Sale {
   serviceFeeCents: number;
   paymentIntentId: string | null;
   transferId: string | null;
   refundedAt: string | null;
+  soldBy: string | null;
   createdAt: string;
   items: Array<{ name: string; sku: string; size: string | null; color: string | null; quantity: number; priceCents: number }>;
 }
@@ -108,6 +115,8 @@ export function PosApp() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Who is signed in; staff can sell but only the owner can refund
+  const [me, setMe] = useState<PosPerson | null>(null);
 
   const loadCatalog = useCallback(async () => {
     const res = await api<{ products: Product[] }>("/api/pos/catalog");
@@ -128,6 +137,10 @@ export function PosApp() {
 
       if (ok !== true) return;
 
+      const who = await api<{ person: PosPerson }>("/api/pos/me");
+
+      if (who.ok) setMe(who.body.person);
+
       const activeId = localStorage.getItem(ACTIVE_SALE_KEY);
 
       if (activeId) {
@@ -143,15 +156,17 @@ export function PosApp() {
   const login = async (pin: string) => {
     setBusy(true);
     setError(null);
-    const res = await api("/api/pos/login", { method: "POST", body: JSON.stringify({ pin }) });
+    const res = await api<{ person: PosPerson }>("/api/pos/login", { method: "POST", body: JSON.stringify({ pin }) });
 
     setBusy(false);
     if (!res.ok) return setError(res.body.error || "Couldn't sign in");
+    setMe(res.body.person);
     if ((await loadCatalog()) === true) setScreen({ name: "sell" });
   };
 
   const logout = async () => {
     await api("/api/pos/logout", { method: "POST" });
+    setMe(null);
     setCart([]);
     setScreen({ name: "login" });
   };
@@ -191,14 +206,18 @@ export function PosApp() {
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
       <header className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
-        <h1 className="text-lg font-semibold">GS POS</h1>
+        <h1 className="text-lg font-semibold">
+          GS POS
+          {me && <span className="ml-2 text-sm font-normal text-neutral-500">· {me.name}</span>}
+        </h1>
         {screen.name === "sell" && (
           <div className="flex gap-4">
             <button className="text-sm underline" type="button" onClick={() => setScreen({ name: "history" })}>
               History
             </button>
+            {/* Hand the phone to someone else: they sign in with their own PIN */}
             <button className="text-sm underline" type="button" onClick={logout}>
-              Sign out
+              Switch person
             </button>
           </div>
         )}
@@ -250,6 +269,7 @@ export function PosApp() {
       )}
       {screen.name === "history" && (
         <HistoryScreen
+          canRefund={me?.role === "owner"}
           onError={setError}
           onResume={(sale) => {
             localStorage.setItem(ACTIVE_SALE_KEY, sale.orderId);
@@ -673,31 +693,38 @@ function saleStatus(sale: SaleRecord, now: number): { label: string; tone: strin
 const isPaid = (sale: SaleRecord) => !sale.refundedAt && sale.status !== "PENDING" && sale.status !== "CANCELLED";
 
 function HistoryScreen({
+  canRefund,
   onResume,
   onError,
   onSignedOut,
 }: {
+  canRefund: boolean;
   onResume: (sale: Sale) => void;
   onError: (message: string | null) => void;
   onSignedOut: () => void;
 }) {
   const [sales, setSales] = useState<SaleRecord[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  // "" = everyone
+  const [soldBy, setSoldBy] = useState("");
+  const [sellers, setSellers] = useState<string[]>([]);
 
   const load = useCallback(async () => {
-    const res = await api<{ sales: SaleRecord[] }>("/api/pos/sales");
+    const query = soldBy ? `?soldBy=${encodeURIComponent(soldBy)}` : "";
+    const res = await api<{ sales: SaleRecord[]; sellers: string[] }>(`/api/pos/sales${query}`);
 
     if (res.status === 401) return onSignedOut();
     if (!res.ok) return onError(res.body.error || "Couldn't load the history");
     setSales(res.body.sales);
-  }, [onError, onSignedOut]);
+    setSellers(res.body.sellers ?? []);
+  }, [onError, onSignedOut, soldBy]);
 
   useEffect(() => {
     load();
   }, [load]);
 
   if (!sales) return <p className="p-6 text-center">Loading…</p>;
-  if (sales.length === 0) return <p className="p-6 text-center">No POS sales yet.</p>;
+  if (sales.length === 0 && !soldBy) return <p className="p-6 text-center">No POS sales yet.</p>;
 
   const now = Date.now();
   const paidToday = sales.filter(
@@ -706,6 +733,27 @@ function HistoryScreen({
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-3 p-4">
+      {sellers.length > 0 && (
+        <label className="flex items-center gap-2 text-sm" htmlFor="pos-sold-by">
+          Sold by
+          <select
+            className="rounded-md border border-neutral-300 bg-white px-2 py-1 dark:border-neutral-700 dark:bg-neutral-900"
+            id="pos-sold-by"
+            value={soldBy}
+            onChange={(e) => {
+              setOpenId(null);
+              setSoldBy(e.target.value);
+            }}
+          >
+            <option value="">Everyone</option>
+            {sellers.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <p className="text-sm text-neutral-500">
         Today: {paidToday.length} paid {paidToday.length === 1 ? "sale" : "sales"},{" "}
         {money(paidToday.reduce((sum, sale) => sum + sale.totalCents, 0))}
@@ -733,7 +781,7 @@ function HistoryScreen({
                       dateStyle: "short",
                       timeStyle: "short",
                     })}{" "}
-                    · {sale.items.map((item) => `${item.quantity}× ${item.name}`).join(", ")}
+                    {sale.soldBy && <>· {sale.soldBy} </>}· {sale.items.map((item) => `${item.quantity}× ${item.name}`).join(", ")}
                   </span>
                 </span>
                 <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${status.tone}`}>
@@ -742,6 +790,7 @@ function HistoryScreen({
               </button>
               {open && (
                 <SaleDetail
+                  canRefund={canRefund}
                   sale={sale}
                   onChanged={load}
                   onError={onError}
@@ -758,12 +807,14 @@ function HistoryScreen({
 }
 
 function SaleDetail({
+  canRefund,
   sale,
   onChanged,
   onResume,
   onError,
   onSignedOut,
 }: {
+  canRefund: boolean;
   sale: SaleRecord;
   onChanged: () => Promise<void>;
   onResume: () => void;
@@ -808,7 +859,10 @@ function SaleDetail({
 
   return (
     <div className="flex flex-col gap-3 border-t border-neutral-200 px-4 py-3 text-sm dark:border-neutral-800">
-      <p className="text-xs text-neutral-500">{sale.orderNumber}</p>
+      <p className="text-xs text-neutral-500">
+        {sale.orderNumber}
+        {sale.soldBy && ` · sold by ${sale.soldBy}`}
+      </p>
       <ul className="flex flex-col gap-1">
         {sale.items.map((item) => (
           <li key={item.sku} className="flex justify-between gap-3">
@@ -864,7 +918,9 @@ function SaleDetail({
         </div>
       )}
 
-      {isPaid(sale) && !confirming && (
+      {isPaid(sale) && !canRefund && <p className="text-neutral-500">Only the owner can refund a sale.</p>}
+
+      {isPaid(sale) && canRefund && !confirming && (
         <button
           className="rounded-lg border border-red-700 py-3 font-semibold text-red-700 disabled:opacity-50 dark:border-red-400 dark:text-red-400"
           disabled={busy}
@@ -875,7 +931,7 @@ function SaleDetail({
         </button>
       )}
 
-      {isPaid(sale) && confirming && (
+      {isPaid(sale) && canRefund && confirming && (
         <div className="flex flex-col gap-3 rounded-md bg-red-50 p-3 dark:bg-red-950">
           <p className="font-semibold">Refund {money(sale.totalCents)} to the customer&apos;s card?</p>
           <p className="text-neutral-600 dark:text-neutral-300">
