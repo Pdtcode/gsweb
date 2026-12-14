@@ -39,7 +39,8 @@ export type PosErrorCode =
   | "reader_unavailable"
   | "reader_busy"
   | "reader_failed"
-  | "receipt_failed";
+  | "receipt_failed"
+  | "stock_changed";
 
 const STATUS: Record<PosErrorCode, number> = {
   bad_request: 400,
@@ -58,6 +59,7 @@ const STATUS: Record<PosErrorCode, number> = {
   reader_busy: 409,
   reader_failed: 502,
   receipt_failed: 502,
+  stock_changed: 409,
 };
 
 export class PosSaleError extends Error {

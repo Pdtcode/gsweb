@@ -90,6 +90,7 @@ type Screen =
   | { name: "qr"; sale: Sale; qrDataUrl?: string }
   | { name: "reader"; sale: Sale }
   | { name: "history" }
+  | { name: "admin" }
   | { name: "paid"; sale: Sale; transferError?: string };
 
 const ACTIVE_SALE_KEY = "pos-active-sale";
@@ -132,6 +133,8 @@ export function PosApp() {
   const [busy, setBusy] = useState(false);
   // Who is signed in; staff can sell but only the owner can refund
   const [me, setMe] = useState<PosPerson | null>(null);
+  // Stable, so screens that load data on these don't reload on every redraw
+  const toLogin = useCallback(() => setScreen({ name: "login" }), []);
 
   const loadCatalog = useCallback(async () => {
     const res = await api<{ products: Product[] }>("/api/pos/catalog");
@@ -228,13 +231,19 @@ export function PosApp() {
             <button className="text-sm underline" type="button" onClick={() => setScreen({ name: "history" })}>
               History
             </button>
+            {/* Owner only (the routes check it too): reports, staff, prices and stock */}
+            {me?.role === "owner" && (
+              <button className="text-sm underline" type="button" onClick={() => setScreen({ name: "admin" })}>
+                Admin
+              </button>
+            )}
             {/* Hand the phone to someone else: they sign in with their own PIN */}
             <button className="text-sm underline" type="button" onClick={logout}>
               Switch person
             </button>
           </div>
         )}
-        {screen.name === "history" && (
+        {(screen.name === "history" || screen.name === "admin") && (
           <button
             className="text-sm underline"
             type="button"
@@ -300,6 +309,7 @@ export function PosApp() {
           onSignedOut={() => setScreen({ name: "login" })}
         />
       )}
+      {screen.name === "admin" && <AdminScreen onError={setError} onSignedOut={toLogin} />}
       {screen.name === "paid" && (
         <PaidScreen sale={screen.sale} transferError={screen.transferError} onNext={() => setScreen({ name: "sell" })} />
       )}
@@ -1341,5 +1351,416 @@ function ReceiptForm({
         </p>
       )}
     </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Admin (owner only): sales & staff, products (price and stock)
+// ---------------------------------------------------------------------------
+
+function AdminScreen({ onError, onSignedOut }: { onError: (message: string | null) => void; onSignedOut: () => void }) {
+  const [tab, setTab] = useState<"sales" | "products">("sales");
+
+  return (
+    <div className="mx-auto max-w-3xl p-4">
+      <div className="mb-4 flex gap-2" role="tablist">
+        {(
+          [
+            ["sales", "Sales & staff"],
+            ["products", "Products"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            aria-selected={tab === key}
+            className={`rounded-full px-4 py-2 text-sm font-semibold ${
+              tab === key ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900" : "border border-neutral-300 dark:border-neutral-700"
+            }`}
+            role="tab"
+            type="button"
+            onClick={() => {
+              onError(null);
+              setTab(key);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "sales" ? (
+        <ReportsPanel onError={onError} onSignedOut={onSignedOut} />
+      ) : (
+        <ProductsPanel onError={onError} onSignedOut={onSignedOut} />
+      )}
+    </div>
+  );
+}
+
+type Period = "today" | "yesterday" | "week" | "month" | "30days";
+
+const PERIODS: Array<[Period, string]> = [
+  ["today", "Today"],
+  ["yesterday", "Yesterday"],
+  ["week", "Last 7 days"],
+  ["month", "This month"],
+  ["30days", "Last 30 days"],
+];
+
+// The owner's own days: local midnight to local midnight
+function periodRange(period: Period) {
+  const start = new Date();
+
+  start.setHours(0, 0, 0, 0);
+  const day = (offset: number) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset);
+
+  switch (period) {
+    case "today":
+      return { from: day(0), to: day(1) };
+    case "yesterday":
+      return { from: day(-1), to: day(0) };
+    case "week":
+      return { from: day(-6), to: day(1) };
+    case "month":
+      return { from: new Date(start.getFullYear(), start.getMonth(), 1), to: day(1) };
+    case "30days":
+      return { from: day(-29), to: day(1) };
+  }
+}
+
+interface Report {
+  totals: {
+    sales: number;
+    items: number;
+    takenCents: number;
+    feesCents: number;
+    clientShareCents: number;
+    refunds: number;
+    refundedCents: number;
+  };
+  people: Array<{
+    name: string;
+    role: "owner" | "staff" | "former";
+    canSignIn: boolean;
+    sales: number;
+    items: number;
+    takenCents: number;
+    refunds: number;
+    lastSaleAt: string | null;
+  }>;
+  byMethod: Array<{ method: string; sales: number; takenCents: number }>;
+}
+
+const METHOD_NAMES: Record<string, string> = { reader: "Card reader", qr: "QR code", stripe_app: "Stripe app" };
+
+function ReportsPanel({ onError, onSignedOut }: { onError: (message: string | null) => void; onSignedOut: () => void }) {
+  const [period, setPeriod] = useState<Period>("today");
+  const [report, setReport] = useState<Report | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let current = true;
+
+    (async () => {
+      setLoading(true);
+      const { from, to } = periodRange(period);
+      const res = await api<Report>(
+        `/api/pos/reports?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`,
+      );
+
+      if (!current) return;
+      setLoading(false);
+      if (res.status === 401) return onSignedOut();
+      if (!res.ok) return onError(res.body.error || "Couldn't load the report");
+      setReport(res.body);
+    })();
+
+    return () => {
+      current = false;
+    };
+  }, [period, onError, onSignedOut]);
+
+  const tile = (label: string, value: string, hint?: string) => (
+    <div className="rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
+      <p className="text-xs text-neutral-500">{label}</p>
+      <p className="text-xl font-semibold">{value}</p>
+      {hint && <p className="text-xs text-neutral-500">{hint}</p>}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <label className="flex items-center gap-2 text-sm">
+        Period
+        <select
+          className="rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+          value={period}
+          onChange={(event) => setPeriod(event.target.value as Period)}
+        >
+          {PERIODS.map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+        {loading && <span className="text-neutral-500">Loading…</span>}
+      </label>
+
+      {report && (
+        <>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {tile("Taken", money(report.totals.takenCents), `${report.totals.sales} sales · ${report.totals.items} items`)}
+            {tile("Your fees", money(report.totals.feesCents))}
+            {tile("Client's share", money(report.totals.clientShareCents))}
+            {tile(
+              "Refunded",
+              money(report.totals.refundedCents),
+              `${report.totals.refunds} ${report.totals.refunds === 1 ? "sale" : "sales"}`,
+            )}
+            {report.byMethod.map((row) =>
+              tile(METHOD_NAMES[row.method] ?? row.method, money(row.takenCents), `${row.sales} sales`),
+            )}
+          </div>
+
+          <section>
+            <h2 className="mb-2 font-semibold">Staff</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs text-neutral-500">
+                  <tr>
+                    <th className="py-1 pr-3 font-normal">Name</th>
+                    <th className="py-1 pr-3 font-normal">Sales</th>
+                    <th className="py-1 pr-3 font-normal">Items</th>
+                    <th className="py-1 pr-3 font-normal">Taken</th>
+                    <th className="py-1 pr-3 font-normal">Refunded</th>
+                    <th className="py-1 font-normal">Last sale</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.people.map((person) => (
+                    <tr key={person.name} className="border-t border-neutral-200 dark:border-neutral-800">
+                      <td className="py-2 pr-3">
+                        {person.name}
+                        <span className="block text-xs text-neutral-500">
+                          {person.role === "owner"
+                            ? "Owner"
+                            : person.role === "former"
+                              ? "No longer on the staff list"
+                              : person.canSignIn
+                                ? "Staff · can sign in"
+                                : "Staff · switched off"}
+                        </span>
+                      </td>
+                      <td className="py-2 pr-3">{person.sales}</td>
+                      <td className="py-2 pr-3">{person.items}</td>
+                      <td className="py-2 pr-3">{money(person.takenCents)}</td>
+                      <td className="py-2 pr-3">{person.refunds}</td>
+                      <td className="py-2 text-neutral-500">
+                        {person.lastSaleAt
+                          ? new Date(person.lastSaleAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })
+                          : "–"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-xs text-neutral-500">
+              Each sale is in History (filter by who sold it). Add staff, change PINs or switch someone off in the Studio →
+              Store Setup → POS.
+            </p>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+interface ManagedProduct {
+  productId: string;
+  slug: string;
+  name: string;
+  image: string | null;
+  priceCents: number | null;
+  variants: Array<{ variantId: string; sku: string; label: string; stock: number; held: number }>;
+}
+
+function ProductsPanel({ onError, onSignedOut }: { onError: (message: string | null) => void; onSignedOut: () => void }) {
+  const [products, setProducts] = useState<ManagedProduct[] | null>(null);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      const res = await api<{ products: ManagedProduct[] }>("/api/pos/manage");
+
+      if (res.status === 401) return onSignedOut();
+      if (!res.ok) return onError(res.body.error || "Couldn't load products");
+      setProducts(res.body.products);
+    })();
+  }, [onError, onSignedOut]);
+
+  const update = (slug: string, change: (product: ManagedProduct) => ManagedProduct) =>
+    setProducts((list) => list?.map((product) => (product.slug === slug ? change(product) : product)) ?? null);
+
+  const shown = (products ?? []).filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()));
+
+  return (
+    <div className="flex flex-col gap-3">
+      <input
+        aria-label="Search products"
+        className="rounded-lg border border-neutral-300 bg-transparent px-3 py-2 dark:border-neutral-700"
+        placeholder="Search products"
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
+      {!products && <p className="text-sm text-neutral-500">Loading…</p>}
+      {shown.map((product) => (
+        <ManagedProductCard key={product.slug} product={product} update={update} onSignedOut={onSignedOut} />
+      ))}
+      <p className="text-xs text-neutral-500">
+        Stock changes are logged in the Studio (Store Setup → Inventory Log), where they can be undone. Prices change on the
+        website too.
+      </p>
+    </div>
+  );
+}
+
+function ManagedProductCard({
+  product,
+  update,
+  onSignedOut,
+}: {
+  product: ManagedProduct;
+  update: (slug: string, change: (product: ManagedProduct) => ManagedProduct) => void;
+  onSignedOut: () => void;
+}) {
+  const [price, setPrice] = useState(product.priceCents === null ? "" : (product.priceCents / 100).toFixed(2));
+  const [stock, setStock] = useState<Record<string, string>>(() =>
+    Object.fromEntries(product.variants.map((v) => [v.sku, String(v.stock)])),
+  );
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+
+  const priceCents = Math.round(Number(price) * 100);
+  const priceChanged = price.trim() !== "" && Number.isFinite(Number(price)) && priceCents !== product.priceCents;
+  const changedStock = product.variants.filter((v) => stock[v.sku] !== String(v.stock));
+
+  const save = async () => {
+    setBusy(true);
+    setMessage(null);
+    const problems: string[] = [];
+    let saved = 0;
+
+    if (priceChanged) {
+      const res = await api<{ priceCents: number }>("/api/pos/manage/price", {
+        method: "POST",
+        body: JSON.stringify({ slug: product.slug, priceCents }),
+      });
+
+      if (res.status === 401) return onSignedOut();
+      if (res.ok) {
+        saved += 1;
+        update(product.slug, (p) => ({ ...p, priceCents: res.body.priceCents }));
+      } else problems.push(res.body.error || "Couldn't save the price");
+    }
+
+    for (const variant of changedStock) {
+      const newStock = Number(stock[variant.sku]);
+      const res = await api<{ stock: number; details?: { currentStock?: number } }>("/api/pos/manage/stock", {
+        method: "POST",
+        body: JSON.stringify({ sku: variant.sku, previousStock: variant.stock, newStock }),
+      });
+
+      if (res.status === 401) return onSignedOut();
+      if (res.ok) {
+        saved += 1;
+        update(product.slug, (p) => ({
+          ...p,
+          variants: p.variants.map((v) => (v.sku === variant.sku ? { ...v, stock: res.body.stock } : v)),
+        }));
+      } else {
+        const current = res.body.details?.currentStock;
+
+        // A sale got in first: show the real number so the owner can decide again
+        if (typeof current === "number") {
+          update(product.slug, (p) => ({
+            ...p,
+            variants: p.variants.map((v) => (v.sku === variant.sku ? { ...v, stock: current } : v)),
+          }));
+          setStock((all) => ({ ...all, [variant.sku]: String(current) }));
+        }
+        problems.push(`${variant.label || variant.sku}: ${res.body.error || "couldn't save"}`);
+      }
+    }
+
+    setBusy(false);
+    setMessage(problems.length > 0 ? { tone: "error", text: problems.join(" ") } : { tone: "ok", text: saved > 0 ? "Saved" : "" });
+  };
+
+  return (
+    <section className="rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
+      <div className="flex items-center gap-3">
+        {product.image && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img alt="" className="h-12 w-12 rounded object-cover" src={product.image} />
+        )}
+        <h3 className="flex-1 font-semibold">{product.name}</h3>
+        <label className="flex items-center gap-1 text-sm">
+          $
+          <input
+            aria-label={`Price of ${product.name}`}
+            className="w-24 rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+            inputMode="decimal"
+            min="0"
+            placeholder="No price"
+            step="0.01"
+            type="number"
+            value={price}
+            onChange={(event) => setPrice(event.target.value)}
+          />
+        </label>
+      </div>
+      {product.priceCents === null && (
+        <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">No price yet, so it can&apos;t be sold.</p>
+      )}
+      <ul className="mt-3 flex flex-col gap-2 text-sm">
+        {product.variants.map((variant) => (
+          <li key={variant.sku} className="flex items-center gap-3">
+            <span className="flex-1">
+              {variant.label && variant.label !== "Default" ? variant.label : variant.sku}
+              {variant.held > 0 && <span className="text-xs text-neutral-500"> · {variant.held} held for a sale in progress</span>}
+            </span>
+            <input
+              aria-label={`Stock of ${product.name} ${variant.label}`}
+              className="w-20 rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+              inputMode="numeric"
+              min="0"
+              step="1"
+              type="number"
+              value={stock[variant.sku] ?? ""}
+              onChange={(event) => setStock((all) => ({ ...all, [variant.sku]: event.target.value }))}
+            />
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex items-center gap-3">
+        <button
+          className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-neutral-900"
+          disabled={busy || (!priceChanged && changedStock.length === 0)}
+          type="button"
+          onClick={save}
+        >
+          {busy ? "Saving…" : "Save"}
+        </button>
+        {message?.text && (
+          <p
+            className={`text-sm ${message.tone === "ok" ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}
+            role={message.tone === "error" ? "alert" : "status"}
+          >
+            {message.text}
+          </p>
+        )}
+      </div>
+    </section>
   );
 }
