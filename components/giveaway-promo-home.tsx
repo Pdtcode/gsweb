@@ -34,7 +34,7 @@ export default function GiveawayPromoHome() {
         textureUrl="https://i.ibb.co/x8tL47Pd/fabric-texture1.png"
       />
 
-      <section className="relative z-10 flex flex-col items-center justify-center min-h-[80vh] px-4">
+      <section className="relative z-10 flex flex-col items-center justify-center min-h-[80svh] px-4">
         <div className="flex flex-col items-center justify-center text-center max-w-2xl">
 
           {/* Giveaway CTA Card */}

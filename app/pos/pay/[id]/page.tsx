@@ -34,7 +34,7 @@ export default async function PosPayPage({ params }: { params: Promise<{ id: str
   if (result.kind === "paid") redirect("/pos/thanks");
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-neutral-50 p-6 text-center text-neutral-900">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-neutral-50 p-6 text-center text-neutral-900">
       <p className="text-2xl font-bold">This payment is closed</p>
       <p>It was cancelled or has expired. Ask at the table for a new QR code.</p>
     </main>

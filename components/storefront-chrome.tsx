@@ -30,7 +30,7 @@ export function StorefrontChrome({
 
   return (
     <SiteProtection enabled={gateEnabled} requiredKey={requiredKey}>
-      <div className="relative flex flex-col h-screen">
+      <div className="relative flex min-h-dvh flex-col">
         {banner}
         {navbar}
         <div className="relative flex flex-1 flex-col">

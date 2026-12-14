@@ -24,7 +24,7 @@ export function PosPayPage({ clientSecret, orderNumber }: { clientSecret: string
   );
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-5 bg-white px-5 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-neutral-900">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 bg-white px-5 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-neutral-900">
       <header className="text-center">
         <p className="text-sm font-semibold uppercase tracking-widest text-neutral-500">Grail Seekers</p>
         <p className="text-xs text-neutral-400">{orderNumber}</p>
