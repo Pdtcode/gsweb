@@ -716,31 +716,65 @@ function SellScreen({
       </aside>
 
       {picking && (
-        <div aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center" role="dialog">
-          <div className="w-full max-w-sm rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:bg-neutral-900 sm:rounded-xl">
-            <h3 className="mb-3 font-semibold">{picking.name}</h3>
+        <div aria-labelledby="pos-picking-name" aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog">
+          <button aria-label="Close" className="absolute inset-0 bg-black/50" type="button" onClick={() => setPicking(null)} />
+          <div className="relative w-full max-w-sm rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl dark:bg-neutral-900 sm:rounded-xl">
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-neutral-300 sm:hidden" />
+            <div className="mb-4 flex items-center gap-3">
+              {picking.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img alt="" className="h-16 w-16 shrink-0 rounded-lg border border-neutral-200 object-cover" src={picking.image} />
+              ) : (
+                <div className="h-16 w-16 shrink-0 rounded-lg bg-neutral-100" />
+              )}
+              <div className="min-w-0 flex-1">
+                <h3 className="line-clamp-2 font-semibold leading-tight" id="pos-picking-name">
+                  {picking.name}
+                </h3>
+                <p className="text-sm text-neutral-500">{money(picking.priceCents)} · pick a size</p>
+              </div>
+              <button
+                aria-label="Close"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xl text-neutral-500 hover:bg-neutral-100"
+                type="button"
+                onClick={() => setPicking(null)}
+              >
+                ✕
+              </button>
+            </div>
             <ul className="grid grid-cols-3 gap-2">
               {picking.variants.map((variant) => {
-                const left = variant.available - inCart(variant.variantId);
+                const added = inCart(variant.variantId);
+                const left = variant.available - added;
 
                 return (
                   <li key={variant.variantId}>
                     <button
-                      className="w-full rounded-lg border border-neutral-300 px-3 py-3 text-sm disabled:opacity-40 dark:border-neutral-700"
+                      className={`relative flex h-16 w-full flex-col items-center justify-center rounded-xl border text-base font-semibold active:scale-[0.97] disabled:opacity-35 ${
+                        added > 0 ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white dark:border-neutral-700"
+                      }`}
                       disabled={left <= 0}
                       type="button"
                       onClick={() => add(picking, variant)}
                     >
-                      {variantLabel(variant) || variant.sku}
-                      <span className="block text-xs text-neutral-500">{left <= 0 ? "none left" : `${left} left`}</span>
+                      <span className="line-clamp-1 px-1">{variantLabel(variant) || variant.sku}</span>
+                      <span
+                        className={`text-[11px] font-normal ${
+                          added > 0 ? "text-neutral-300" : left > 0 && left <= 2 ? "text-amber-700" : "text-neutral-500"
+                        }`}
+                      >
+                        {left <= 0 ? (added > 0 ? `all ${added} in sale` : "sold out") : `${left} left`}
+                      </span>
+                      {added > 0 && (
+                        <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-600 px-1 text-[11px] text-white">
+                          {added}
+                        </span>
+                      )}
                     </button>
                   </li>
                 );
               })}
             </ul>
-            <button className="mt-3 w-full py-2 text-sm underline" type="button" onClick={() => setPicking(null)}>
-              Close
-            </button>
           </div>
         </div>
       )}
