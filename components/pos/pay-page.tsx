@@ -123,7 +123,7 @@ function PayForm() {
               onChange={(event) => setEmail(event.target.value)}
             />
           </label>
-          <PaymentElement options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never" } }} />
+          <PaymentElement options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never", link: "never" } }} />
           <button
             className="rounded-[10px] bg-neutral-900 py-4 text-lg font-semibold text-white disabled:opacity-50"
             // Not checkout.canConfirm: it stays false until the email is sent, which
