@@ -121,9 +121,10 @@ async function qrDataUrl(url: string) {
 // ---------------------------------------------------------------------------
 
 /**
- * Records a QR sale as paid: links the payment, takes the stock and releases
- * the holds, once. Safe to call from the webhook and the POS screen at the
- * same time.
+ * Records a QR or card-reader sale as paid: links the payment, takes the stock
+ * and releases the holds, once. Safe to call from the webhook and the POS
+ * screen at the same time. A reader sale only accepts the payment that was
+ * sent to its reader.
  */
 export async function completeQrSale(
   deps: { db: PrismaClient } & PaidHook,
@@ -132,7 +133,13 @@ export async function completeQrSale(
   const result = await deps.db.$transaction(async (tx) => {
     // Only one caller gets past this; the second sees count 0
     const { count } = await tx.order.updateMany({
-      where: { id: orderId, channel: "pos", paymentMethod: "qr", status: "PENDING", stripePaymentIntentId: null },
+      where: {
+        id: orderId,
+        channel: "pos",
+        status: "PENDING",
+        stripePaymentIntentId: null,
+        OR: [{ paymentMethod: "qr" }, { paymentMethod: "reader", posReaderPaymentIntentId: paymentIntentId }],
+      },
       data: { status: "PROCESSING", stripePaymentIntentId: paymentIntentId },
     });
 
@@ -153,7 +160,7 @@ export async function completeQrSale(
     await tx.stockHold.deleteMany({ where: { orderId } });
     // So the web checkout path of the Stripe webhook skips this payment
     await tx.webhookLog.createMany({
-      data: [{ paymentIntentId, eventType: "pos.qr_paid", orderId }],
+      data: [{ paymentIntentId, eventType: "pos.paid", orderId }],
       skipDuplicates: true,
     });
 
@@ -161,7 +168,7 @@ export async function completeQrSale(
   });
 
   if (result === "not_pending") {
-    console.error(`[pos] QR payment ${paymentIntentId} arrived for order ${orderId}, which isn't waiting for payment`);
+    console.error(`[pos] Payment ${paymentIntentId} arrived for order ${orderId}, which isn't waiting for it`);
   }
 
   if (result === "paid" && deps.onPaid) {
@@ -176,8 +183,8 @@ export async function completeQrSale(
 }
 
 /**
- * For the Stripe webhook's payment_intent.succeeded: completes the QR sale the
- * payment belongs to. Returns false for any other payment (web checkout).
+ * For the Stripe webhook's payment_intent.succeeded: completes the QR or reader
+ * sale the payment belongs to. Returns false for any other payment (web checkout).
  */
 export async function handlePosPaymentIntent(
   deps: { db: PrismaClient } & PaidHook,

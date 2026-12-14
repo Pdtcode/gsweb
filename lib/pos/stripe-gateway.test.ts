@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { stripeAppGateway, stripeCheckoutGateway, toCandidate } from "@/lib/pos/stripe-gateway";
+import { ReaderUnavailableError } from "@/lib/pos/reader";
+import { stripeAppGateway, stripeCheckoutGateway, stripeReaderGateway, toCandidate } from "@/lib/pos/stripe-gateway";
 
 const tapPayment = {
   id: "pi_tap",
@@ -49,6 +50,18 @@ describe("Stripe gateway", () => {
 
     expect(list).toHaveBeenCalledWith({ created: { gte: 1_765_475_700 }, limit: 100, expand: ["data.latest_charge"] });
     expect(payments.map((p) => p.id)).toEqual(["pi_tap"]);
+  });
+
+  it("leaves out payments that belong to QR or card-reader sales, so Mark paid can't take them", async () => {
+    const list = vi.fn(() => ({
+      async *[Symbol.asyncIterator]() {
+        yield tapPayment;
+        yield { ...tapPayment, id: "pi_reader", metadata: { channel: "pos", pos_order_id: "o1" } };
+      },
+    }));
+    const gateway = stripeAppGateway({ paymentIntents: { list }, transfers: { create: vi.fn() } } as any);
+
+    expect((await gateway.listRecent(new Date())).map((p) => p.id)).toEqual(["pi_tap"]);
   });
 
   it("makes the transfer idempotent per order and ties it to the charge", async () => {
@@ -209,5 +222,171 @@ describe("Stripe Checkout for QR sales", () => {
     const gateway = stripeCheckoutGateway({ checkout: { sessions: { expire, retrieve } } } as any);
 
     await expect(gateway.expire("cs_1")).rejects.toThrow("Stripe down");
+  });
+});
+
+describe("Stripe smart readers for reader sales", () => {
+  function fakeStripe(overrides: { intent?: object; reader?: object } = {}) {
+    const intent = { id: "pi_r", status: "requires_payment_method", ...overrides.intent };
+    const reader = {
+      id: "tmr_1",
+      action: { type: "process_payment_intent", status: "in_progress", process_payment_intent: { payment_intent: "pi_r" } },
+      ...overrides.reader,
+    };
+
+    return {
+      paymentIntents: {
+        create: vi.fn(async () => ({ id: "pi_r" })),
+        retrieve: vi.fn(async () => intent),
+        cancel: vi.fn(async () => ({ ...intent, status: "canceled" })),
+      },
+      terminal: {
+        readers: {
+          list: vi.fn(async () => ({
+            data: [
+              { id: "tmr_1", label: "Counter", status: "online", device_type: "bbpos_wisepos_e", serial_number: "WSC1" },
+              { id: "tmr_2", label: "Phone", status: "online", device_type: "stripe_m2", serial_number: "M2" },
+            ],
+          })),
+          retrieve: vi.fn(async () => reader),
+          setReaderDisplay: vi.fn(async () => reader),
+          processPaymentIntent: vi.fn(async () => reader),
+          cancelAction: vi.fn(async () => reader),
+        },
+      },
+    };
+  }
+
+  const link = { readerId: "tmr_1", paymentIntentId: "pi_r" };
+
+  it("creates an in-person card payment: fee kept, rest sent to the client, idempotent per order", async () => {
+    const stripe = fakeStripe();
+
+    await stripeReaderGateway(stripe as any).createPayment({
+      orderId: "o1",
+      orderNumber: "POS-1",
+      amountCents: 8925,
+      applicationFeeCents: 425,
+      destination: "acct_client",
+    });
+
+    expect(stripe.paymentIntents.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: 8925,
+        currency: "usd",
+        payment_method_types: ["card_present"],
+        capture_method: "automatic",
+        application_fee_amount: 425,
+        transfer_data: { destination: "acct_client" },
+        transfer_group: "POS-1",
+        metadata: { pos_order_id: "o1", order_number: "POS-1", channel: "pos" },
+      }),
+      { idempotencyKey: "pos-reader-o1" },
+    );
+  });
+
+  it("lists only readers our server can drive (smart readers, not Bluetooth ones)", async () => {
+    const readers = await stripeReaderGateway(fakeStripe() as any).listReaders();
+
+    expect(readers).toEqual([{ id: "tmr_1", label: "Counter", status: "online", deviceType: "bbpos_wisepos_e" }]);
+  });
+
+  it("shows the cart, fee included, then asks the reader to collect", async () => {
+    const stripe = fakeStripe();
+
+    await stripeReaderGateway(stripe as any).collect({
+      ...link,
+      lines: [{ name: "Hoodie (M)", unitAmountCents: 8000, quantity: 1 }],
+      serviceFeeCents: 400,
+      totalCents: 8400,
+    });
+
+    expect(stripe.terminal.readers.setReaderDisplay).toHaveBeenCalledWith("tmr_1", {
+      type: "cart",
+      cart: {
+        currency: "usd",
+        line_items: [
+          { description: "Hoodie (M)", amount: 8000, quantity: 1 },
+          { description: "Service fee", amount: 400, quantity: 1 },
+        ],
+        total: 8400,
+      },
+    });
+    expect(stripe.terminal.readers.processPaymentIntent).toHaveBeenCalledWith("tmr_1", { payment_intent: "pi_r" });
+  });
+
+  it("still collects when the cart can't be shown", async () => {
+    const stripe = fakeStripe();
+
+    stripe.terminal.readers.setReaderDisplay.mockRejectedValueOnce(new Error("not supported"));
+    await stripeReaderGateway(stripe as any).collect({ ...link, lines: [], serviceFeeCents: 0, totalCents: 100 });
+
+    expect(stripe.terminal.readers.processPaymentIntent).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["terminal_reader_offline", /offline/],
+    ["terminal_reader_busy", /busy/],
+    ["terminal_reader_timeout", /didn't respond/],
+    ["resource_missing", /isn't on this Stripe account/],
+  ])("explains a reader that can't collect (%s)", async (code, message) => {
+    const stripe = fakeStripe();
+
+    stripe.terminal.readers.processPaymentIntent.mockRejectedValueOnce(Object.assign(new Error(code), { code }));
+
+    const attempt = stripeReaderGateway(stripe as any).collect({ ...link, lines: [], serviceFeeCents: 0, totalCents: 100 });
+
+    await expect(attempt).rejects.toBeInstanceOf(ReaderUnavailableError);
+    await expect(attempt).rejects.toThrow(message);
+  });
+
+  it("reads the payment's state from the payment and the reader", async () => {
+    const state = (overrides: Parameters<typeof fakeStripe>[0]) => stripeReaderGateway(fakeStripe(overrides) as any).get(link);
+
+    expect(await state({})).toEqual({ status: "waiting", failureMessage: null });
+    expect(await state({ intent: { status: "succeeded" } })).toEqual({ status: "succeeded", failureMessage: null });
+    expect(await state({ intent: { status: "canceled" } })).toEqual({ status: "canceled", failureMessage: null });
+    expect(await state({ intent: { status: "processing" } })).toEqual({ status: "waiting", failureMessage: null });
+    expect(
+      await state({
+        reader: {
+          action: {
+            type: "process_payment_intent",
+            status: "failed",
+            failure_message: "Your card was declined.",
+            process_payment_intent: { payment_intent: "pi_r" },
+          },
+        },
+      }),
+    ).toEqual({ status: "failed", failureMessage: "Your card was declined." });
+    // The reader moved on to something else
+    expect(await state({ reader: { action: null } })).toMatchObject({ status: "failed" });
+  });
+
+  it("cancels: stops the reader, then the payment", async () => {
+    const stripe = fakeStripe();
+
+    expect(await stripeReaderGateway(stripe as any).cancel(link)).toEqual({ status: "canceled", failureMessage: null });
+    expect(stripe.terminal.readers.cancelAction).toHaveBeenCalledWith("tmr_1");
+    expect(stripe.paymentIntents.cancel).toHaveBeenCalledWith("pi_r");
+  });
+
+  it("reports a payment approved before it could be cancelled", async () => {
+    const stripe = fakeStripe({ intent: { status: "succeeded" } });
+
+    stripe.paymentIntents.cancel.mockRejectedValueOnce(new Error("already succeeded"));
+
+    expect(await stripeReaderGateway(stripe as any).cancel(link)).toMatchObject({ status: "succeeded" });
+  });
+
+  it("doesn't stop a reader that is busy with a different payment", async () => {
+    const stripe = fakeStripe({
+      reader: { action: { type: "process_payment_intent", status: "in_progress", process_payment_intent: { payment_intent: "pi_other" } } },
+    });
+
+    await stripeReaderGateway(stripe as any).cancel(link);
+
+    expect(stripe.terminal.readers.cancelAction).not.toHaveBeenCalled();
+    expect(stripe.paymentIntents.cancel).toHaveBeenCalledWith("pi_r");
   });
 });

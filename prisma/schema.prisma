@@ -54,7 +54,7 @@ model Order {
   shippingApartment     String?
   // "web" for the storefront, "pos" for sales taken at the table (/pos)
   channel               String       @default("web")
-  // POS only: "stripe_app" (charged in the Stripe Dashboard app). Null for web orders.
+  // POS only: "qr", "reader" or "stripe_app" (charged in the Stripe Dashboard app). Null for web orders.
   paymentMethod         String?
   // POS stripe_app sales: the transfer that sends the client their share
   stripeTransferId      String?      @unique
@@ -65,6 +65,10 @@ model Order {
   stripeCheckoutSessionId String?    @unique
   // POS: the name of the staff member (or owner) signed in when the sale was made
   posSoldBy             String?
+  // POS reader sales: the Stripe reader taking the payment, and its card_present PaymentIntent
+  // (stripePaymentIntentId is only set once it's paid)
+  posReaderId           String?
+  posReaderPaymentIntentId String?  @unique
   createdAt             DateTime     @default(now())
   updatedAt             DateTime     @updatedAt
   archivedAt            DateTime?

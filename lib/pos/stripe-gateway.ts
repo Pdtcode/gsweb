@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 
 import type { PaymentCandidate } from "@/lib/pos/payment-match";
 import type { CheckoutGateway, CheckoutState } from "@/lib/pos/qr";
+import { ReaderUnavailableError, type ReaderGateway, type ReaderPaymentState } from "@/lib/pos/reader";
 import type { PaymentGateway } from "@/lib/pos/sales";
 
 // Enough for a busy event: payments since a few minutes before the sale
@@ -18,6 +19,8 @@ export function stripeAppGateway(stripe: Stripe): PaymentGateway {
         limit: 100,
         expand: ["data.latest_charge"],
       })) {
+        // QR and card-reader sales link their own payments
+        if (intent.metadata?.pos_order_id) continue;
         payments.push(toCandidate(intent));
         if (payments.length >= MAX_PAYMENTS) break;
       }
@@ -157,6 +160,140 @@ function toCheckoutState(session: Pick<Stripe.Checkout.Session, "status" | "paym
     paid: session.payment_status === "paid",
     paymentIntentId: typeof intent === "string" ? intent : (intent?.id ?? null),
     url: session.url ?? null,
+  };
+}
+
+export interface PosReader {
+  id: string;
+  label: string | null;
+  status: "online" | "offline" | null;
+  deviceType: string;
+}
+
+// Bluetooth/USB readers and phones are driven by an app, not by our server
+const APP_ONLY_READERS = new Set(["bbpos_chipper2x", "bbpos_wisepad3", "stripe_m2", "mobile_phone_reader", "tap_to_pay_device"]);
+
+const READER_ERRORS: Record<string, string> = {
+  terminal_reader_offline: "The reader is offline. Check that it's on and connected to Wi-Fi.",
+  terminal_reader_busy: "The reader is busy with another payment. Finish or cancel that one first.",
+  terminal_reader_timeout: "The reader didn't respond. Check its connection and try again.",
+  resource_missing: "That reader isn't on this Stripe account any more. Pick another reader.",
+};
+
+/**
+ * Stripe smart readers (WisePOS E, S700) behind POS "Charge on reader", driven
+ * from the server: a card_present PaymentIntent, a destination charge like web
+ * checkout, which the reader collects.
+ */
+export function stripeReaderGateway(stripe: Stripe): ReaderGateway & { listReaders(): Promise<PosReader[]> } {
+  const readerAction = async (readerId: string, paymentIntentId: string) => {
+    const reader = await stripe.terminal.readers.retrieve(readerId);
+    const action = "action" in reader ? reader.action : null;
+    const target = action?.process_payment_intent?.payment_intent;
+    const targetId = typeof target === "string" ? target : target?.id;
+
+    return action?.type === "process_payment_intent" && targetId === paymentIntentId ? action : null;
+  };
+
+  const get = async ({ readerId, paymentIntentId }: { readerId: string; paymentIntentId: string }): Promise<ReaderPaymentState> => {
+    const intent = await stripe.paymentIntents.retrieve(paymentIntentId);
+
+    if (intent.status === "succeeded") return { status: "succeeded", failureMessage: null };
+    if (intent.status === "canceled") return { status: "canceled", failureMessage: null };
+    // Card read, being approved
+    if (intent.status === "processing" || intent.status === "requires_capture") return { status: "waiting", failureMessage: null };
+
+    const action = await readerAction(readerId, paymentIntentId).catch(() => null);
+
+    if (action?.status === "in_progress" || action?.status === "succeeded") return { status: "waiting", failureMessage: null };
+    if (action?.status === "failed") return { status: "failed", failureMessage: action.failure_message ?? null };
+
+    return { status: "failed", failureMessage: "The reader isn't asking for this payment any more." };
+  };
+
+  return {
+    async listReaders() {
+      const readers = await stripe.terminal.readers.list({ limit: 100 });
+
+      return readers.data
+        .filter((reader) => !APP_ONLY_READERS.has(reader.device_type))
+        .map((reader) => ({
+          id: reader.id,
+          label: reader.label ?? null,
+          status: (reader.status as PosReader["status"]) ?? null,
+          deviceType: reader.device_type,
+        }));
+    },
+
+    async createPayment({ orderId, orderNumber, amountCents, applicationFeeCents, destination }) {
+      const intent = await stripe.paymentIntents.create(
+        {
+          amount: amountCents,
+          currency: "usd",
+          payment_method_types: ["card_present"],
+          capture_method: "automatic",
+          ...(destination && applicationFeeCents > 0 ? { application_fee_amount: applicationFeeCents } : {}),
+          ...(destination ? { transfer_data: { destination } } : {}),
+          // Refunds find the client's transfer by this group
+          transfer_group: orderNumber,
+          description: `Grail Seekers ${orderNumber}`,
+          // The Stripe webhook completes the sale from these
+          metadata: { pos_order_id: orderId, order_number: orderNumber, channel: "pos" },
+        },
+        { idempotencyKey: `pos-reader-${orderId}` },
+      );
+
+      return { id: intent.id };
+    },
+
+    async collect({ readerId, paymentIntentId, lines, serviceFeeCents, totalCents }) {
+      // The customer sees what they're paying for; a reader that can't show it still takes the payment
+      await stripe.terminal.readers
+        .setReaderDisplay(readerId, {
+          type: "cart",
+          cart: {
+            currency: "usd",
+            line_items: [
+              ...lines.map((line) => ({ description: line.name, amount: line.unitAmountCents, quantity: line.quantity })),
+              ...(serviceFeeCents > 0 ? [{ description: "Service fee", amount: serviceFeeCents, quantity: 1 }] : []),
+            ],
+            total: totalCents,
+          },
+        })
+        .catch(() => {});
+
+      try {
+        await stripe.terminal.readers.processPaymentIntent(readerId, { payment_intent: paymentIntentId });
+      } catch (error) {
+        const message = READER_ERRORS[(error as { code?: string })?.code ?? ""];
+
+        if (message) throw new ReaderUnavailableError(message);
+        throw error;
+      }
+    },
+
+    get,
+
+    async cancel({ readerId, paymentIntentId }) {
+      // Only stop the reader if it's busy with this sale, not someone else's
+      const action = await readerAction(readerId, paymentIntentId).catch(() => null);
+
+      if (action?.status === "in_progress") await stripe.terminal.readers.cancelAction(readerId).catch(() => {});
+
+      try {
+        await stripe.paymentIntents.cancel(paymentIntentId);
+
+        return { status: "canceled", failureMessage: null };
+      } catch {
+        // Fails once the payment succeeded or is being approved
+        const intent = await stripe.paymentIntents.retrieve(paymentIntentId);
+
+        if (intent.status === "succeeded") return { status: "succeeded", failureMessage: null };
+        if (intent.status === "canceled") return { status: "canceled", failureMessage: null };
+
+        return { status: "waiting", failureMessage: null };
+      }
+    },
   };
 }
 

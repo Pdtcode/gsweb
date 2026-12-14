@@ -1,0 +1,293 @@
+import type { PrismaClient } from "@/lib/generated/prisma";
+import { toCents } from "@/lib/pos/pricing";
+import { completeQrSale } from "@/lib/pos/qr";
+import { cancelSale, createPosSale, PosSaleError, type CreateSaleDeps, type SaleInput } from "@/lib/pos/sales";
+
+/**
+ * POS sales paid on a Stripe smart reader (WisePOS E, S700), driven from our
+ * server, so the POS page works in any browser (docs/system/pos.md):
+ *
+ *   1. createReaderSale  PENDING order + stock holds + a card_present
+ *                        PaymentIntent, sent to the chosen reader with the cart
+ *   2. the customer taps, inserts or swipes on the reader
+ *   3. checkReaderSale   from the POS screen polling, or the Stripe webhook via
+ *                        handlePosPaymentIntent: takes the stock, releases the holds
+ *   or retryReaderSale   after a decline, asks the reader to collect again
+ *   or cancelReaderSale  stops the reader, cancels the payment, releases the holds
+ *
+ * A destination charge like web checkout and QR: the platform keeps the
+ * service fee and Stripe sends the rest to the client. Refunds go through the
+ * same refundStripeAppSale as the other POS sales.
+ */
+export const READER_HOLD_MINUTES = 15;
+
+export interface ReaderPaymentState {
+  /**
+   * waiting: the reader is asking for a card (or the payment is being approved)
+   * failed: declined, timed out or the reader stopped; can be tried again
+   */
+  status: "waiting" | "succeeded" | "failed" | "canceled";
+  failureMessage: string | null;
+}
+
+/** The reader can't take a payment right now (offline, busy, not found). The message is shown to staff. */
+export class ReaderUnavailableError extends Error {}
+
+export interface ReaderGateway {
+  /** A card_present payment for the sale. Must be idempotent per order. */
+  createPayment(args: {
+    orderId: string;
+    orderNumber: string;
+    amountCents: number;
+    /** What the platform keeps; the rest goes to `destination` */
+    applicationFeeCents: number;
+    destination?: string;
+  }): Promise<{ id: string }>;
+  /** Shows the cart on the reader and asks it to collect the payment. */
+  collect(args: {
+    readerId: string;
+    paymentIntentId: string;
+    lines: Array<{ name: string; unitAmountCents: number; quantity: number }>;
+    serviceFeeCents: number;
+    totalCents: number;
+  }): Promise<void>;
+  get(args: { readerId: string; paymentIntentId: string }): Promise<ReaderPaymentState>;
+  /** Stops the reader and cancels the payment. A payment approved meanwhile is returned as succeeded. */
+  cancel(args: { readerId: string; paymentIntentId: string }): Promise<ReaderPaymentState>;
+}
+
+interface ReaderDeps {
+  db: PrismaClient;
+  reader: ReaderGateway;
+  now?: () => Date;
+  /** After the sale is paid, e.g. mirror it to Sanity. Failures are logged, not thrown. */
+  onPaid?: (orderId: string) => Promise<void>;
+}
+
+export type ReaderCheckResult =
+  | { status: "paid" }
+  | { status: "waiting" }
+  | { status: "failed"; message: string }
+  | { status: "expired" }
+  | { status: "cancelled" };
+
+// ---------------------------------------------------------------------------
+// Start
+// ---------------------------------------------------------------------------
+
+export async function createReaderSale(
+  deps: CreateSaleDeps & ReaderDeps,
+  input: SaleInput & { readerId: string },
+) {
+  const readerId = typeof input?.readerId === "string" ? input.readerId.trim() : "";
+
+  if (!readerId) throw new PosSaleError("bad_request", "Choose a card reader first");
+
+  const sale = await createPosSale(deps, input, { paymentMethod: "reader", holdMinutes: READER_HOLD_MINUTES });
+  let paymentIntentId: string | null = null;
+
+  try {
+    paymentIntentId = (
+      await deps.reader.createPayment({
+        orderId: sale.orderId,
+        orderNumber: sale.orderNumber,
+        amountCents: sale.totalCents,
+        applicationFeeCents: sale.serviceFeeCents,
+        destination: deps.connectedAccountId,
+      })
+    ).id;
+
+    await deps.db.order.update({
+      where: { id: sale.orderId },
+      data: { posReaderId: readerId, posReaderPaymentIntentId: paymentIntentId },
+    });
+
+    await deps.reader.collect({
+      readerId,
+      paymentIntentId,
+      lines: await saleLines(deps.db, sale.orderId),
+      serviceFeeCents: sale.serviceFeeCents,
+      totalCents: sale.totalCents,
+    });
+
+    return { ...sale, readerId, paymentIntentId };
+  } catch (error) {
+    // Nothing to pay on the reader: cancel the payment and free the stock straight away
+    if (paymentIntentId) await deps.reader.cancel({ readerId, paymentIntentId }).catch(() => {});
+    await cancelSale({ db: deps.db }, sale.orderId).catch(() => {});
+
+    if (error instanceof ReaderUnavailableError) throw new PosSaleError("reader_unavailable", error.message);
+    console.error(`[pos] Couldn't start the reader payment for ${sale.orderNumber}:`, error);
+    throw new PosSaleError("reader_failed", "Couldn't send the sale to the reader. Try again.");
+  }
+}
+
+async function saleLines(db: PrismaClient, orderId: string) {
+  const items = await db.orderItem.findMany({
+    where: { orderId },
+    include: { Product: { select: { name: true } }, ProductVariant: { select: { size: true, color: true } } },
+    orderBy: { id: "asc" },
+  });
+
+  return items.map((item) => ({
+    name: itemName(item.Product.name, item.ProductVariant),
+    unitAmountCents: toCents(Number(item.price)),
+    quantity: item.quantity,
+  }));
+}
+
+function itemName(product: string, variant: { size: string | null; color: string | null } | null) {
+  const label = [variant?.color, variant?.size && variant.size !== "Default" ? variant.size : null].filter(Boolean);
+
+  return label.length > 0 ? `${product} (${label.join(" / ")})` : product;
+}
+
+// ---------------------------------------------------------------------------
+// Check (POS screen polling) / retry / cancel
+// ---------------------------------------------------------------------------
+
+export async function checkReaderSale(deps: ReaderDeps, orderId: string): Promise<ReaderCheckResult> {
+  const order = await findReaderOrder(deps.db, orderId);
+
+  if (order.status === "CANCELLED") return { status: "cancelled" };
+  if (order.status !== "PENDING") return { status: "paid" };
+
+  const link = readerLink(order);
+  const state = await deps.reader.get(link);
+
+  if (state.status === "succeeded") return paid(deps, orderId, link.paymentIntentId);
+  if (state.status === "canceled") return cancelled(deps, orderId);
+  if (holdExpired(deps, order)) return expire(deps, orderId, link);
+  if (state.status === "waiting") return { status: "waiting" };
+
+  return { status: "failed", message: failureText(state) };
+}
+
+/** After a decline or timeout: the same payment, collected again, with the hold extended. */
+export async function retryReaderSale(deps: ReaderDeps, orderId: string): Promise<ReaderCheckResult> {
+  const order = await findReaderOrder(deps.db, orderId);
+
+  if (order.status === "CANCELLED") return { status: "cancelled" };
+  if (order.status !== "PENDING") return { status: "paid" };
+
+  const link = readerLink(order);
+  const state = await deps.reader.get(link);
+
+  if (state.status === "succeeded") return paid(deps, orderId, link.paymentIntentId);
+  if (state.status === "canceled") return cancelled(deps, orderId);
+  if (holdExpired(deps, order)) return expire(deps, orderId, link);
+  if (state.status === "waiting") return { status: "waiting" };
+
+  try {
+    await deps.reader.collect({
+      ...link,
+      lines: await saleLines(deps.db, orderId),
+      serviceFeeCents: toCents(Number(order.platformFeeAmount ?? 0)),
+      totalCents: toCents(Number(order.total)),
+    });
+  } catch (error) {
+    if (error instanceof ReaderUnavailableError) throw new PosSaleError("reader_unavailable", error.message);
+    console.error(`[pos] Couldn't resend reader payment for order ${orderId}:`, error);
+    throw new PosSaleError("reader_failed", "Couldn't send the sale to the reader. Try again.");
+  }
+
+  const now = clock(deps);
+
+  await deps.db.stockHold.updateMany({
+    where: { orderId },
+    data: { expiresAt: new Date(now.getTime() + READER_HOLD_MINUTES * 60_000) },
+  });
+
+  return { status: "waiting" };
+}
+
+export async function cancelReaderSale(deps: ReaderDeps, orderId: string) {
+  const order = await findReaderOrder(deps.db, orderId);
+
+  if (order.status === "PENDING" && order.posReaderPaymentIntentId) {
+    // Stop the reader first, so the customer can't pay a cancelled sale
+    const state = await deps.reader.cancel(readerLink(order));
+
+    if (state.status === "succeeded") {
+      await paid(deps, orderId, order.posReaderPaymentIntentId);
+      throw new PosSaleError("already_paid", "The customer has just paid. Refund it from History if needed.");
+    }
+    if (state.status !== "canceled") {
+      throw new PosSaleError("reader_busy", "The card is being approved. Wait a moment, then try again.");
+    }
+  }
+
+  await cancelSale({ db: deps.db }, orderId);
+}
+
+// ---------------------------------------------------------------------------
+
+type ReaderOrder = Awaited<ReturnType<typeof findReaderOrder>>;
+
+async function findReaderOrder(db: PrismaClient, orderId: string) {
+  const order = await db.order.findFirst({
+    where: { id: orderId, channel: "pos", paymentMethod: "reader" },
+    select: {
+      status: true,
+      total: true,
+      platformFeeAmount: true,
+      posReaderId: true,
+      posReaderPaymentIntentId: true,
+      StockHold: { select: { expiresAt: true } },
+    },
+  });
+
+  if (!order) throw new PosSaleError("sale_not_found", "Sale not found");
+
+  return order;
+}
+
+function readerLink(order: ReaderOrder) {
+  if (!order.posReaderId || !order.posReaderPaymentIntentId) {
+    throw new PosSaleError("reader_failed", "This sale was never sent to a reader. Cancel it and start again.");
+  }
+
+  return { readerId: order.posReaderId, paymentIntentId: order.posReaderPaymentIntentId };
+}
+
+const clock = (deps: { now?: () => Date }) => (deps.now ?? (() => new Date()))();
+
+function holdExpired(deps: { now?: () => Date }, order: ReaderOrder) {
+  const now = clock(deps).getTime();
+
+  return order.StockHold.length === 0 || order.StockHold.some((hold) => hold.expiresAt.getTime() <= now);
+}
+
+async function paid(deps: ReaderDeps, orderId: string, paymentIntentId: string): Promise<ReaderCheckResult> {
+  await completeQrSale(deps, { orderId, paymentIntentId });
+
+  return { status: "paid" };
+}
+
+// The hold ran out: stop the reader so the sale can't be paid with its stock freed
+async function expire(
+  deps: ReaderDeps,
+  orderId: string,
+  link: { readerId: string; paymentIntentId: string },
+): Promise<ReaderCheckResult> {
+  const state = await deps.reader.cancel(link);
+
+  if (state.status === "succeeded") return paid(deps, orderId, link.paymentIntentId);
+  // Still being approved: check again on the next poll
+  if (state.status !== "canceled") return { status: "waiting" };
+
+  await cancelSale({ db: deps.db }, orderId);
+
+  return { status: "expired" };
+}
+
+// The payment itself was cancelled (e.g. in the Stripe Dashboard): it can't be paid any more
+async function cancelled(deps: ReaderDeps, orderId: string): Promise<ReaderCheckResult> {
+  await cancelSale({ db: deps.db }, orderId);
+
+  return { status: "cancelled" };
+}
+
+function failureText(state: ReaderPaymentState) {
+  return state.failureMessage || "The reader stopped before the card was paid.";
+}

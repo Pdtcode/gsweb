@@ -35,7 +35,10 @@ export type PosErrorCode =
   | "payment_taken"
   | "not_paid"
   | "refund_failed"
-  | "checkout_failed";
+  | "checkout_failed"
+  | "reader_unavailable"
+  | "reader_busy"
+  | "reader_failed";
 
 const STATUS: Record<PosErrorCode, number> = {
   bad_request: 400,
@@ -50,6 +53,9 @@ const STATUS: Record<PosErrorCode, number> = {
   not_paid: 409,
   refund_failed: 502,
   checkout_failed: 502,
+  reader_unavailable: 409,
+  reader_busy: 409,
+  reader_failed: 502,
 };
 
 export class PosSaleError extends Error {
@@ -103,7 +109,7 @@ export interface CreateSaleDeps extends Clock {
   connectedAccountId?: string;
 }
 
-export type PosPaymentMethod = "stripe_app" | "qr";
+export type PosPaymentMethod = "stripe_app" | "qr" | "reader";
 
 /** Starts a sale to be charged in the Stripe Dashboard app. */
 export function createStripeAppSale(deps: CreateSaleDeps, input: SaleInput) {

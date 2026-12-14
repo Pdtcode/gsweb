@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
         console.log("Payment Intent ID:", paymentIntent.id);
         console.log("Amount:", paymentIntent.amount, paymentIntent.currency);
-        // POS QR sales carry their order id in metadata; no confirmation email for walk-ins
+        // POS QR and card-reader sales carry their order id in metadata; no confirmation email for walk-ins
         if (
           await handlePosPaymentIntent(
             {
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
             paymentIntent,
           )
         ) {
-          console.log("✅ POS QR sale recorded");
+          console.log("✅ POS sale recorded");
           break;
         }
         await handlePaymentSuccess(paymentIntent);
@@ -84,6 +84,11 @@ export async function POST(req: NextRequest) {
         console.log("📝 Processing payment_intent.payment_failed event");
         const failedPayment = event.data.object as Stripe.PaymentIntent;
         console.log("Failed Payment Intent ID:", failedPayment.id);
+        // A declined tap on a POS card reader: the sale stays open to try again
+        if (failedPayment.metadata?.channel === "pos") {
+          console.log("POS payment declined; the POS screen handles it");
+          break;
+        }
         await handlePaymentFailure(failedPayment);
         break;
 
