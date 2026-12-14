@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import { CheckoutProvider, ExpressCheckoutElement, PaymentElement, useCheckout } from "@stripe/react-stripe-js";
 
@@ -14,7 +14,20 @@ import { CheckoutProvider, ExpressCheckoutElement, PaymentElement, useCheckout }
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
 
-export function PosPayPage({ clientSecret, orderNumber }: { clientSecret: string; orderNumber: string }) {
+/** How often the page asks whether staff cancelled the sale */
+const STATUS_POLL_MS = 3000;
+
+export function PosPayPage({
+  orderId,
+  clientSecret,
+  orderNumber,
+}: {
+  orderId: string;
+  clientSecret: string;
+  orderNumber: string;
+}) {
+  const closed = useSaleClosed(orderId);
+
   const options = useMemo(
     () => ({
       fetchClientSecret: async () => clientSecret,
@@ -29,11 +42,61 @@ export function PosPayPage({ clientSecret, orderNumber }: { clientSecret: string
         <p className="text-sm font-semibold uppercase tracking-widest text-neutral-500">Grail Seekers</p>
         <p className="text-xs text-neutral-400">{orderNumber}</p>
       </header>
-      <CheckoutProvider options={options} stripe={stripePromise}>
-        <PayForm />
-      </CheckoutProvider>
+      {closed ? (
+        <section className="flex flex-1 flex-col items-center justify-center gap-3 pb-24 text-center" role="status">
+          <p className="text-2xl font-bold">This payment was cancelled</p>
+          <p className="text-neutral-600">You haven&apos;t been charged. Ask at the table for a new QR code.</p>
+        </section>
+      ) : (
+        <CheckoutProvider options={options} stripe={stripePromise}>
+          <PayForm />
+        </CheckoutProvider>
+      )}
     </main>
   );
+}
+
+/**
+ * Watches the sale (GET /api/pos/pay/<id>/status) so the page closes when
+ * staff cancel it or its time runs out, and moves on if it was paid elsewhere.
+ */
+function useSaleClosed(orderId: string) {
+  const [closed, setClosed] = useState(false);
+
+  useEffect(() => {
+    if (closed) return;
+
+    let stopped = false;
+
+    const check = async () => {
+      try {
+        const res = await fetch(`/api/pos/pay/${orderId}/status`, { cache: "no-store" });
+
+        if (!res.ok || stopped) return;
+
+        const { status } = (await res.json()) as { status: string };
+
+        if (status === "closed") setClosed(true);
+        if (status === "paid") window.location.replace("/pos/thanks");
+      } catch {
+        // Offline for a moment: ask again on the next tick
+      }
+    };
+
+    const timer = setInterval(check, STATUS_POLL_MS);
+    // Phones pause timers in the background: check as soon as the page is back
+    const onVisible = () => document.visibilityState === "visible" && check();
+
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [orderId, closed]);
+
+  return closed;
 }
 
 function PayForm() {

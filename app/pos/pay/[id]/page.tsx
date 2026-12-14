@@ -29,7 +29,9 @@ export default async function PosPayPage({ params }: { params: Promise<{ id: str
     (await params).id,
   );
 
-  if (result.kind === "pay") return <PayForm clientSecret={result.clientSecret} orderNumber={result.orderNumber} />;
+  if (result.kind === "pay") {
+    return <PayForm clientSecret={result.clientSecret} orderId={(await params).id} orderNumber={result.orderNumber} />;
+  }
   if (result.kind === "redirect") redirect(result.url);
   if (result.kind === "paid") redirect("/pos/thanks");
 

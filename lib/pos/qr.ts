@@ -304,6 +304,32 @@ export async function openQrPayment(
   return page.url ? { kind: "redirect", url: page.url } : { kind: "closed" };
 }
 
+/**
+ * For the customer's pay page to watch its sale (public, polled every few
+ * seconds): a database read only, no Stripe call. "closed" once staff cancel,
+ * or once the hold has run out (the Stripe page closed before it anyway), so
+ * the customer isn't left looking at a payment that can't go through.
+ */
+export async function qrPaymentStatus(
+  deps: { db: PrismaClient; now?: () => Date },
+  orderId: string,
+): Promise<"open" | "paid" | "closed"> {
+  if (!UUID.test(orderId)) return "closed";
+
+  const order = await deps.db.order.findFirst({
+    where: { id: orderId, channel: "pos", paymentMethod: "qr" },
+    select: { status: true },
+  });
+
+  if (!order || order.status === "CANCELLED") return "closed";
+  if (order.status !== "PENDING") return "paid";
+
+  const now = (deps.now ?? (() => new Date()))();
+  const held = await deps.db.stockHold.count({ where: { orderId, expiresAt: { gt: now } } });
+
+  return held > 0 ? "open" : "closed";
+}
+
 async function findQrOrder(db: PrismaClient, orderId: string) {
   const order = await db.order.findFirst({
     where: { id: orderId, channel: "pos", paymentMethod: "qr" },

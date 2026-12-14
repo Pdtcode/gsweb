@@ -10,6 +10,7 @@ import {
   createQrSale,
   handlePosPaymentIntent,
   openQrPayment,
+  qrPaymentStatus,
   QR_CHECKOUT_MINUTES,
   QR_HOLD_MINUTES,
   type CheckoutGateway,
@@ -315,5 +316,43 @@ describe("the short link in the QR code", () => {
 
     await cancelQrSale({ db, checkout }, cancelled.orderId);
     expect(await openQrPayment({ db, checkout }, cancelled.orderId)).toEqual({ kind: "closed" });
+  });
+});
+
+describe("the customer's pay page watching the sale", () => {
+  it("stays open while the sale waits for payment", async () => {
+    const sale = await createQrSale(deps(), hoodieAndSticker());
+
+    expect(await qrPaymentStatus({ db, now }, sale.orderId)).toBe("open");
+  });
+
+  it("closes as soon as staff cancel the sale", async () => {
+    const checkout = fakeCheckout();
+    const sale = await createQrSale(deps(checkout), hoodieAndSticker());
+
+    await cancelQrSale({ db, checkout }, sale.orderId);
+
+    expect(await qrPaymentStatus({ db, now }, sale.orderId)).toBe("closed");
+  });
+
+  it("says paid once the sale is paid, wherever that was noticed", async () => {
+    const sale = await createQrSale(deps(), hoodieAndSticker());
+
+    await completeQrSale({ db }, { orderId: sale.orderId, paymentIntentId: "pi_qr_1" });
+
+    expect(await qrPaymentStatus({ db, now }, sale.orderId)).toBe("paid");
+  });
+
+  it("closes when the payment window has run out, even if the POS screen was closed", async () => {
+    const sale = await createQrSale(deps(), hoodieAndSticker());
+
+    clock = new Date(clock.getTime() + (QR_HOLD_MINUTES + 1) * 60_000);
+
+    expect(await qrPaymentStatus({ db, now }, sale.orderId)).toBe("closed");
+  });
+
+  it("closes for unknown or malformed links", async () => {
+    expect(await qrPaymentStatus({ db, now }, "00000000-0000-0000-0000-000000000000")).toBe("closed");
+    expect(await qrPaymentStatus({ db, now }, "not-a-uuid")).toBe("closed");
   });
 });
