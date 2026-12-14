@@ -43,3 +43,55 @@ describe("POS catalog", () => {
     expect(after?.available).toBe(1);
   });
 });
+
+describe("colorway photos", () => {
+  it("gives each variant the photo tagged with its color in Sanity, sized for the picker", async () => {
+    await seedProduct(db, { slug: "tee", name: "Tee", stock: { "TEE-BLK-M": 1, "TEE-WHT-M": 1, "TEE-RED-M": 1 } });
+    const variants = await db.productVariant.findMany({ where: { sku: { startsWith: "TEE-" } } });
+
+    for (const [sku, color] of [["TEE-BLK-M", "Black"], ["TEE-WHT-M", "White"], ["TEE-RED-M", "Red"]]) {
+      await db.productVariant.update({ where: { id: variants.find((v) => v.sku === sku)!.id }, data: { color } });
+    }
+
+    const catalog = await getPosCatalog({
+      db,
+      getPrices: async () => new Map([["tee", 30]]),
+      getColorPhotos: async (slugs) => {
+        expect(slugs).toContain("tee");
+
+        return new Map([
+          [
+            "tee",
+            [
+              { color: "black ", url: "https://cdn.sanity.io/images/p/d/black.jpg" },
+              { color: "White", url: "https://cdn.sanity.io/images/p/d/white-front.jpg" },
+              { color: "White", url: "https://cdn.sanity.io/images/p/d/white-back.jpg" },
+            ],
+          ],
+        ]);
+      },
+      now,
+    });
+    const tee = catalog.find((p) => p.slug === "tee")!;
+    const photo = (color: string) => tee.variants.find((v) => v.color === color)?.image;
+
+    expect(photo("Black")).toBe("https://cdn.sanity.io/images/p/d/black.jpg?w=320&h=320&fit=crop&auto=format&q=70");
+    // The first photo of a color is its front
+    expect(photo("White")).toBe("https://cdn.sanity.io/images/p/d/white-front.jpg?w=320&h=320&fit=crop&auto=format&q=70");
+    // No tagged photo: the picker uses the product's photo
+    expect(photo("Red")).toBeNull();
+  });
+
+  it("still lists products when the colour photos can't be fetched", async () => {
+    const catalog = await getPosCatalog({
+      db,
+      getPrices,
+      getColorPhotos: async () => {
+        throw new Error("Sanity down");
+      },
+      now,
+    });
+
+    expect(catalog[0].variants.every((v) => v.image === null)).toBe(true);
+  });
+});

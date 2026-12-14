@@ -8,8 +8,19 @@ export interface PosCatalogProduct {
   name: string;
   image: string | null;
   priceCents: number;
-  variants: Array<{ variantId: string; sku: string; size: string; color: string | null; available: number }>;
+  variants: Array<{
+    variantId: string;
+    sku: string;
+    size: string;
+    color: string | null;
+    /** The colorway's photo (first Sanity photo tagged with this color), if any */
+    image: string | null;
+    available: number;
+  }>;
 }
+
+/** Sanity photos tagged with a color, in product order (main photo first), per product slug. */
+export type ColorPhotos = Map<string, Array<{ color: string; url: string }>>;
 
 /**
  * What the POS can sell: live products (Neon `isActive`) that have a price in
@@ -18,10 +29,12 @@ export interface PosCatalogProduct {
 export async function getPosCatalog({
   db,
   getPrices,
+  getColorPhotos,
   now = () => new Date(),
 }: {
   db: PrismaClient;
   getPrices: (slugs: string[]) => Promise<Map<string, number>>;
+  getColorPhotos?: (slugs: string[]) => Promise<ColorPhotos>;
   now?: () => Date;
 }): Promise<PosCatalogProduct[]> {
   const products = await db.product.findMany({
@@ -31,13 +44,22 @@ export async function getPosCatalog({
   });
 
   // Sanity prices and the holds at the same time; stock came with the products
-  const [prices, held] = await Promise.all([
-    getPrices(products.map((p) => p.slug)),
+  const slugs = products.map((p) => p.slug);
+  const [prices, held, photos] = await Promise.all([
+    getPrices(slugs),
     heldQuantities(
       db,
       products.flatMap((p) => p.ProductVariant.map((v) => v.id)),
       now(),
     ),
+    // Nice to have: without them the picker shows the product photo
+    getColorPhotos
+      ? getColorPhotos(slugs).catch((error) => {
+          console.error("[pos] Couldn't load colour photos:", error);
+
+          return new Map() as ColorPhotos;
+        })
+      : new Map() as ColorPhotos,
   ]);
 
   return products
@@ -53,9 +75,19 @@ export async function getPosCatalog({
         sku: v.sku,
         size: v.size,
         color: v.color,
+        image: posThumbnail(colorPhoto(photos.get(p.slug), v.color)),
         available: Math.max(0, v.stock - (held.get(v.id) ?? 0)),
       })).sort(compareVariants),
     }));
+}
+
+/** Like the website cart (lib/product-image.ts): the first photo tagged with the color. */
+function colorPhoto(photos: Array<{ color: string; url: string }> | undefined, color: string | null) {
+  const wanted = color?.trim().toLowerCase();
+
+  if (!wanted || !photos) return null;
+
+  return photos.find((photo) => photo.color.trim().toLowerCase() === wanted)?.url ?? null;
 }
 
 /**

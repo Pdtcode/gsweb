@@ -19,6 +19,8 @@ interface Variant {
   sku: string;
   size: string;
   color: string | null;
+  /** The colorway's photo, from Sanity (null: use the product's) */
+  image?: string | null;
   available: number;
 }
 
@@ -111,6 +113,22 @@ function payScreen(sale: Sale): Screen {
   if (sale.paymentMethod === "reader") return { name: "reader", sale };
 
   return { name: "charging", sale };
+}
+
+/**
+ * The picker's rows: one per color (with its photo), sizes in each, when a
+ * product comes in more than one color; otherwise a single row.
+ */
+function colorways(product: Product) {
+  const colors = [...new Set(product.variants.map((v) => v.color?.trim() || null))];
+
+  if (colors.length < 2) return [{ color: null, image: null, variants: product.variants }];
+
+  return colors.map((color) => {
+    const variants = product.variants.filter((v) => (v.color?.trim() || null) === color);
+
+    return { color, image: variants.find((v) => v.image)?.image ?? null, variants };
+  });
 }
 
 function variantLabel(variant: Variant) {
@@ -235,7 +253,7 @@ export function PosApp() {
 
   return (
     <div
-      className={`min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 ${
+      className={`min-h-dvh bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 ${
         navScreen ? "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0" : ""
       }`}
     >
@@ -586,7 +604,7 @@ function SellScreen({
 
       <aside
         className={`${
-          sheetOpen ? "fixed inset-x-0 bottom-0 z-40 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl" : "hidden"
+          sheetOpen ? "fixed inset-x-0 bottom-0 z-40 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl" : "hidden"
         } md:static md:z-auto md:block md:max-h-none md:w-80 md:overflow-visible md:rounded-none md:bg-transparent md:p-0 md:shadow-none`}
       >
         <div className="mb-2 flex items-center justify-between">
@@ -731,7 +749,9 @@ function SellScreen({
                 <h3 className="line-clamp-2 font-semibold leading-tight" id="pos-picking-name">
                   {picking.name}
                 </h3>
-                <p className="text-sm text-neutral-500">{money(picking.priceCents)} · pick a size</p>
+                <p className="text-sm text-neutral-500">
+                  {money(picking.priceCents)} · {colorways(picking).length > 1 ? "pick a color and size" : "pick a size"}
+                </p>
               </div>
               <button
                 aria-label="Close"
@@ -742,39 +762,58 @@ function SellScreen({
                 ✕
               </button>
             </div>
-            <ul className="grid grid-cols-3 gap-2">
-              {picking.variants.map((variant) => {
-                const added = inCart(variant.variantId);
-                const left = variant.available - added;
+            <div className="flex max-h-[60dvh] flex-col gap-4 overflow-y-auto">
+              {colorways(picking).map((group) => (
+                <section key={group.color ?? "all"} aria-label={group.color ?? undefined}>
+                  {group.color && (
+                    <div className="mb-2 flex items-center gap-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        alt=""
+                        className="h-12 w-12 rounded-lg border border-neutral-200 object-cover"
+                        src={group.image ?? picking.image ?? undefined}
+                      />
+                      <h4 className="font-semibold">{group.color}</h4>
+                    </div>
+                  )}
+                  <ul className={`grid gap-2 ${group.variants.length === 4 || group.variants.length > 6 ? "grid-cols-4" : "grid-cols-3"}`}>
+                    {group.variants.map((variant) => {
+                      const added = inCart(variant.variantId);
+                      const left = variant.available - added;
+                      const label = group.color ? variant.size === "Default" ? "One size" : variant.size : variantLabel(variant) || variant.sku;
 
-                return (
-                  <li key={variant.variantId}>
-                    <button
-                      className={`relative flex h-16 w-full flex-col items-center justify-center rounded-xl border text-base font-semibold active:scale-[0.97] disabled:opacity-35 ${
-                        added > 0 ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white dark:border-neutral-700"
-                      }`}
-                      disabled={left <= 0}
-                      type="button"
-                      onClick={() => add(picking, variant)}
-                    >
-                      <span className="line-clamp-1 px-1">{variantLabel(variant) || variant.sku}</span>
-                      <span
-                        className={`text-[11px] font-normal ${
-                          added > 0 ? "text-neutral-300" : left > 0 && left <= 2 ? "text-amber-700" : "text-neutral-500"
-                        }`}
-                      >
-                        {left <= 0 ? (added > 0 ? `all ${added} in sale` : "sold out") : `${left} left`}
-                      </span>
-                      {added > 0 && (
-                        <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-600 px-1 text-[11px] text-white">
-                          {added}
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+                      return (
+                        <li key={variant.variantId}>
+                          <button
+                            aria-label={`${[group.color, label].filter(Boolean).join(" ")}, ${left <= 0 ? "none left" : `${left} left`}`}
+                            className={`relative flex h-16 w-full flex-col items-center justify-center rounded-xl border text-base font-semibold active:scale-[0.97] disabled:opacity-35 ${
+                              added > 0 ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white dark:border-neutral-700"
+                            }`}
+                            disabled={left <= 0}
+                            type="button"
+                            onClick={() => add(picking, variant)}
+                          >
+                            <span className="line-clamp-1 px-1">{label}</span>
+                            <span
+                              className={`text-[11px] font-normal ${
+                                added > 0 ? "text-neutral-300" : left > 0 && left <= 2 ? "text-amber-700" : "text-neutral-500"
+                              }`}
+                            >
+                              {left <= 0 ? (added > 0 ? `all ${added} in sale` : "sold out") : `${left} left`}
+                            </span>
+                            {added > 0 && (
+                              <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-green-600 px-1 text-[11px] text-white">
+                                {added}
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </div>
           </div>
         </div>
       )}
