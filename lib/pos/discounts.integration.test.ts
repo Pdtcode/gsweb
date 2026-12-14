@@ -86,7 +86,7 @@ describe("a discounted POS sale", () => {
   });
 
   it("puts the discount on the QR payment page, so the page total matches", async () => {
-    const create = vi.fn(async (_args: Parameters<CheckoutGateway["create"]>[0]) => ({ id: "cs_1", url: "https://pay.test/cs_1" }));
+    const create = vi.fn(async (_args: Parameters<CheckoutGateway["create"]>[0]) => ({ id: "cs_1", url: null, clientSecret: "cs_1_secret" }));
     const checkout = { create, get: vi.fn(), expire: vi.fn() } as unknown as CheckoutGateway;
 
     const sale = await createQrSale({ ...deps([popUp]), checkout, siteUrl: "https://shop.test" }, { lines: lines() });

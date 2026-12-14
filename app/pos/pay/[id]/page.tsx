@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { PosPayPage as PayForm } from "@/components/pos/pay-page";
 import { DualSyncService } from "@/lib/dualSyncService";
 import { prismaWrite } from "@/lib/prismaClient";
 import { posStripe } from "@/lib/pos/http";
@@ -14,8 +15,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// The short link in a POS QR code, opened on the customer's phone: forwards
-// to the sale's Stripe payment page while it's open.
+// The short link in a POS QR code, opened on the customer's phone: our pay
+// page (Apple Pay / Google Pay first) while the payment is open.
 export default async function PosPayPage({ params }: { params: Promise<{ id: string }> }) {
   const result = await openQrPayment(
     {
@@ -28,6 +29,7 @@ export default async function PosPayPage({ params }: { params: Promise<{ id: str
     (await params).id,
   );
 
+  if (result.kind === "pay") return <PayForm clientSecret={result.clientSecret} orderNumber={result.orderNumber} />;
   if (result.kind === "redirect") redirect(result.url);
   if (result.kind === "paid") redirect("/pos/thanks");
 

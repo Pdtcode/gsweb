@@ -114,6 +114,9 @@ export function stripeCheckoutGateway(stripe: Stripe): CheckoutGateway {
       const session = await stripe.checkout.sessions.create(
         {
           mode: "payment",
+          // Rendered on our own page, /pos/pay/<id>, with Stripe Elements: an Apple Pay /
+          // Google Pay button first, a card form below
+          ui_mode: "custom",
           // Cards include Apple Pay and Google Pay; no slow methods like bank debits
           payment_method_types: ["card"],
           line_items: [
@@ -122,7 +125,7 @@ export function stripeCheckoutGateway(stripe: Stripe): CheckoutGateway {
           ],
           ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
           expires_at: Math.floor(expiresAt.getTime() / 1000),
-          success_url: successUrl,
+          return_url: successUrl,
           client_reference_id: orderId,
           metadata: posMetadata(orderId, orderNumber),
           payment_intent_data: {
@@ -138,9 +141,9 @@ export function stripeCheckoutGateway(stripe: Stripe): CheckoutGateway {
         { idempotencyKey: `pos-checkout-${orderId}` },
       );
 
-      if (!session.url) throw new Error("Stripe returned no Checkout page");
+      if (!session.client_secret) throw new Error("Stripe returned no Checkout client secret");
 
-      return { id: session.id, url: session.url };
+      return { id: session.id, url: session.url ?? null, clientSecret: session.client_secret };
     },
 
     get,
@@ -160,7 +163,7 @@ export function stripeCheckoutGateway(stripe: Stripe): CheckoutGateway {
   };
 }
 
-function toCheckoutState(session: Pick<Stripe.Checkout.Session, "status" | "payment_status" | "payment_intent" | "url">): CheckoutState {
+function toCheckoutState(session: Pick<Stripe.Checkout.Session, "status" | "payment_status" | "payment_intent" | "url" | "client_secret">): CheckoutState {
   const intent = session.payment_intent;
 
   return {
@@ -168,6 +171,8 @@ function toCheckoutState(session: Pick<Stripe.Checkout.Session, "status" | "paym
     paid: session.payment_status === "paid",
     paymentIntentId: typeof intent === "string" ? intent : (intent?.id ?? null),
     url: session.url ?? null,
+    // Only an open session can still be paid
+    clientSecret: session.status === "open" ? (session.client_secret ?? null) : null,
   };
 }
 

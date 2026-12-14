@@ -33,7 +33,8 @@ const siteUrl = "https://shop.test";
 
 function fakeCheckout(state: Partial<CheckoutState> = {}) {
   let pages = 0;
-  let current: CheckoutState = { status: "open", paid: false, paymentIntentId: null, url: "https://checkout.stripe.test/c/cs_1", ...state };
+  // Our own pay page (custom-mode session): no Stripe URL, a client secret instead
+  let current: CheckoutState = { status: "open", paid: false, paymentIntentId: null, url: null, clientSecret: "cs_1_secret", ...state };
 
   return {
     set(next: Partial<CheckoutState>) {
@@ -43,11 +44,11 @@ function fakeCheckout(state: Partial<CheckoutState> = {}) {
     create: vi.fn(async (_args: Parameters<CheckoutGateway["create"]>[0]) => {
       pages += 1;
 
-      return { id: `cs_${pages}`, url: `https://checkout.stripe.test/c/cs_${pages}` };
+      return { id: `cs_${pages}`, url: null, clientSecret: `cs_${pages}_secret` };
     }),
     get: vi.fn(async (_id: string) => current),
     expire: vi.fn(async (_id: string) => {
-      if (current.status === "open") current = { ...current, status: "expired", url: null };
+      if (current.status === "open") current = { ...current, status: "expired", url: null, clientSecret: null };
 
       return current;
     }),
@@ -182,7 +183,7 @@ describe("a QR sale being paid", () => {
 });
 
 describe("the POS screen checking a QR sale", () => {
-  it("waits while the page is open, showing the same QR code", async () => {
+  it("waits while the page is open, showing the same QR code (our pay page has no Stripe URL)", async () => {
     const checkout = fakeCheckout();
     const sale = await createQrSale(deps(checkout), hoodieAndSticker());
 
@@ -279,8 +280,19 @@ describe("refunding a QR sale", () => {
 });
 
 describe("the short link in the QR code", () => {
-  it("sends the customer to the open Stripe page", async () => {
+  it("opens our own pay page (Apple Pay / Google Pay first) for the open payment", async () => {
     const checkout = fakeCheckout();
+    const sale = await createQrSale(deps(checkout), hoodieAndSticker());
+
+    expect(await openQrPayment({ db, checkout }, sale.orderId)).toEqual({
+      kind: "pay",
+      clientSecret: "cs_1_secret",
+      orderNumber: sale.orderNumber,
+    });
+  });
+
+  it("still forwards a sale started before the pay page existed to Stripe's hosted page", async () => {
+    const checkout = fakeCheckout({ url: "https://checkout.stripe.test/c/cs_1", clientSecret: null });
     const sale = await createQrSale(deps(checkout), hoodieAndSticker());
 
     expect(await openQrPayment({ db, checkout }, sale.orderId)).toEqual({

@@ -155,14 +155,16 @@ describe("Stripe Checkout for QR sales", () => {
     successUrl: "https://shop.test/pos/thanks",
   };
 
-  it("creates a card-only Checkout page: items plus the fee, fee kept, rest sent to the client", async () => {
-    const create = vi.fn(async () => ({ id: "cs_1", url: "https://checkout.stripe.com/c/cs_1" }));
+  it("creates a card-only session for our own pay page: items plus the fee, fee kept, rest sent to the client", async () => {
+    const create = vi.fn(async () => ({ id: "cs_1", url: null, client_secret: "cs_1_secret" }));
     const gateway = stripeCheckoutGateway({ checkout: { sessions: { create } } } as any);
 
-    expect(await gateway.create(args)).toEqual({ id: "cs_1", url: "https://checkout.stripe.com/c/cs_1" });
+    expect(await gateway.create(args)).toEqual({ id: "cs_1", url: null, clientSecret: "cs_1_secret" });
     expect(create).toHaveBeenCalledWith(
       {
         mode: "payment",
+        // Rendered on /pos/pay/<id> with Stripe Elements (Apple Pay / Google Pay button)
+        ui_mode: "custom",
         payment_method_types: ["card"],
         line_items: [
           { quantity: 1, price_data: { currency: "usd", unit_amount: 8000, product_data: { name: "Hoodie (Blue / L)" } } },
@@ -170,7 +172,7 @@ describe("Stripe Checkout for QR sales", () => {
           { quantity: 1, price_data: { currency: "usd", unit_amount: 450, product_data: { name: "Service fee" } } },
         ],
         expires_at: 1_765_476_000,
-        success_url: "https://shop.test/pos/thanks",
+        return_url: "https://shop.test/pos/thanks",
         client_reference_id: "o1",
         metadata: { order_id: "o1", order_number: "POS-1", channel: "pos" },
         payment_intent_data: {
@@ -186,7 +188,7 @@ describe("Stripe Checkout for QR sales", () => {
   });
 
   it("keeps the whole payment on the platform when no client account is set", async () => {
-    const create = vi.fn(async () => ({ id: "cs_1", url: "u" }));
+    const create = vi.fn(async () => ({ id: "cs_1", url: null, client_secret: "s" }));
     const gateway = stripeCheckoutGateway({ checkout: { sessions: { create } } } as any);
 
     await gateway.create({ ...args, destination: undefined });
@@ -198,10 +200,10 @@ describe("Stripe Checkout for QR sales", () => {
   });
 
   it("reads a session's state", async () => {
-    const retrieve = vi.fn(async () => ({ status: "complete", payment_status: "paid", payment_intent: "pi_1", url: null }));
+    const retrieve = vi.fn(async () => ({ status: "complete", payment_status: "paid", payment_intent: "pi_1", url: null, client_secret: null }));
     const gateway = stripeCheckoutGateway({ checkout: { sessions: { retrieve } } } as any);
 
-    expect(await gateway.get("cs_1")).toEqual({ status: "complete", paid: true, paymentIntentId: "pi_1", url: null });
+    expect(await gateway.get("cs_1")).toEqual({ status: "complete", paid: true, paymentIntentId: "pi_1", url: null, clientSecret: null });
   });
 
   it("reports a session that was paid before it could be closed", async () => {

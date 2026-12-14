@@ -7,11 +7,14 @@ import { cancelSale, createPosSale, PosSaleError, type CreateSaleDeps, type Sale
 /**
  * POS sales paid by QR code (docs/system/pos.md):
  *
- *   1. createQrSale     PENDING order + stock holds + a Stripe Checkout page;
- *                       the POS shows a QR code of a short link on our site,
- *                       /pos/pay/<order id>, which openQrPayment forwards to
- *                       Stripe (Stripe's own links are too long to scan easily)
- *   2. the customer scans and pays on their phone (Apple Pay, Google Pay, card)
+ *   1. createQrSale     PENDING order + stock holds + a Stripe Checkout Session
+ *                       in custom mode; the POS shows a QR code of a short link
+ *                       on our site, /pos/pay/<order id>, where openQrPayment
+ *                       gives our pay page the session (Sales started before
+ *                       that page existed used Stripe's hosted page: still
+ *                       forwarded there.)
+ *   2. the customer scans and pays on their phone: one Apple Pay / Google Pay
+ *      button, a card form below it
  *   3. completeQrSale   from the Stripe webhook, or checkQrSale from the POS
  *                       screen polling: takes the stock, releases the holds
  *   or cancelQrSale     closes the Checkout page, then releases the holds
@@ -26,7 +29,10 @@ export interface CheckoutState {
   status: "open" | "complete" | "expired";
   paid: boolean;
   paymentIntentId: string | null;
+  /** Stripe's hosted page (older sales only) */
   url: string | null;
+  /** For our own pay page (custom-mode session), while it's open */
+  clientSecret: string | null;
 }
 
 export interface CheckoutGateway {
@@ -43,7 +49,7 @@ export interface CheckoutGateway {
     destination?: string;
     expiresAt: Date;
     successUrl: string;
-  }): Promise<{ id: string; url: string }>;
+  }): Promise<{ id: string; url: string | null; clientSecret: string | null }>;
   get(id: string): Promise<CheckoutState>;
   /** Closes an open page. A page that was paid or expired meanwhile is returned as it is. */
   expire(id: string): Promise<CheckoutState>;
@@ -93,7 +99,7 @@ export async function createQrSale(deps: CreateQrSaleDeps, input: SaleInput) {
 
     const link = payUrl(deps.siteUrl, sale.orderId);
 
-    return { ...sale, checkoutUrl: page.url, payUrl: link, qrDataUrl: await qrDataUrl(link) };
+    return { ...sale, payUrl: link, qrDataUrl: await qrDataUrl(link) };
   } catch (error) {
     // No page, no sale: free the stock straight away
     await cancelSale({ db: deps.db }, sale.orderId).catch(() => {});
@@ -230,7 +236,7 @@ export async function checkQrSale(
     return { status: "paid" };
   }
 
-  if (page.status !== "open" || !page.url) {
+  if (page.status !== "open") {
     await cancelSale({ db: deps.db }, orderId);
 
     return { status: "expired" };
@@ -261,18 +267,23 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Behind the QR code's short link, opened by the customer (no POS sign-in):
- * forwards to the Stripe page while it's open. The order id is a random UUID,
- * so the link can't be guessed.
+ * our pay page while the payment is open (or Stripe's hosted page, for older
+ * sales). The order id is a random UUID, so the link can't be guessed.
  */
 export async function openQrPayment(
   deps: { db: PrismaClient; checkout: CheckoutGateway } & PaidHook,
   orderId: string,
-): Promise<{ kind: "redirect"; url: string } | { kind: "paid" } | { kind: "closed" }> {
+): Promise<
+  | { kind: "pay"; clientSecret: string; orderNumber: string }
+  | { kind: "redirect"; url: string }
+  | { kind: "paid" }
+  | { kind: "closed" }
+> {
   if (!UUID.test(orderId)) return { kind: "closed" };
 
   const order = await deps.db.order.findFirst({
     where: { id: orderId, channel: "pos", paymentMethod: "qr" },
-    select: { status: true, stripeCheckoutSessionId: true },
+    select: { status: true, stripeCheckoutSessionId: true, orderNumber: true },
   });
 
   if (!order || order.status === "CANCELLED") return { kind: "closed" };
@@ -287,7 +298,10 @@ export async function openQrPayment(
     return { kind: "paid" };
   }
 
-  return page.status === "open" && page.url ? { kind: "redirect", url: page.url } : { kind: "closed" };
+  if (page.status !== "open") return { kind: "closed" };
+  if (page.clientSecret) return { kind: "pay", clientSecret: page.clientSecret, orderNumber: order.orderNumber };
+
+  return page.url ? { kind: "redirect", url: page.url } : { kind: "closed" };
 }
 
 async function findQrOrder(db: PrismaClient, orderId: string) {
