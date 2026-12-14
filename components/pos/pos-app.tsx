@@ -225,21 +225,28 @@ export function PosApp() {
     setScreen(next);
   };
 
+  const goTill = async () => {
+    setError(null);
+    await loadCatalog();
+    setScreen({ name: "sell" });
+  };
+  // Phones get these as a tab bar at the bottom, in thumb reach; larger screens in the header
+  const navScreen = screen.name === "sell" || screen.name === "history" || screen.name === "admin";
+
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
+    <div
+      className={`min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 ${
+        navScreen ? "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0" : ""
+      }`}
+    >
       <header className="flex items-center justify-between gap-2 border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
         <div className="flex items-center gap-1">
           {(screen.name === "history" || screen.name === "admin") && (
-            <IconButton
-              label="Back to till"
-              onClick={async () => {
-                setError(null);
-                await loadCatalog();
-                setScreen({ name: "sell" });
-              }}
-            >
-              <BackIcon />
-            </IconButton>
+            <span className="hidden md:block">
+              <IconButton label="Back to POS" onClick={goTill}>
+                <BackIcon />
+              </IconButton>
+            </span>
           )}
           <h1 className="text-lg font-semibold">
             GS POS
@@ -247,7 +254,7 @@ export function PosApp() {
           </h1>
         </div>
         {screen.name === "sell" && (
-          <nav aria-label="POS pages" className="flex gap-1">
+          <nav aria-label="POS pages" className="hidden gap-1 md:flex">
             <IconButton label="History" onClick={() => setScreen({ name: "history" })}>
               <HistoryIcon />
             </IconButton>
@@ -269,6 +276,28 @@ export function PosApp() {
         <p className="mx-4 mt-3 rounded-md bg-red-100 px-3 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200" role="alert">
           {error}
         </p>
+      )}
+
+      {navScreen && (
+        <nav
+          aria-label="POS pages"
+          className="fixed inset-x-0 bottom-0 z-30 flex border-t border-neutral-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+        >
+          <TabButton active={screen.name === "sell"} label="POS" onClick={screen.name === "sell" ? undefined : goTill}>
+            <TillIcon />
+          </TabButton>
+          <TabButton active={screen.name === "history"} label="History" onClick={() => setScreen({ name: "history" })}>
+            <HistoryIcon />
+          </TabButton>
+          {me?.role === "owner" && (
+            <TabButton active={screen.name === "admin"} label="Admin" onClick={() => setScreen({ name: "admin" })}>
+              <AdminIcon />
+            </TabButton>
+          )}
+          <TabButton label="Switch" onClick={logout}>
+            <SwitchPersonIcon />
+          </TabButton>
+        </nav>
       )}
 
       {screen.name === "loading" && <p className="p-6 text-center">Loading…</p>}
@@ -483,7 +512,7 @@ function SellScreen({
 
   return (
     <div className="md:flex md:gap-4 md:p-4">
-      <section className="flex-1 p-3 pb-28 md:p-0">
+      <section className={`flex-1 p-3 md:p-0 ${cart.length > 0 ? "pb-24" : ""}`}>
         <label className="sr-only" htmlFor="pos-search">
           Search products
         </label>
@@ -533,7 +562,7 @@ function SellScreen({
 
       {/* Phones: a bar at the bottom with the total, opening the sale as a sheet */}
       {cart.length > 0 && !sheetOpen && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-neutral-200 bg-white p-3 md:hidden">
           <button
             className="flex w-full items-center justify-between rounded-xl bg-neutral-900 px-4 py-3.5 font-semibold text-white"
             type="button"
@@ -2177,6 +2206,32 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
   );
 }
 
+function TabButton({
+  label,
+  active = false,
+  onClick,
+  children,
+}: {
+  label: string;
+  active?: boolean;
+  onClick?: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      aria-current={active ? "page" : undefined}
+      className={`flex h-16 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+        active ? "text-neutral-900" : "text-neutral-500"
+      }`}
+      type="button"
+      onClick={onClick}
+    >
+      {children}
+      {label}
+    </button>
+  );
+}
+
 function Icon({ children }: { children: React.ReactNode }) {
   return (
     <svg
@@ -2198,6 +2253,14 @@ const BackIcon = () => (
   <Icon>
     <path d="M19 12H5" />
     <path d="M12 19l-7-7 7-7" />
+  </Icon>
+);
+
+// A shopping bag: the till
+const TillIcon = () => (
+  <Icon>
+    <path d="M5 8h14l-1 12H6L5 8z" />
+    <path d="M9 8V6a3 3 0 0 1 6 0v2" />
   </Icon>
 );
 
