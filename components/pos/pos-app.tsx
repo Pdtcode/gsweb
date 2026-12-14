@@ -68,6 +68,7 @@ interface SaleRecord extends Sale {
   transferId: string | null;
   refundedAt: string | null;
   soldBy: string | null;
+  receiptEmail: string | null;
   createdAt: string;
   items: Array<{ name: string; sku: string; size: string | null; color: string | null; quantity: number; priceCents: number }>;
 }
@@ -726,6 +727,7 @@ function PaidScreen({ sale, transferError, onNext }: { sale: Sale; transferError
       <p className="text-5xl font-bold text-green-700">Paid ✓</p>
       <p className="text-2xl">{money(sale.totalCents)}</p>
       <p className="text-sm text-neutral-500">{sale.orderNumber}</p>
+      <ReceiptForm orderId={sale.orderId} />
       {problem && (
         <div className="rounded-md bg-amber-100 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           <p>The sale is recorded, but sending the client&apos;s share failed ({problem}).</p>
@@ -979,6 +981,8 @@ function SaleDetail({
         </p>
       )}
       {notice && <p className="text-green-700 dark:text-green-400">{notice}</p>}
+
+      {isPaid(sale) && <ReceiptForm initialEmail={sale.receiptEmail} orderId={sale.orderId} onSent={onChanged} />}
 
       {sale.status === "PENDING" && (
         <button
@@ -1273,5 +1277,69 @@ function ReaderScreen({
         {busy ? "Working…" : "Cancel sale (releases the stock)"}
       </button>
     </div>
+  );
+}
+
+/** "Email receipt": the customer's address, typed by staff or by the customer. Can be sent again. */
+function ReceiptForm({
+  orderId,
+  initialEmail,
+  onSent,
+}: {
+  orderId: string;
+  initialEmail?: string | null;
+  onSent?: () => Promise<void>;
+}) {
+  const [email, setEmail] = useState("");
+  const [sentTo, setSentTo] = useState(initialEmail ?? null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const send = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setProblem(null);
+    const res = await api<{ sentTo: string }>(`/api/pos/sale/${orderId}/receipt`, {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+
+    setBusy(false);
+    if (!res.ok) return setProblem(res.body.error || "Couldn't send the receipt");
+    setSentTo(res.body.sentTo);
+    setEmail("");
+    await onSent?.();
+  };
+
+  return (
+    <form className="flex flex-col gap-2 text-left text-sm" onSubmit={send}>
+      <label className="text-neutral-500" htmlFor={`receipt-${orderId}`}>
+        {sentTo ? `Receipt sent to ${sentTo}. Send again to:` : "Email a receipt (optional)"}
+      </label>
+      <div className="flex gap-2">
+        <input
+          autoComplete="off"
+          className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-transparent px-3 py-2 dark:border-neutral-700"
+          id={`receipt-${orderId}`}
+          inputMode="email"
+          placeholder="customer@email.com"
+          type="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <button
+          className="rounded-lg border border-neutral-300 px-4 py-2 font-semibold disabled:opacity-40 dark:border-neutral-700"
+          disabled={busy || !email.trim()}
+          type="submit"
+        >
+          {busy ? "Sending…" : "Send"}
+        </button>
+      </div>
+      {problem && (
+        <p className="text-red-700 dark:text-red-400" role="alert">
+          {problem}
+        </p>
+      )}
+    </form>
   );
 }

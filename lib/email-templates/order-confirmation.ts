@@ -63,7 +63,11 @@ export function generateOrderConfirmationEmail(orderData: OrderConfirmedEvent): 
     createdAt: orderData.createdAt,
   };
 
-  const subject = `Order Confirmation - ${data.orderNumber} | GrailSeekers`;
+  // A sale made in person (POS) gets a receipt, not an order confirmation
+  const subject =
+    data.deliveryMethod === "inperson"
+      ? `Your receipt - ${data.orderNumber} | GrailSeekers`
+      : `Order Confirmation - ${data.orderNumber} | GrailSeekers`;
 
   const html = generateHTMLTemplate(data);
   const text = generateTextTemplate(data);
@@ -127,9 +131,9 @@ function generateHTMLTemplate(data: EmailTemplateData): string {
 
         <div class="content">
             <div class="order-info">
-                <h2>Order Confirmed!</h2>
+                <h2>${isInPerson ? "Your receipt" : "Order Confirmed!"}</h2>
                 <p>Hi ${data.customerName},</p>
-                <p>Thank you for your order! We've received your order and will begin processing it immediately.</p>
+                <p>${isInPerson ? "Thanks for shopping with us! Here's your receipt." : "Thank you for your order! We've received your order and will begin processing it immediately."}</p>
                 <p><strong>Order Number:</strong> ${data.orderNumber}<br>
                 <strong>Order Date:</strong> ${orderDate}</p>
             </div>
@@ -265,11 +269,11 @@ function generateTextTemplate(data: EmailTemplateData): string {
   const subtotal = data.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
   return `
-GRAILSEEKERS - ORDER CONFIRMATION
+GRAILSEEKERS - ${isInPerson ? "RECEIPT" : "ORDER CONFIRMATION"}
 
 Hi ${data.customerName},
 
-Thank you for your order! We've received your order and will begin processing it immediately.
+${isInPerson ? "Thanks for shopping with us! Here's your receipt." : "Thank you for your order! We've received your order and will begin processing it immediately."}
 
 ORDER DETAILS
 Order Number: ${data.orderNumber}

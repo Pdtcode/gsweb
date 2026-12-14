@@ -38,7 +38,8 @@ export type PosErrorCode =
   | "checkout_failed"
   | "reader_unavailable"
   | "reader_busy"
-  | "reader_failed";
+  | "reader_failed"
+  | "receipt_failed";
 
 const STATUS: Record<PosErrorCode, number> = {
   bad_request: 400,
@@ -56,6 +57,7 @@ const STATUS: Record<PosErrorCode, number> = {
   reader_unavailable: 409,
   reader_busy: 409,
   reader_failed: 502,
+  receipt_failed: 502,
 };
 
 export class PosSaleError extends Error {
@@ -302,6 +304,8 @@ function toSaleView(order: SaleRow) {
     status: order.status,
     paymentMethod: order.paymentMethod,
     soldBy: order.posSoldBy,
+    // Where the emailed receipt went (the last address, if sent more than once)
+    receiptEmail: order.shippingEmail,
     totalCents: toCents(Number(order.total)),
     serviceFeeCents: toCents(Number(order.platformFeeAmount ?? 0)),
     paymentIntentId: order.stripePaymentIntentId,
