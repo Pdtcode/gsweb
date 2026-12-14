@@ -39,6 +39,7 @@ export async function posReport(db: PrismaClient, { from, to, people }: { from: 
     select: {
       total: true,
       platformFeeAmount: true,
+      campaignDiscount: true,
       paymentMethod: true,
       posSoldBy: true,
       refundedAt: true,
@@ -65,7 +66,16 @@ export async function posReport(db: PrismaClient, { from, to, people }: { from: 
     if (!byPerson.has(member.name)) byPerson.set(member.name, blank(member.name, "staff", member.active));
   }
 
-  const totals = { sales: 0, items: 0, takenCents: 0, feesCents: 0, clientShareCents: 0, refunds: 0, refundedCents: 0 };
+  const totals = {
+    sales: 0,
+    items: 0,
+    takenCents: 0,
+    feesCents: 0,
+    clientShareCents: 0,
+    discountCents: 0,
+    refunds: 0,
+    refundedCents: 0,
+  };
   const byMethod = new Map<string, { method: string; sales: number; takenCents: number }>();
 
   for (const order of orders) {
@@ -90,6 +100,7 @@ export async function posReport(db: PrismaClient, { from, to, people }: { from: 
     totals.takenCents += totalCents;
     totals.feesCents += feeCents;
     totals.clientShareCents += totalCents - feeCents;
+    totals.discountCents += toCents(Number(order.campaignDiscount ?? 0));
     person.sales += 1;
     person.items += items;
     person.takenCents += totalCents;

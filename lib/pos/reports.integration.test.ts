@@ -92,6 +92,15 @@ describe("POS sales report", () => {
     expect(report.totals).toMatchObject({ sales: 1, takenCents: 8400, refunds: 1, refundedCents: 8400 });
   });
 
+  it("totals the discounts given", async () => {
+    const discounted = await sale("Sam");
+
+    await db.order.update({ where: { id: discounted.orderId }, data: { campaignDiscount: 8, campaignName: "Friends 10%" } });
+    await sale("Sam");
+
+    expect((await posReport(db, { ...today, people })).totals.discountCents).toBe(800);
+  });
+
   it("only counts sales in the chosen period", async () => {
     clock = new Date("2026-12-13T18:00:00Z");
     await sale("Sam");

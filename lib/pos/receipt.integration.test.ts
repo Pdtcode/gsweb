@@ -53,6 +53,18 @@ describe("emailing a POS receipt", () => {
     expect(onSent).toHaveBeenCalledWith(sale.orderId);
   });
 
+  it("shows a POS discount on the receipt", async () => {
+    const send = sender();
+    const sale = await paidSale();
+
+    await db.order.update({ where: { id: sale.orderId }, data: { campaignDiscount: 8, campaignName: "Friends 10%", total: 76 } });
+    await sendPosReceipt({ db, send }, sale.orderId, "sam@example.com");
+
+    expect(send.mock.calls[0][0].html).toContain("Friends 10%");
+    expect(send.mock.calls[0][0].html).toContain("-$8.00");
+    expect(send.mock.calls[0][0].text).toContain("Friends 10%: -$8.00");
+  });
+
   it("can send it again, to a corrected address", async () => {
     const send = sender();
     const sale = await paidSale();

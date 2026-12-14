@@ -1,6 +1,7 @@
 import crypto from "crypto";
 
 import { Prisma, type PrismaClient } from "@/lib/generated/prisma";
+import { chooseDiscount, DiscountNotApplicable, type PosDiscount } from "@/lib/pos/discounts";
 import { matchPayment, type PaymentCandidate } from "@/lib/pos/payment-match";
 import { priceSale, toCents } from "@/lib/pos/pricing";
 import { InsufficientStockError, purgeExpiredHolds, reserveStock } from "@/lib/pos/stock-holds";
@@ -40,7 +41,8 @@ export type PosErrorCode =
   | "reader_busy"
   | "reader_failed"
   | "receipt_failed"
-  | "stock_changed";
+  | "stock_changed"
+  | "discount_not_applicable";
 
 const STATUS: Record<PosErrorCode, number> = {
   bad_request: 400,
@@ -60,6 +62,7 @@ const STATUS: Record<PosErrorCode, number> = {
   reader_failed: 502,
   receipt_failed: 502,
   stock_changed: 409,
+  discount_not_applicable: 409,
 };
 
 export class PosSaleError extends Error {
@@ -104,12 +107,16 @@ export interface SaleInput {
   lines: Array<{ variantId: string; quantity: number }>;
   /** Name of the person signed in to the POS; shown in History and on the order */
   soldBy?: string | null;
+  /** A "pick" discount staff chose at the till; automatic ones apply by themselves */
+  discountId?: string | null;
 }
 
 export interface CreateSaleDeps extends Clock {
   db: PrismaClient;
   /** Current Sanity price in dollars per product slug; unpriced products left out */
   getPrices: (slugs: string[]) => Promise<Map<string, number>>;
+  /** The POS discounts (lib/pos/discounts.ts); none if left out */
+  getDiscounts?: () => Promise<PosDiscount[]>;
   connectedAccountId?: string;
 }
 
@@ -154,7 +161,21 @@ export async function createPosSale(
     return { ...line, variant, unitPriceCents: toCents(price) };
   });
 
-  const price = priceSale(priced);
+  let discount;
+
+  try {
+    discount = chooseDiscount(
+      deps.getDiscounts ? await deps.getDiscounts() : [],
+      priced.map((line) => ({ slug: line.variant.Product.slug, unitPriceCents: line.unitPriceCents, quantity: line.quantity })),
+      now,
+      input.discountId,
+    );
+  } catch (error) {
+    if (error instanceof DiscountNotApplicable) throw new PosSaleError("discount_not_applicable", error.message);
+    throw error;
+  }
+
+  const price = priceSale(priced, discount?.amountCents ?? 0);
   const holdExpiresAt = new Date(now.getTime() + holdMinutes * 60_000);
   const userId = await walkInUserId(deps.db);
 
@@ -175,6 +196,9 @@ export async function createPosSale(
             deliveryMethod: "inperson",
             total: price.totalCents / 100,
             platformFeeAmount: price.serviceFeeCents / 100,
+            // A POS discount is stored like the web's automatic Spend & Save discount
+            campaignDiscount: discount ? discount.amountCents / 100 : null,
+            campaignName: discount?.name ?? null,
             connectedAccountId: deps.connectedAccountId ?? null,
             OrderItem: {
               create: priced.map((line) => ({
@@ -199,6 +223,7 @@ export async function createPosSale(
       orderId: order.id,
       orderNumber: order.orderNumber,
       soldBy: order.posSoldBy,
+      discountName: discount?.name ?? null,
       ...price,
       holdExpiresAt,
     };
@@ -308,6 +333,8 @@ function toSaleView(order: SaleRow) {
     soldBy: order.posSoldBy,
     // Where the emailed receipt went (the last address, if sent more than once)
     receiptEmail: order.shippingEmail,
+    discountCents: toCents(Number(order.campaignDiscount ?? 0)),
+    discountName: order.campaignName,
     totalCents: toCents(Number(order.total)),
     serviceFeeCents: toCents(Number(order.platformFeeAmount ?? 0)),
     paymentIntentId: order.stripePaymentIntentId,

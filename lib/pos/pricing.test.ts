@@ -6,6 +6,7 @@ describe("POS pricing", () => {
   it("adds the 5% service fee on the subtotal, like a web order", () => {
     expect(priceSale([{ unitPriceCents: 4000, quantity: 2 }])).toEqual({
       subtotalCents: 8000,
+      discountCents: 0,
       serviceFeeCents: 400,
       totalCents: 8400,
       clientShareCents: 8000,

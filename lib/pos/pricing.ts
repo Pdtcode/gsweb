@@ -7,6 +7,8 @@ export interface PricedLine {
 
 export interface SalePrice {
   subtotalCents: number;
+  /** Taken off the items (a POS discount); 0 without one */
+  discountCents: number;
   /** The platform's 5% fee, the same as a web order's service fee */
   serviceFeeCents: number;
   /** What the customer pays */
@@ -17,10 +19,11 @@ export interface SalePrice {
 
 /**
  * Totals for a POS sale, in cents. Prices always come from the server (Sanity),
- * never from the POS page. Promo codes and Spend & Save don't apply at the POS
- * yet (docs/pos-plan.md, decision 3).
+ * never from the POS page. A POS discount (lib/pos/discounts.ts) comes off the
+ * items; the service fee stays 5% of the price before the discount, like web
+ * checkout with a promo code. Promo codes and Spend & Save don't apply at the POS.
  */
-export function priceSale(lines: PricedLine[]): SalePrice {
+export function priceSale(lines: PricedLine[], discountCents = 0): SalePrice {
   if (lines.length === 0) throw new Error("A sale needs at least one item");
 
   for (const line of lines) {
@@ -33,10 +36,15 @@ export function priceSale(lines: PricedLine[]): SalePrice {
   }
 
   const subtotalCents = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
-  const serviceFeeCents = Math.round(calculateServiceFee(subtotalCents / 100).finalServiceFee * 100);
-  const totalCents = subtotalCents + serviceFeeCents;
 
-  return { subtotalCents, serviceFeeCents, totalCents, clientShareCents: totalCents - serviceFeeCents };
+  if (!Number.isInteger(discountCents) || discountCents < 0 || discountCents > subtotalCents) {
+    throw new Error("A discount must be whole cents, no more than the items");
+  }
+
+  const serviceFeeCents = Math.round(calculateServiceFee(subtotalCents / 100).finalServiceFee * 100);
+  const totalCents = subtotalCents - discountCents + serviceFeeCents;
+
+  return { subtotalCents, discountCents, serviceFeeCents, totalCents, clientShareCents: totalCents - serviceFeeCents };
 }
 
 export function toCents(dollars: number): number {

@@ -66,6 +66,11 @@ export async function sendPosReceipt(deps: ReceiptDeps, orderId: string, rawEmai
     shippingCountry: null,
     paymentIntentId: order.stripePaymentIntentId ?? "",
     serviceFee: serviceFee > 0 ? { baseAmount: serviceFee, discount: 0, finalAmount: serviceFee } : undefined,
+    // A POS discount is stored like Spend & Save, and shown the same way
+    campaignDiscount:
+      order.campaignDiscount && Number(order.campaignDiscount) > 0
+        ? { name: order.campaignName ?? "Discount", amount: Number(order.campaignDiscount) }
+        : undefined,
     createdAt: order.createdAt.toISOString(),
   });
 

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { chooseDiscount, type PosDiscount } from "@/lib/pos/discounts";
+
 /**
  * The POS screen (/pos): sign in with the POS PIN, build a sale, charge it on
  * a Stripe card reader (WisePOS E / S700) or show a QR code the customer scans
@@ -31,6 +33,7 @@ interface Product {
 
 interface CartLine {
   variantId: string;
+  slug: string;
   productName: string;
   label: string;
   priceCents: number;
@@ -69,6 +72,8 @@ interface SaleRecord extends Sale {
   refundedAt: string | null;
   soldBy: string | null;
   receiptEmail: string | null;
+  discountCents: number;
+  discountName: string | null;
   createdAt: string;
   items: Array<{ name: string; sku: string; size: string | null; color: string | null; quantity: number; priceCents: number }>;
 }
@@ -185,7 +190,7 @@ export function PosApp() {
     setScreen({ name: "login" });
   };
 
-  const charge = async (payBy: PayBy, readerId?: string) => {
+  const charge = async (payBy: PayBy, { readerId, discountId }: { readerId?: string; discountId?: string | null } = {}) => {
     setBusy(true);
     setError(null);
     const path = { qr: "/api/pos/sale/qr", reader: "/api/pos/sale/reader", stripe_app: "/api/pos/sale" }[payBy];
@@ -193,6 +198,7 @@ export function PosApp() {
       method: "POST",
       body: JSON.stringify({
         readerId,
+        discountId,
         lines: cart.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
       }),
     });
@@ -221,40 +227,41 @@ export function PosApp() {
 
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
-      <header className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
-        <h1 className="text-lg font-semibold">
-          GS POS
-          {me && <span className="ml-2 text-sm font-normal text-neutral-500">· {me.name}</span>}
-        </h1>
+      <header className="flex items-center justify-between gap-2 border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
+        <div className="flex items-center gap-1">
+          {(screen.name === "history" || screen.name === "admin") && (
+            <IconButton
+              label="Back to till"
+              onClick={async () => {
+                setError(null);
+                await loadCatalog();
+                setScreen({ name: "sell" });
+              }}
+            >
+              <BackIcon />
+            </IconButton>
+          )}
+          <h1 className="text-lg font-semibold">
+            GS POS
+            {me && <span className="ml-2 text-sm font-normal text-neutral-500">· {me.name}</span>}
+          </h1>
+        </div>
         {screen.name === "sell" && (
-          <div className="flex gap-4">
-            <button className="text-sm underline" type="button" onClick={() => setScreen({ name: "history" })}>
-              History
-            </button>
-            {/* Owner only (the routes check it too): reports, staff, prices and stock */}
+          <nav aria-label="POS pages" className="flex gap-1">
+            <IconButton label="History" onClick={() => setScreen({ name: "history" })}>
+              <HistoryIcon />
+            </IconButton>
+            {/* Owner only (the routes check it too): reports, staff, prices, stock, discounts */}
             {me?.role === "owner" && (
-              <button className="text-sm underline" type="button" onClick={() => setScreen({ name: "admin" })}>
-                Admin
-              </button>
+              <IconButton label="Admin" onClick={() => setScreen({ name: "admin" })}>
+                <AdminIcon />
+              </IconButton>
             )}
-            {/* Hand the phone to someone else: they sign in with their own PIN */}
-            <button className="text-sm underline" type="button" onClick={logout}>
-              Switch person
-            </button>
-          </div>
-        )}
-        {(screen.name === "history" || screen.name === "admin") && (
-          <button
-            className="text-sm underline"
-            type="button"
-            onClick={async () => {
-              setError(null);
-              await loadCatalog();
-              setScreen({ name: "sell" });
-            }}
-          >
-            Back to till
-          </button>
+            {/* Hand the device to someone else: they sign in with their own PIN */}
+            <IconButton label="Switch person" onClick={logout}>
+              <SwitchPersonIcon />
+            </IconButton>
+          </nav>
         )}
       </header>
 
@@ -362,12 +369,23 @@ function SellScreen({
   cart: CartLine[];
   setCart: React.Dispatch<React.SetStateAction<CartLine[]>>;
   busy: boolean;
-  onCharge: (payBy: PayBy, readerId?: string) => void;
+  onCharge: (payBy: PayBy, options?: { readerId?: string; discountId?: string | null }) => void;
 }) {
   const [query, setQuery] = useState("");
   const [picking, setPicking] = useState<Product | null>(null);
   const [readers, setReaders] = useState<Reader[]>([]);
   const [readerId, setReaderId] = useState<string | null>(null);
+  // Discounts usable now; staff can pick one of the "pick" ones, automatic ones apply by themselves
+  const [discounts, setDiscounts] = useState<PosDiscount[]>([]);
+  const [pickedId, setPickedId] = useState<string>("");
+
+  useEffect(() => {
+    (async () => {
+      const res = await api<{ discounts: PosDiscount[] }>("/api/pos/discounts");
+
+      if (res.ok) setDiscounts(res.body.discounts);
+    })();
+  }, []);
 
   // The card readers on the Stripe account; none means QR only
   useEffect(() => {
@@ -416,6 +434,7 @@ function SellScreen({
         ...lines,
         {
           variantId: variant.variantId,
+          slug: product.slug,
           productName: product.name,
           label: variantLabel(variant),
           priceCents: product.priceCents,
@@ -439,6 +458,21 @@ function SellScreen({
 
   const subtotal = cart.reduce((sum, line) => sum + line.priceCents * line.quantity, 0);
   const fee = Math.round(subtotal * SERVICE_FEE_RATE);
+  // A preview: the server prices the sale again with the same rules (lib/pos/discounts.ts)
+  const discountLines = cart.map((line) => ({ slug: line.slug, unitPriceCents: line.priceCents, quantity: line.quantity }));
+  let applied: ReturnType<typeof chooseDiscount> = null;
+  let pickProblem: string | null = null;
+
+  try {
+    applied = chooseDiscount(discounts, discountLines, new Date(), pickedId || null);
+  } catch (error) {
+    pickProblem = (error as Error).message;
+    applied = chooseDiscount(discounts, discountLines, new Date());
+  }
+
+  const discountOff = applied?.amountCents ?? 0;
+  const pickable = discounts.filter((discount) => discount.applies === "pick");
+  const chargeOptions = { discountId: pickedId && !pickProblem ? pickedId : null };
 
   return (
     <div className="flex flex-col gap-4 p-4 md:flex-row">
@@ -523,22 +557,49 @@ function SellScreen({
             <dt>Subtotal</dt>
             <dd>{money(subtotal)}</dd>
           </div>
+          {applied && (
+            <div className="flex justify-between text-green-700 dark:text-green-400">
+              <dt>{applied.name}</dt>
+              <dd>−{money(discountOff)}</dd>
+            </div>
+          )}
           <div className="flex justify-between">
             <dt>Service fee (5%)</dt>
             <dd>{money(fee)}</dd>
           </div>
           <div className="flex justify-between text-base font-semibold">
             <dt>Total</dt>
-            <dd>{money(subtotal + fee)}</dd>
+            <dd>{money(subtotal - discountOff + fee)}</dd>
           </div>
         </dl>
+        {pickable.length > 0 && cart.length > 0 && (
+          <label className="mt-3 flex items-center justify-between gap-2 text-sm">
+            Discount
+            <select
+              className="min-w-0 flex-1 rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+              value={pickedId}
+              onChange={(event) => setPickedId(event.target.value)}
+            >
+              <option value="">{applied && !pickedId ? "Automatic only" : "No discount"}</option>
+              {pickable.map((discount) => (
+                <option key={discount.id} value={discount.id}>
+                  {discount.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {pickProblem && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">{pickProblem}.</p>}
+        {pickedId && !pickProblem && applied && applied.id !== pickedId && (
+          <p className="mt-1 text-xs text-neutral-500">{applied.name} is worth more, so it applies instead (one discount per sale).</p>
+        )}
         {reader && (
           <>
             <button
               className="mt-4 w-full rounded-lg bg-neutral-900 py-3 font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-neutral-900"
               disabled={busy || cart.length === 0}
               type="button"
-              onClick={() => onCharge("reader", reader.id)}
+              onClick={() => onCharge("reader", { ...chargeOptions, readerId: reader.id })}
             >
               {busy ? "Holding stock…" : "Charge on reader"}
             </button>
@@ -570,7 +631,7 @@ function SellScreen({
           }
           disabled={busy || cart.length === 0}
           type="button"
-          onClick={() => onCharge("qr")}
+          onClick={() => onCharge("qr", chargeOptions)}
         >
           {busy ? "Holding stock…" : "Charge by QR code"}
         </button>
@@ -972,6 +1033,12 @@ function SaleDetail({
             <span>{money(item.priceCents * item.quantity)}</span>
           </li>
         ))}
+        {sale.discountCents > 0 && (
+          <li className="flex justify-between gap-3 text-green-700 dark:text-green-400">
+            <span>{sale.discountName || "Discount"}</span>
+            <span>−{money(sale.discountCents)}</span>
+          </li>
+        )}
         <li className="flex justify-between gap-3 text-neutral-500">
           <span>Service fee</span>
           <span>{money(sale.serviceFeeCents)}</span>
@@ -1359,7 +1426,7 @@ function ReceiptForm({
 // ---------------------------------------------------------------------------
 
 function AdminScreen({ onError, onSignedOut }: { onError: (message: string | null) => void; onSignedOut: () => void }) {
-  const [tab, setTab] = useState<"sales" | "products">("sales");
+  const [tab, setTab] = useState<"sales" | "products" | "discounts">("sales");
 
   return (
     <div className="mx-auto max-w-3xl p-4">
@@ -1368,6 +1435,7 @@ function AdminScreen({ onError, onSignedOut }: { onError: (message: string | nul
           [
             ["sales", "Sales & staff"],
             ["products", "Products"],
+            ["discounts", "Discounts"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -1387,11 +1455,9 @@ function AdminScreen({ onError, onSignedOut }: { onError: (message: string | nul
           </button>
         ))}
       </div>
-      {tab === "sales" ? (
-        <ReportsPanel onError={onError} onSignedOut={onSignedOut} />
-      ) : (
-        <ProductsPanel onError={onError} onSignedOut={onSignedOut} />
-      )}
+      {tab === "sales" && <ReportsPanel onError={onError} onSignedOut={onSignedOut} />}
+      {tab === "products" && <ProductsPanel onError={onError} onSignedOut={onSignedOut} />}
+      {tab === "discounts" && <DiscountsPanel onError={onError} onSignedOut={onSignedOut} />}
     </div>
   );
 }
@@ -1434,6 +1500,7 @@ interface Report {
     takenCents: number;
     feesCents: number;
     clientShareCents: number;
+    discountCents: number;
     refunds: number;
     refundedCents: number;
   };
@@ -1511,6 +1578,7 @@ function ReportsPanel({ onError, onSignedOut }: { onError: (message: string | nu
             {tile("Taken", money(report.totals.takenCents), `${report.totals.sales} sales · ${report.totals.items} items`)}
             {tile("Your fees", money(report.totals.feesCents))}
             {tile("Client's share", money(report.totals.clientShareCents))}
+            {report.totals.discountCents > 0 && tile("Discounts given", money(report.totals.discountCents))}
             {tile(
               "Refunded",
               money(report.totals.refundedCents),
@@ -1764,3 +1832,352 @@ function ManagedProductCard({
     </section>
   );
 }
+
+// datetime-local inputs work in the owner's local time
+const toLocalInput = (iso: string | null) => {
+  if (!iso) return "";
+  const date = new Date(iso);
+
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
+const fromLocalInput = (value: string) => (value ? new Date(value).toISOString() : null);
+
+const describeDiscount = (discount: PosDiscount) =>
+  [
+    discount.type === "fixed" ? `${money(Math.round(discount.value * 100))} off` : `${discount.value}% off`,
+    discount.applies === "auto" ? "automatic" : "picked at the till",
+    discount.minSpendCents ? `over ${money(discount.minSpendCents)}` : null,
+    discount.productSlugs.length > 0 ? `${discount.productSlugs.length} product${discount.productSlugs.length === 1 ? "" : "s"}` : null,
+    discount.startsAt || discount.endsAt
+      ? [discount.startsAt && `from ${new Date(discount.startsAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}`,
+         discount.endsAt && `until ${new Date(discount.endsAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}`]
+          .filter(Boolean)
+          .join(" ")
+      : null,
+    discount.isActive ? null : "off",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+const NEW_DISCOUNT: PosDiscount = {
+  id: "",
+  name: "",
+  type: "percentage",
+  value: 10,
+  applies: "pick",
+  isActive: true,
+  startsAt: null,
+  endsAt: null,
+  minSpendCents: null,
+  productSlugs: [],
+};
+
+function DiscountsPanel({ onError, onSignedOut }: { onError: (message: string | null) => void; onSignedOut: () => void }) {
+  const [discounts, setDiscounts] = useState<PosDiscount[] | null>(null);
+  const [products, setProducts] = useState<Array<{ slug: string; name: string }>>([]);
+  const [editing, setEditing] = useState<PosDiscount | null>(null);
+
+  const load = useCallback(async () => {
+    const res = await api<{ discounts: PosDiscount[] }>("/api/pos/manage/discounts");
+
+    if (res.status === 401) return onSignedOut();
+    if (!res.ok) return onError(res.body.error || "Couldn't load discounts");
+    setDiscounts(res.body.discounts);
+  }, [onError, onSignedOut]);
+
+  useEffect(() => {
+    load();
+    (async () => {
+      const res = await api<{ products: Array<{ slug: string; name: string }> }>("/api/pos/manage");
+
+      if (res.ok) setProducts(res.body.products.map(({ slug, name }) => ({ slug, name })));
+    })();
+  }, [load]);
+
+  if (editing) {
+    return (
+      <DiscountForm
+        discount={editing}
+        products={products}
+        onDone={async () => {
+          setEditing(null);
+          await load();
+        }}
+        onSignedOut={onSignedOut}
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <button
+        className="self-start rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white dark:bg-white dark:text-neutral-900"
+        type="button"
+        onClick={() => setEditing(NEW_DISCOUNT)}
+      >
+        New discount
+      </button>
+      {!discounts && <p className="text-sm text-neutral-500">Loading…</p>}
+      {discounts?.length === 0 && <p className="text-sm text-neutral-500">No discounts yet.</p>}
+      <ul className="flex flex-col gap-2">
+        {discounts?.map((discount) => (
+          <li key={discount.id}>
+            <button
+              className="w-full rounded-lg border border-neutral-200 p-3 text-left dark:border-neutral-800"
+              type="button"
+              onClick={() => setEditing(discount)}
+            >
+              <span className="font-semibold">{discount.name}</span>
+              <span className="block text-xs text-neutral-500">{describeDiscount(discount)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-neutral-500">
+        In-person sales only. One discount per sale: the best automatic one, or the one staff pick if it&apos;s worth more.
+        Your 5% fee stays on the full price. Also editable in the Studio → Store Setup → POS Discounts.
+      </p>
+    </div>
+  );
+}
+
+function DiscountForm({
+  discount,
+  products,
+  onDone,
+  onSignedOut,
+}: {
+  discount: PosDiscount;
+  products: Array<{ slug: string; name: string }>;
+  onDone: () => Promise<void>;
+  onSignedOut: () => void;
+}) {
+  const [form, setForm] = useState({
+    name: discount.name,
+    type: discount.type,
+    value: String(discount.value),
+    applies: discount.applies,
+    isActive: discount.isActive,
+    startsAt: toLocalInput(discount.startsAt),
+    endsAt: toLocalInput(discount.endsAt),
+    minSpend: discount.minSpendCents ? (discount.minSpendCents / 100).toFixed(2) : "",
+    productSlugs: discount.productSlugs,
+  });
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((f) => ({ ...f, [key]: value }));
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setProblem(null);
+    const res = await api("/api/pos/manage/discounts", {
+      method: "POST",
+      body: JSON.stringify({
+        id: discount.id || undefined,
+        name: form.name,
+        type: form.type,
+        value: Number(form.value),
+        applies: form.applies,
+        isActive: form.isActive,
+        startsAt: fromLocalInput(form.startsAt),
+        endsAt: fromLocalInput(form.endsAt),
+        minSpendCents: form.minSpend.trim() ? Math.round(Number(form.minSpend) * 100) : null,
+        productSlugs: form.productSlugs,
+      }),
+    });
+
+    setBusy(false);
+    if (res.status === 401) return onSignedOut();
+    if (!res.ok) return setProblem(res.body.error || "Couldn't save the discount");
+    await onDone();
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    const res = await api(`/api/pos/manage/discounts?id=${encodeURIComponent(discount.id)}`, { method: "DELETE" });
+
+    setBusy(false);
+    if (res.status === 401) return onSignedOut();
+    if (!res.ok) return setProblem(res.body.error || "Couldn't delete the discount");
+    await onDone();
+  };
+
+  const field = "rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700";
+
+  return (
+    <form className="flex flex-col gap-3 text-sm" onSubmit={save}>
+      <h2 className="text-base font-semibold">{discount.id ? "Edit discount" : "New discount"}</h2>
+      <label className="flex flex-col gap-1">
+        Name (shown at the till and on the receipt)
+        <input className={field} maxLength={60} placeholder="e.g. Friends 10%" value={form.name} onChange={(e) => set("name", e.target.value)} />
+      </label>
+      <div className="flex flex-wrap gap-3">
+        <label className="flex flex-col gap-1">
+          Type
+          <select className={field} value={form.type} onChange={(e) => set("type", e.target.value as PosDiscount["type"])}>
+            <option value="percentage">Percent off</option>
+            <option value="fixed">Dollars off</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          {form.type === "percentage" ? "Percent" : "Dollars"}
+          <input className={`${field} w-24`} inputMode="decimal" min="0" step="0.01" type="number" value={form.value} onChange={(e) => set("value", e.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1">
+          Minimum spend ($, optional)
+          <input className={`${field} w-28`} inputMode="decimal" min="0" step="0.01" type="number" value={form.minSpend} onChange={(e) => set("minSpend", e.target.value)} />
+        </label>
+      </div>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1">How it&apos;s applied</legend>
+        <label className="flex items-center gap-2">
+          <input checked={form.applies === "pick"} name="applies" type="radio" onChange={() => set("applies", "pick")} />
+          Staff pick it at the till
+        </label>
+        <label className="flex items-center gap-2">
+          <input checked={form.applies === "auto"} name="applies" type="radio" onChange={() => set("applies", "auto")} />
+          Automatically, to every in-person sale it fits
+        </label>
+      </fieldset>
+      <div className="flex flex-wrap gap-3">
+        <label className="flex flex-col gap-1">
+          Starts (optional, e.g. an event)
+          <input className={field} type="datetime-local" value={form.startsAt} onChange={(e) => set("startsAt", e.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1">
+          Ends (optional)
+          <input className={field} type="datetime-local" value={form.endsAt} onChange={(e) => set("endsAt", e.target.value)} />
+        </label>
+      </div>
+      <fieldset>
+        <legend className="mb-1">Only these products (none ticked = every product)</legend>
+        <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
+          {products.map((product) => (
+            <label key={product.slug} className="flex items-center gap-2">
+              <input
+                checked={form.productSlugs.includes(product.slug)}
+                type="checkbox"
+                onChange={(e) =>
+                  set(
+                    "productSlugs",
+                    e.target.checked ? [...form.productSlugs, product.slug] : form.productSlugs.filter((slug) => slug !== product.slug),
+                  )
+                }
+              />
+              {product.name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="flex items-center gap-2">
+        <input checked={form.isActive} type="checkbox" onChange={(e) => set("isActive", e.target.checked)} />
+        On
+      </label>
+      {problem && (
+        <p className="text-red-700 dark:text-red-400" role="alert">
+          {problem}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          className="rounded-lg bg-neutral-900 px-4 py-2 font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-neutral-900"
+          disabled={busy}
+          type="submit"
+        >
+          {busy ? "Saving…" : "Save"}
+        </button>
+        <button className="underline" disabled={busy} type="button" onClick={() => onDone()}>
+          Cancel
+        </button>
+        {discount.id &&
+          (confirmDelete ? (
+            <span className="flex items-center gap-2">
+              Delete this discount? Past sales keep theirs.
+              <button className="font-semibold text-red-700 underline dark:text-red-400" disabled={busy} type="button" onClick={remove}>
+                Delete
+              </button>
+              <button className="underline" type="button" onClick={() => setConfirmDelete(false)}>
+                Keep
+              </button>
+            </span>
+          ) : (
+            <button className="ml-auto text-red-700 underline dark:text-red-400" type="button" onClick={() => setConfirmDelete(true)}>
+              Delete
+            </button>
+          ))}
+      </div>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Header icons (drawn here, no icon library). The label is read out and shown as a tooltip.
+// ---------------------------------------------------------------------------
+
+function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      aria-label={label}
+      className="flex h-10 w-10 items-center justify-center rounded-full text-neutral-700 hover:bg-neutral-200 dark:text-neutral-200 dark:hover:bg-neutral-800"
+      title={label}
+      type="button"
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Icon({ children }: { children: React.ReactNode }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="h-6 w-6"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={2}
+      viewBox="0 0 24 24"
+    >
+      {children}
+    </svg>
+  );
+}
+
+const BackIcon = () => (
+  <Icon>
+    <path d="M19 12H5" />
+    <path d="M12 19l-7-7 7-7" />
+  </Icon>
+);
+
+// A clock with a turning-back arrow
+const HistoryIcon = () => (
+  <Icon>
+    <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" />
+    <path d="M3 3v5h5" />
+    <path d="M12 7v5l3 2" />
+  </Icon>
+);
+
+// Sliders: settings, prices, stock
+const AdminIcon = () => (
+  <Icon>
+    <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />
+    <circle cx="15" cy="6" r="2" />
+    <circle cx="9" cy="12" r="2" />
+    <circle cx="17" cy="18" r="2" />
+  </Icon>
+);
+
+// A person with swap arrows
+const SwitchPersonIcon = () => (
+  <Icon>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+    <path d="M16 10h6l-2-2M22 14h-6l2 2" />
+  </Icon>
+);

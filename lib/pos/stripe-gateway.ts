@@ -99,7 +99,14 @@ export function stripeCheckoutGateway(stripe: Stripe): CheckoutGateway {
   const get = async (id: string) => toCheckoutState(await stripe.checkout.sessions.retrieve(id));
 
   return {
-    async create({ orderId, orderNumber, lines, serviceFeeCents, applicationFeeCents, destination, expiresAt, successUrl }) {
+    async create({ orderId, orderNumber, lines, serviceFeeCents, discount, applicationFeeCents, destination, expiresAt, successUrl }) {
+      // A POS discount: a one-off amount-off coupon, so the page shows it and its total matches the sale
+      const coupon = discount
+        ? await stripe.coupons.create(
+            { amount_off: discount.amountCents, currency: "usd", duration: "once", name: discount.name.slice(0, 40), max_redemptions: 1 },
+            { idempotencyKey: `pos-discount-${orderId}` },
+          )
+        : null;
       const item = (name: string, unitAmount: number, quantity: number) => ({
         quantity,
         price_data: { currency: "usd", unit_amount: unitAmount, product_data: { name } },
@@ -113,6 +120,7 @@ export function stripeCheckoutGateway(stripe: Stripe): CheckoutGateway {
             ...lines.map((line) => item(line.name, line.unitAmountCents, line.quantity)),
             ...(serviceFeeCents > 0 ? [item("Service fee", serviceFeeCents, 1)] : []),
           ],
+          ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
           expires_at: Math.floor(expiresAt.getTime() / 1000),
           success_url: successUrl,
           client_reference_id: orderId,
@@ -246,7 +254,7 @@ export function stripeReaderGateway(stripe: Stripe): ReaderGateway & { listReade
       return { id: intent.id };
     },
 
-    async collect({ readerId, paymentIntentId, lines, serviceFeeCents, totalCents }) {
+    async collect({ readerId, paymentIntentId, lines, serviceFeeCents, discount, totalCents }) {
       // The customer sees what they're paying for; a reader that can't show it still takes the payment
       await stripe.terminal.readers
         .setReaderDisplay(readerId, {
@@ -256,6 +264,7 @@ export function stripeReaderGateway(stripe: Stripe): ReaderGateway & { listReade
             line_items: [
               ...lines.map((line) => ({ description: line.name, amount: line.unitAmountCents, quantity: line.quantity })),
               ...(serviceFeeCents > 0 ? [{ description: "Service fee", amount: serviceFeeCents, quantity: 1 }] : []),
+              ...(discount ? [{ description: discount.name, amount: -discount.amountCents, quantity: 1 }] : []),
             ],
             total: totalCents,
           },

@@ -36,6 +36,8 @@ export interface CheckoutGateway {
     orderNumber: string;
     lines: Array<{ name: string; unitAmountCents: number; quantity: number }>;
     serviceFeeCents: number;
+    /** A POS discount, taken off the page total */
+    discount?: { name: string; amountCents: number };
     /** What the platform keeps; the rest goes to `destination` */
     applicationFeeCents: number;
     destination?: string;
@@ -80,6 +82,7 @@ export async function createQrSale(deps: CreateQrSaleDeps, input: SaleInput) {
         quantity: item.quantity,
       })),
       serviceFeeCents: sale.serviceFeeCents,
+      ...(sale.discountCents > 0 ? { discount: { name: sale.discountName ?? "Discount", amountCents: sale.discountCents } } : {}),
       applicationFeeCents: sale.serviceFeeCents,
       destination: deps.connectedAccountId,
       expiresAt: new Date(now.getTime() + QR_CHECKOUT_MINUTES * 60_000),

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { getProductPrices } from "@/lib/checkout-pricing-server";
 import { prismaWrite } from "@/lib/prismaClient";
+import { sanityDiscountStore } from "@/lib/pos/discounts-sanity";
+import { posSanityWriter } from "@/lib/pos/sanity-writer";
 import { posErrorResponse, requirePosPerson } from "@/lib/pos/http";
 import { createStripeAppSale } from "@/lib/pos/sales";
 
@@ -16,9 +18,14 @@ export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => null);
     const sale = await createStripeAppSale(
-      { db: prismaWrite, getPrices: getProductPrices, connectedAccountId: process.env.STRIPE_CONNECTED_ACCOUNT_ID },
+      {
+        db: prismaWrite,
+        getPrices: getProductPrices,
+        getDiscounts: () => sanityDiscountStore(posSanityWriter).list(),
+        connectedAccountId: process.env.STRIPE_CONNECTED_ACCOUNT_ID,
+      },
       // Recorded on the sale: who was signed in, not anything the phone sends
-      { lines: body?.lines, soldBy: person.name },
+      { lines: body?.lines, soldBy: person.name, discountId: body?.discountId },
     );
 
     return NextResponse.json(sale, { status: 201 });

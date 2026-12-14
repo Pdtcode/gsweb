@@ -49,6 +49,8 @@ export interface ReaderGateway {
     paymentIntentId: string;
     lines: Array<{ name: string; unitAmountCents: number; quantity: number }>;
     serviceFeeCents: number;
+    /** A POS discount, shown on the reader's cart */
+    discount?: { name: string; amountCents: number };
     totalCents: number;
   }): Promise<void>;
   get(args: { readerId: string; paymentIntentId: string }): Promise<ReaderPaymentState>;
@@ -107,6 +109,7 @@ export async function createReaderSale(
       paymentIntentId,
       lines: await saleLines(deps.db, sale.orderId),
       serviceFeeCents: sale.serviceFeeCents,
+      ...(sale.discountCents > 0 ? { discount: { name: sale.discountName ?? "Discount", amountCents: sale.discountCents } } : {}),
       totalCents: sale.totalCents,
     });
 
@@ -183,6 +186,9 @@ export async function retryReaderSale(deps: ReaderDeps, orderId: string): Promis
       ...link,
       lines: await saleLines(deps.db, orderId),
       serviceFeeCents: toCents(Number(order.platformFeeAmount ?? 0)),
+      ...(order.campaignDiscount && Number(order.campaignDiscount) > 0
+        ? { discount: { name: order.campaignName ?? "Discount", amountCents: toCents(Number(order.campaignDiscount)) } }
+        : {}),
       totalCents: toCents(Number(order.total)),
     });
   } catch (error) {
@@ -231,6 +237,8 @@ async function findReaderOrder(db: PrismaClient, orderId: string) {
       status: true,
       total: true,
       platformFeeAmount: true,
+      campaignDiscount: true,
+      campaignName: true,
       posReaderId: true,
       posReaderPaymentIntentId: true,
       StockHold: { select: { expiresAt: true } },
