@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { posThumbnail } from "@/lib/pos/catalog";
+import { compareVariants, posThumbnail } from "@/lib/pos/catalog";
 
 describe("POS product thumbnails", () => {
   it("asks Sanity's image CDN for a small square, in a modern format", () => {
@@ -19,5 +19,24 @@ describe("POS product thumbnails", () => {
   it("copes with no image or a broken link", () => {
     expect(posThumbnail(null)).toBeNull();
     expect(posThumbnail("not a url")).toBe("not a url");
+  });
+});
+
+describe("variant order", () => {
+  it("puts clothing sizes in size order, not alphabetical", () => {
+    const sizes = ["XL", "L", "S", "M", "2XL", "XS", "XXL"].map((size) => ({ size, sku: `T-${size}` }));
+
+    expect([...sizes].sort(compareVariants).map((v) => v.size)).toEqual(["XS", "S", "M", "L", "XL", "XXL", "2XL"]);
+  });
+
+  it("understands spelled-out sizes and keeps anything else after them, by SKU", () => {
+    const variants = [
+      { size: "Large", sku: "A-L" },
+      { size: "Default", sku: "B" },
+      { size: "Small", sku: "A-S" },
+      { size: "Medium", sku: "A-M" },
+    ];
+
+    expect([...variants].sort(compareVariants).map((v) => v.size)).toEqual(["Small", "Medium", "Large", "Default"]);
   });
 });

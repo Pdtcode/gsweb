@@ -42,8 +42,8 @@ describe("the owner's product list", () => {
       ["new-tee", null],
     ]);
     expect(list[0].variants.map((v) => [v.sku, v.stock, v.held])).toEqual([
-      ["HOODIE-L", 0, 0],
       ["HOODIE-M", 3, 1],
+      ["HOODIE-L", 0, 0],
     ]);
   });
 });

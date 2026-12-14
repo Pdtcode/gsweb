@@ -54,7 +54,7 @@ export async function getPosCatalog({
         size: v.size,
         color: v.color,
         available: Math.max(0, v.stock - (held.get(v.id) ?? 0)),
-      })).sort((a, b) => a.sku.localeCompare(b.sku)),
+      })).sort(compareVariants),
     }));
 }
 
@@ -74,4 +74,25 @@ export function posThumbnail(url: string | null): string | null {
   } catch {
     return url;
   }
+}
+
+const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "XXXL", "3XL", "4XL"];
+const SIZE_WORDS: Record<string, string> = {
+  "EXTRA SMALL": "XS",
+  SMALL: "S",
+  MEDIUM: "M",
+  LARGE: "L",
+  "EXTRA LARGE": "XL",
+};
+
+function sizeRank(size: string) {
+  const key = size.trim().toUpperCase();
+  const rank = SIZE_ORDER.indexOf(SIZE_WORDS[key] ?? key);
+
+  return rank === -1 ? SIZE_ORDER.length : rank;
+}
+
+/** Clothing sizes in size order (S, M, L, XL), then everything else by SKU. */
+export function compareVariants(a: { size: string; sku: string }, b: { size: string; sku: string }) {
+  return sizeRank(a.size) - sizeRank(b.size) || a.sku.localeCompare(b.sku);
 }

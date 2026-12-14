@@ -26,8 +26,9 @@ describe("POS catalog", () => {
     expect(catalog.map((p) => p.slug)).toEqual(["hoodie"]);
     expect(catalog[0]).toMatchObject({ name: "Hoodie", priceCents: 8000, image: "https://cdn.example/hoodie.jpg" });
     expect(catalog[0].variants.map((v) => [v.sku, v.available])).toEqual([
-      ["HOODIE-L", 0],
+      // Size order: M before L
       ["HOODIE-M", 2],
+      ["HOODIE-L", 0],
     ]);
   });
 

@@ -11,6 +11,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  // Lets the bottom bar sit above the iPhone home indicator (env(safe-area-inset-bottom))
+  viewportFit: "cover",
 };
 
 export default function PosPage() {

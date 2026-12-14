@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@/lib/generated/prisma";
-import { posThumbnail } from "@/lib/pos/catalog";
+import { compareVariants, posThumbnail } from "@/lib/pos/catalog";
 import { toCents } from "@/lib/pos/pricing";
 import { PosSaleError } from "@/lib/pos/sales";
 import { heldQuantities } from "@/lib/pos/stock-holds";
@@ -59,13 +59,13 @@ export async function listManagedProducts({
       name: p.name,
       image: posThumbnail(p.images[0] ?? null),
       priceCents: price === undefined ? null : toCents(price),
-      variants: p.ProductVariant.map((v) => ({
+      variants: [...p.ProductVariant].sort(compareVariants).map((v) => ({
         variantId: v.id,
         sku: v.sku,
         label: variantLabel(v),
         stock: v.stock,
         held: held.get(v.id) ?? 0,
-      })).sort((a, b) => a.sku.localeCompare(b.sku)),
+      })),
     };
   });
 }

@@ -378,6 +378,13 @@ function SellScreen({
   // Discounts usable now; staff can pick one of the "pick" ones, automatic ones apply by themselves
   const [discounts, setDiscounts] = useState<PosDiscount[]>([]);
   const [pickedId, setPickedId] = useState<string>("");
+  // Phones: the sale opens as a sheet from the bottom bar; larger screens show it alongside
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
+
+  useEffect(() => {
+    if (cart.length === 0) setSheetOpen(false);
+  }, [cart.length]);
 
   useEffect(() => {
     (async () => {
@@ -475,27 +482,28 @@ function SellScreen({
   const chargeOptions = { discountId: pickedId && !pickProblem ? pickedId : null };
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:flex-row">
-      <section className="flex-1">
+    <div className="md:flex md:gap-4 md:p-4">
+      <section className="flex-1 p-3 pb-28 md:p-0">
         <label className="sr-only" htmlFor="pos-search">
           Search products
         </label>
         <input
-          className="mb-3 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="mb-3 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base md:text-sm dark:border-neutral-700 dark:bg-neutral-900"
           id="pos-search"
           placeholder="Search"
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ul className="grid grid-cols-3 gap-2 md:gap-3 lg:grid-cols-4">
           {shown.map((product) => {
             const total = product.variants.reduce((sum, v) => sum + v.available, 0);
+            const added = cart.filter((line) => line.slug === product.slug).reduce((sum, line) => sum + line.quantity, 0);
 
             return (
-              <li key={product.productId}>
+              <li key={product.productId} className="flex">
                 <button
-                  className="flex w-full flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white text-left disabled:opacity-40 dark:border-neutral-800 dark:bg-neutral-900"
+                  className="relative flex h-full w-full flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white text-left active:scale-[0.98] disabled:opacity-40 dark:border-neutral-800 dark:bg-neutral-900"
                   disabled={total === 0}
                   type="button"
                   onClick={() =>
@@ -506,8 +514,14 @@ function SellScreen({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img alt="" className="aspect-square w-full object-cover" src={product.image} />
                   )}
-                  <span className="px-2 pt-2 text-sm font-medium">{product.name}</span>
-                  <span className="px-2 pb-2 text-xs text-neutral-500">
+                  {/* How many are in the sale, since phones don't show the sale alongside */}
+                  {added > 0 && (
+                    <span className="absolute right-1 top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-neutral-900 px-1.5 text-xs font-semibold text-white">
+                      {added}
+                    </span>
+                  )}
+                  <span className="line-clamp-2 px-2 pt-1.5 text-xs font-medium md:text-sm">{product.name}</span>
+                  <span className="px-2 pb-2 text-[11px] text-neutral-500 md:text-xs">
                     {money(product.priceCents)} · {total === 0 ? "sold out" : `${total} left`}
                   </span>
                 </button>
@@ -517,8 +531,41 @@ function SellScreen({
         </ul>
       </section>
 
-      <aside className="md:w-80">
-        <h2 className="mb-2 font-semibold">Sale</h2>
+      {/* Phones: a bar at the bottom with the total, opening the sale as a sheet */}
+      {cart.length > 0 && !sheetOpen && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+          <button
+            className="flex w-full items-center justify-between rounded-xl bg-neutral-900 px-4 py-3.5 font-semibold text-white"
+            type="button"
+            onClick={() => setSheetOpen(true)}
+          >
+            <span>
+              {itemCount} {itemCount === 1 ? "item" : "items"} · {money(subtotal - discountOff + fee)}
+            </span>
+            <span>Charge ›</span>
+          </button>
+        </div>
+      )}
+      {sheetOpen && (
+        <button
+          aria-label="Close the sale"
+          className="fixed inset-0 z-30 bg-black/40 md:hidden"
+          type="button"
+          onClick={() => setSheetOpen(false)}
+        />
+      )}
+
+      <aside
+        className={`${
+          sheetOpen ? "fixed inset-x-0 bottom-0 z-40 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl" : "hidden"
+        } md:static md:z-auto md:block md:max-h-none md:w-80 md:overflow-visible md:rounded-none md:bg-transparent md:p-0 md:shadow-none`}
+      >
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="font-semibold">Sale</h2>
+          <button className="text-sm text-neutral-500 underline md:hidden" type="button" onClick={() => setSheetOpen(false)}>
+            Add more
+          </button>
+        </div>
         {cart.length === 0 ? (
           <p className="text-sm text-neutral-500">Tap a product to add it.</p>
         ) : (
@@ -531,7 +578,7 @@ function SellScreen({
                 </span>
                 <button
                   aria-label={`One fewer ${line.productName}`}
-                  className="h-8 w-8 rounded border border-neutral-300 dark:border-neutral-700"
+                  className="h-10 w-10 rounded-lg border border-neutral-300 text-lg md:h-8 md:w-8 md:text-base dark:border-neutral-700"
                   type="button"
                   onClick={() => change(line.variantId, -1)}
                 >
@@ -540,7 +587,7 @@ function SellScreen({
                 <span className="w-5 text-center">{line.quantity}</span>
                 <button
                   aria-label={`One more ${line.productName}`}
-                  className="h-8 w-8 rounded border border-neutral-300 disabled:opacity-40 dark:border-neutral-700"
+                  className="h-10 w-10 rounded-lg border border-neutral-300 text-lg disabled:opacity-40 md:h-8 md:w-8 md:text-base dark:border-neutral-700"
                   disabled={line.quantity >= line.available}
                   type="button"
                   onClick={() => change(line.variantId, 1)}
@@ -576,7 +623,7 @@ function SellScreen({
           <label className="mt-3 flex items-center justify-between gap-2 text-sm">
             Discount
             <select
-              className="min-w-0 flex-1 rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+              className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-transparent px-2 py-2 text-base md:py-1 md:text-sm dark:border-neutral-700"
               value={pickedId}
               onChange={(event) => setPickedId(event.target.value)}
             >
@@ -641,9 +688,9 @@ function SellScreen({
 
       {picking && (
         <div aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center" role="dialog">
-          <div className="w-full max-w-sm rounded-t-xl bg-white p-4 dark:bg-neutral-900 sm:rounded-xl">
+          <div className="w-full max-w-sm rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:bg-neutral-900 sm:rounded-xl">
             <h3 className="mb-3 font-semibold">{picking.name}</h3>
-            <ul className="grid grid-cols-2 gap-2">
+            <ul className="grid grid-cols-3 gap-2">
               {picking.variants.map((variant) => {
                 const left = variant.available - inCart(variant.variantId);
 
