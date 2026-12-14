@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@/lib/generated/prisma";
 import { toCents } from "@/lib/pos/pricing";
-import { availableStock } from "@/lib/pos/stock-holds";
+import { heldQuantities } from "@/lib/pos/stock-holds";
 
 export interface PosCatalogProduct {
   productId: string;
@@ -30,26 +30,48 @@ export async function getPosCatalog({
     orderBy: { name: "asc" },
   });
 
-  const prices = await getPrices(products.map((p) => p.slug));
-  const priced = products.filter((p) => prices.has(p.slug));
-  const available = await availableStock(
-    db,
-    priced.flatMap((p) => p.ProductVariant.map((v) => v.id)),
-    now(),
-  );
+  // Sanity prices and the holds at the same time; stock came with the products
+  const [prices, held] = await Promise.all([
+    getPrices(products.map((p) => p.slug)),
+    heldQuantities(
+      db,
+      products.flatMap((p) => p.ProductVariant.map((v) => v.id)),
+      now(),
+    ),
+  ]);
 
-  return priced.map((p) => ({
-    productId: p.id,
-    slug: p.slug,
-    name: p.name,
-    image: p.images[0] ?? null,
-    priceCents: toCents(prices.get(p.slug)!),
-    variants: p.ProductVariant.map((v) => ({
-      variantId: v.id,
-      sku: v.sku,
-      size: v.size,
-      color: v.color,
-      available: available.get(v.id) ?? 0,
-    })).sort((a, b) => a.sku.localeCompare(b.sku)),
-  }));
+  return products
+    .filter((p) => prices.has(p.slug))
+    .map((p) => ({
+      productId: p.id,
+      slug: p.slug,
+      name: p.name,
+      image: posThumbnail(p.images[0] ?? null),
+      priceCents: toCents(prices.get(p.slug)!),
+      variants: p.ProductVariant.map((v) => ({
+        variantId: v.id,
+        sku: v.sku,
+        size: v.size,
+        color: v.color,
+        available: Math.max(0, v.stock - (held.get(v.id) ?? 0)),
+      })).sort((a, b) => a.sku.localeCompare(b.sku)),
+    }));
+}
+
+/**
+ * The till shows products as small tiles: ask Sanity's image CDN for a small
+ * square (a few KB) instead of the full photo (often 2000 px, hundreds of KB).
+ */
+export function posThumbnail(url: string | null): string | null {
+  if (!url) return null;
+
+  try {
+    const parsed = new URL(url);
+
+    if (parsed.hostname !== "cdn.sanity.io" || parsed.search) return url;
+
+    return `${url}?w=320&h=320&fit=crop&auto=format&q=70`;
+  } catch {
+    return url;
+  }
 }

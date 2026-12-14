@@ -144,25 +144,21 @@ export function PosApp() {
     return true;
   }, []);
 
-  // On open: resume a sale that was waiting for payment, else show the till
+  // On open: resume a sale that was waiting for payment, else show the till.
+  // The three requests go out together rather than one after another.
   useEffect(() => {
     (async () => {
-      const ok = await loadCatalog();
+      const activeId = localStorage.getItem(ACTIVE_SALE_KEY);
+      const [ok, who, active] = await Promise.all([
+        loadCatalog(),
+        api<{ person: PosPerson }>("/api/pos/me"),
+        activeId ? api<Sale>(`/api/pos/sale/${activeId}`) : null,
+      ]);
 
       if (ok !== true) return;
-
-      const who = await api<{ person: PosPerson }>("/api/pos/me");
-
       if (who.ok) setMe(who.body.person);
-
-      const activeId = localStorage.getItem(ACTIVE_SALE_KEY);
-
-      if (activeId) {
-        const res = await api<Sale>(`/api/pos/sale/${activeId}`);
-
-        if (res.ok && res.body.status === "PENDING") return setScreen(payScreen(res.body));
-        localStorage.removeItem(ACTIVE_SALE_KEY);
-      }
+      if (active?.ok && active.body.status === "PENDING") return setScreen(payScreen(active.body));
+      if (activeId) localStorage.removeItem(ACTIVE_SALE_KEY);
       setScreen({ name: "sell" });
     })();
   }, [loadCatalog]);
@@ -1056,7 +1052,7 @@ function SaleDetail({
   );
 }
 
-const QR_POLL_MS = 3000;
+const QR_POLL_MS = 2000;
 
 function QrScreen({
   sale,
