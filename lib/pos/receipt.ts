@@ -1,5 +1,6 @@
 import { generateOrderConfirmationEmail } from "@/lib/email-templates/order-confirmation";
 import type { PrismaClient } from "@/lib/generated/prisma";
+import { maskEmail, posLog, posLogError } from "@/lib/pos/log";
 import { PosSaleError } from "@/lib/pos/sales";
 
 export interface ReceiptMessage {
@@ -77,17 +78,18 @@ export async function sendPosReceipt(deps: ReceiptDeps, orderId: string, rawEmai
   try {
     await deps.send({ to: email, subject, html, text });
   } catch (error) {
-    console.error(`[pos] Couldn't email the receipt for ${order.orderNumber}:`, error);
+    posLogError("receipt.failed", { order: order.orderNumber, to: maskEmail(email) }, error);
     throw new PosSaleError("receipt_failed", "Couldn't send the receipt. Check the address and try again.");
   }
 
   await deps.db.order.update({ where: { id: orderId }, data: { shippingEmail: email } });
+  posLog("receipt.sent", { order: order.orderNumber, to: maskEmail(email) });
 
   if (deps.onSent) {
     try {
       await deps.onSent(orderId);
     } catch (error) {
-      console.error(`[pos] onSent failed for ${order.orderNumber}:`, error);
+      posLogError("sanity-sync.failed", { order: order.orderNumber }, error);
     }
   }
 

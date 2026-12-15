@@ -2,6 +2,7 @@ import QRCode from "qrcode";
 
 import type { PrismaClient } from "@/lib/generated/prisma";
 import { toCents } from "@/lib/pos/pricing";
+import { formatPosLog, posLog, posLogError } from "@/lib/pos/log";
 import { cancelSale, createPosSale, PosSaleError, type CreateSaleDeps, type SaleInput } from "@/lib/pos/sales";
 
 /**
@@ -96,14 +97,15 @@ export async function createQrSale(deps: CreateQrSaleDeps, input: SaleInput) {
     });
 
     await deps.db.order.update({ where: { id: sale.orderId }, data: { stripeCheckoutSessionId: page.id } });
+    posLog("qr.page-created", { order: sale.orderNumber, session: page.id });
 
     const link = payUrl(deps.siteUrl, sale.orderId);
 
     return { ...sale, payUrl: link, qrDataUrl: await qrDataUrl(link) };
   } catch (error) {
     // No page, no sale: free the stock straight away
-    await cancelSale({ db: deps.db }, sale.orderId).catch(() => {});
-    console.error(`[pos] Couldn't create the QR payment page for ${sale.orderNumber}:`, error);
+    await cancelSale({ db: deps.db }, sale.orderId, "failed").catch(() => {});
+    posLogError("qr.page-failed", { order: sale.orderNumber }, error);
     throw new PosSaleError("checkout_failed", "Couldn't create the QR payment. Try again.");
   }
 }
@@ -135,9 +137,12 @@ async function qrDataUrl(url: string) {
  * screen at the same time. A reader sale only accepts the payment that was
  * sent to its reader.
  */
+/** Where a payment was noticed, for the step log. */
+export type PaidVia = "webhook" | "screen" | "pay-page" | "cancel";
+
 export async function completeQrSale(
   deps: { db: PrismaClient } & PaidHook,
-  { orderId, paymentIntentId }: { orderId: string; paymentIntentId: string },
+  { orderId, paymentIntentId, via }: { orderId: string; paymentIntentId: string; via?: PaidVia },
 ): Promise<"paid" | "already_paid" | "not_pending"> {
   const result = await deps.db.$transaction(async (tx) => {
     // Only one caller gets past this; the second sees count 0
@@ -176,15 +181,21 @@ export async function completeQrSale(
     return "paid" as const;
   });
 
+  const order = await deps.db.order.findUnique({ where: { id: orderId }, select: { orderNumber: true, status: true } });
+  const fields = { order: order?.orderNumber ?? orderId, via, payment: paymentIntentId };
+
+  if (result === "paid") posLog("paid", fields);
+  if (result === "already_paid") posLog("paid.already", fields);
   if (result === "not_pending") {
-    console.error(`[pos] Payment ${paymentIntentId} arrived for order ${orderId}, which isn't waiting for it`);
+    // e.g. paid after the sale was cancelled or expired: refund it in the Stripe Dashboard
+    console.error(formatPosLog("paid.unexpected", { ...fields, status: order?.status ?? "no such order" }));
   }
 
   if (result === "paid" && deps.onPaid) {
     try {
       await deps.onPaid(orderId);
     } catch (error) {
-      console.error(`[pos] onPaid failed for QR order ${orderId}:`, error);
+      posLogError("sanity-sync.failed", { order: fields.order }, error);
     }
   }
 
@@ -203,7 +214,7 @@ export async function handlePosPaymentIntent(
 
   if (intent.metadata?.channel !== "pos" || !orderId) return false;
 
-  await completeQrSale(deps, { orderId, paymentIntentId: intent.id });
+  await completeQrSale(deps, { orderId, paymentIntentId: intent.id, via: "webhook" });
 
   return true;
 }
@@ -231,13 +242,13 @@ export async function checkQrSale(
   const page = await deps.checkout.get(order.stripeCheckoutSessionId);
 
   if (page.paid && page.paymentIntentId) {
-    await completeQrSale(deps, { orderId, paymentIntentId: page.paymentIntentId });
+    await completeQrSale(deps, { orderId, paymentIntentId: page.paymentIntentId, via: "screen" });
 
     return { status: "paid" };
   }
 
   if (page.status !== "open") {
-    await cancelSale({ db: deps.db }, orderId);
+    await cancelSale({ db: deps.db }, orderId, "expired");
 
     return { status: "expired" };
   }
@@ -255,7 +266,7 @@ export async function cancelQrSale(deps: { db: PrismaClient; checkout: CheckoutG
     const page = await deps.checkout.expire(order.stripeCheckoutSessionId);
 
     if (page.paid && page.paymentIntentId) {
-      await completeQrSale(deps, { orderId, paymentIntentId: page.paymentIntentId });
+      await completeQrSale(deps, { orderId, paymentIntentId: page.paymentIntentId, via: "cancel" });
       throw new PosSaleError("already_paid", "The customer has just paid. Refund it from History if needed.");
     }
   }
@@ -270,38 +281,54 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * our pay page while the payment is open (or Stripe's hosted page, for older
  * sales). The order id is a random UUID, so the link can't be guessed.
  */
-export async function openQrPayment(
-  deps: { db: PrismaClient; checkout: CheckoutGateway } & PaidHook,
-  orderId: string,
-): Promise<
+type QrPaymentPage =
   | { kind: "pay"; clientSecret: string; orderNumber: string }
   | { kind: "redirect"; url: string }
   | { kind: "paid" }
-  | { kind: "closed" }
-> {
+  | { kind: "closed" };
+
+export async function openQrPayment(
+  deps: { db: PrismaClient; checkout: CheckoutGateway } & PaidHook,
+  orderId: string,
+): Promise<QrPaymentPage> {
   if (!UUID.test(orderId)) return { kind: "closed" };
 
+  const { page, orderNumber } = await qrPaymentPage(deps, orderId);
+
+  // The customer scanned the code (or reloaded the page)
+  posLog("pay-page.opened", { order: orderNumber ?? orderId, result: page.kind });
+
+  return page;
+}
+
+async function qrPaymentPage(
+  deps: { db: PrismaClient; checkout: CheckoutGateway } & PaidHook,
+  orderId: string,
+): Promise<{ page: QrPaymentPage; orderNumber?: string }> {
   const order = await deps.db.order.findFirst({
     where: { id: orderId, channel: "pos", paymentMethod: "qr" },
     select: { status: true, stripeCheckoutSessionId: true, orderNumber: true },
   });
 
-  if (!order || order.status === "CANCELLED") return { kind: "closed" };
-  if (order.status !== "PENDING") return { kind: "paid" };
-  if (!order.stripeCheckoutSessionId) return { kind: "closed" };
+  if (!order) return { page: { kind: "closed" } };
+
+  const { orderNumber } = order;
+
+  if (order.status === "CANCELLED" || !order.stripeCheckoutSessionId) return { page: { kind: "closed" }, orderNumber };
+  if (order.status !== "PENDING") return { page: { kind: "paid" }, orderNumber };
 
   const page = await deps.checkout.get(order.stripeCheckoutSessionId);
 
   if (page.paid && page.paymentIntentId) {
-    await completeQrSale(deps, { orderId, paymentIntentId: page.paymentIntentId });
+    await completeQrSale(deps, { orderId, paymentIntentId: page.paymentIntentId, via: "pay-page" });
 
-    return { kind: "paid" };
+    return { page: { kind: "paid" }, orderNumber };
   }
 
-  if (page.status !== "open") return { kind: "closed" };
-  if (page.clientSecret) return { kind: "pay", clientSecret: page.clientSecret, orderNumber: order.orderNumber };
+  if (page.status !== "open") return { page: { kind: "closed" }, orderNumber };
+  if (page.clientSecret) return { page: { kind: "pay", clientSecret: page.clientSecret, orderNumber }, orderNumber };
 
-  return page.url ? { kind: "redirect", url: page.url } : { kind: "closed" };
+  return { page: page.url ? { kind: "redirect", url: page.url } : { kind: "closed" }, orderNumber };
 }
 
 /**

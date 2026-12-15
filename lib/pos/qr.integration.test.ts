@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestDb, resetDb, seedProduct } from "@/test/db";
 import { availableStock } from "@/lib/pos/stock-holds";
@@ -354,5 +354,99 @@ describe("the customer's pay page watching the sale", () => {
   it("closes for unknown or malformed links", async () => {
     expect(await qrPaymentStatus({ db, now }, "00000000-0000-0000-0000-000000000000")).toBe("closed");
     expect(await qrPaymentStatus({ db, now }, "not-a-uuid")).toBe("closed");
+  });
+});
+
+describe("the step log (Netlify function logs)", () => {
+  function captureLog() {
+    const lines: string[] = [];
+    const record = (line: unknown) => {
+      if (typeof line === "string" && line.startsWith("[pos] ")) lines.push(line);
+    };
+
+    vi.spyOn(console, "info").mockImplementation(record);
+    vi.spyOn(console, "error").mockImplementation(record);
+
+    return lines;
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("writes one line per step of a paid sale, each with the order number", async () => {
+    const lines = captureLog();
+    const checkout = fakeCheckout();
+    const sale = await createQrSale(deps(checkout), { ...hoodieAndSticker(), soldBy: "Sam" });
+
+    await openQrPayment({ db, checkout }, sale.orderId);
+    await handlePosPaymentIntent({ db }, { id: "pi_qr_1", metadata: { channel: "pos", pos_order_id: sale.orderId } });
+    checkout.set({ status: "complete", paid: true, paymentIntentId: "pi_qr_1" });
+    await checkQrSale({ db, checkout, siteUrl }, sale.orderId);
+
+    expect(lines).toEqual([
+      `[pos] sale.started order=${sale.orderNumber} method=qr total=89.25 items=2 by=Sam hold=${QR_HOLD_MINUTES}m`,
+      `[pos] qr.page-created order=${sale.orderNumber} session=cs_1`,
+      `[pos] pay-page.opened order=${sale.orderNumber} result=pay`,
+      `[pos] paid order=${sale.orderNumber} via=webhook payment=pi_qr_1`,
+    ]);
+  });
+
+  it("notes a payment reported a second time, without counting it again", async () => {
+    const sale = await createQrSale(deps(), hoodieAndSticker());
+
+    await completeQrSale({ db }, { orderId: sale.orderId, paymentIntentId: "pi_qr_1", via: "webhook" });
+
+    const lines = captureLog();
+
+    await completeQrSale({ db }, { orderId: sale.orderId, paymentIntentId: "pi_qr_1", via: "screen" });
+
+    expect(lines).toEqual([`[pos] paid.already order=${sale.orderNumber} via=screen payment=pi_qr_1`]);
+  });
+
+  it("says why a sale was cancelled", async () => {
+    const checkout = fakeCheckout();
+    const staff = await createQrSale(deps(checkout), hoodieAndSticker());
+    const lines = captureLog();
+
+    await cancelQrSale({ db, checkout }, staff.orderId);
+
+    expect(lines).toEqual([`[pos] cancelled order=${staff.orderNumber} reason=staff`]);
+
+    lines.length = 0;
+    const expired = await createQrSale(deps(checkout), { lines: [{ variantId: ids["HOODIE-L"], quantity: 1 }] });
+
+    checkout.set({ status: "expired" });
+    lines.length = 0;
+    await checkQrSale({ db, checkout, siteUrl }, expired.orderId);
+
+    expect(lines).toEqual([`[pos] cancelled order=${expired.orderNumber} reason=expired`]);
+  });
+
+  it("logs a failed page with Stripe's reason, and a refund", async () => {
+    const lines = captureLog();
+    const checkout = fakeCheckout();
+
+    checkout.create.mockRejectedValueOnce(new Error("Stripe down"));
+    await expect(createQrSale(deps(checkout), hoodieAndSticker())).rejects.toMatchObject({ code: "checkout_failed" });
+
+    expect(lines[1]).toMatch(/^\[pos\] cancelled order=\S+ reason=failed$/);
+    expect(lines[2]).toMatch(/^\[pos\] qr.page-failed order=\S+ error="Stripe down"$/);
+
+    const sale = await createQrSale(deps(checkout), hoodieAndSticker());
+
+    await completeQrSale({ db }, { orderId: sale.orderId, paymentIntentId: "pi_qr_1" });
+
+    const payments = {
+      listRecent: vi.fn(),
+      transfer: vi.fn(),
+      refund: vi.fn(async () => ({ id: "re_1" })),
+      reverseTransfers: vi.fn(async () => ({ reversalIds: ["trr_1"] })),
+    } satisfies PaymentGateway;
+
+    lines.length = 0;
+    await refundStripeAppSale({ db, payments, now: () => minutes(5) }, sale.orderId);
+
+    expect(lines).toEqual([`[pos] refunded order=${sale.orderNumber} refund=re_1 restocked=true`]);
   });
 });

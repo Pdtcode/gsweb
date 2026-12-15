@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 
+import { posLog } from "@/lib/pos/log";
 import { PosSaleError } from "@/lib/pos/sales";
 import { POS_SESSION_COOKIE, verifySessionToken, type PosPerson } from "@/lib/pos/session";
 import { getPosSettings } from "@/lib/pos/settings";
@@ -62,10 +63,13 @@ export async function requirePosOwner(): Promise<PosAuth> {
 
 export function posErrorResponse(error: unknown): NextResponse {
   if (error instanceof PosSaleError) {
+    // Anything the staff were told no to (out of stock, card declined…), so the log shows it too
+    posLog("refused", { code: error.code, reason: error.message });
+
     return NextResponse.json({ error: error.message, code: error.code, details: error.details }, { status: error.status });
   }
 
-  console.error("[pos] Unexpected error:", error);
+  console.error("[pos] server-error", error);
 
   return NextResponse.json({ error: "Something went wrong. Try again.", code: "server_error" }, { status: 500 });
 }

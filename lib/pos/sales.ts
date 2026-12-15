@@ -2,6 +2,7 @@ import crypto from "crypto";
 
 import { Prisma, type PrismaClient } from "@/lib/generated/prisma";
 import { chooseDiscount, DiscountNotApplicable, type PosDiscount } from "@/lib/pos/discounts";
+import { posLog, posLogError } from "@/lib/pos/log";
 import { matchPayment, type PaymentCandidate } from "@/lib/pos/payment-match";
 import { priceSale, toCents } from "@/lib/pos/pricing";
 import { InsufficientStockError, purgeExpiredHolds, reserveStock } from "@/lib/pos/stock-holds";
@@ -219,6 +220,16 @@ export async function createPosSale(
       { timeout: 15_000 },
     );
 
+    posLog("sale.started", {
+      order: order.orderNumber,
+      method: paymentMethod,
+      total: price.totalCents / 100,
+      items: lines.reduce((sum, line) => sum + line.quantity, 0),
+      discount: discount?.name,
+      by: order.posSoldBy,
+      hold: `${holdMinutes}m`,
+    });
+
     return {
       orderId: order.id,
       orderNumber: order.orderNumber,
@@ -229,6 +240,7 @@ export async function createPosSale(
     };
   } catch (error) {
     if (error instanceof InsufficientStockError) {
+      posLog("sale.refused", { method: paymentMethod, reason: "out of stock", by: input.soldBy?.trim() });
       throw new PosSaleError(
         "insufficient_stock",
         "Not enough stock: someone else may be selling the same item",
@@ -353,8 +365,11 @@ function toSaleView(order: SaleRow) {
   };
 }
 
-export async function cancelSale({ db }: { db: PrismaClient }, orderId: string) {
-  await db.$transaction(async (tx) => {
+/** Why a sale was cancelled, for the step log. */
+export type CancelReason = "staff" | "expired" | "failed" | "payment-cancelled";
+
+export async function cancelSale({ db }: { db: PrismaClient }, orderId: string, reason: CancelReason = "staff") {
+  const cancelled = await db.$transaction(async (tx) => {
     const { count } = await tx.order.updateMany({
       where: { id: orderId, channel: "pos", status: "PENDING", stripePaymentIntentId: null },
       data: { status: "CANCELLED" },
@@ -370,7 +385,15 @@ export async function cancelSale({ db }: { db: PrismaClient }, orderId: string) 
     }
 
     await tx.stockHold.deleteMany({ where: { orderId } });
+
+    return count > 0;
   });
+
+  if (cancelled) {
+    const order = await db.order.findUnique({ where: { id: orderId }, select: { orderNumber: true } });
+
+    posLog("cancelled", { order: order?.orderNumber ?? orderId, reason });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -429,11 +452,17 @@ export async function markStripeAppSalePaid(
     chosenId,
   });
 
-  if (match.kind === "none") return { status: "not_found" };
+  if (match.kind === "none") {
+    posLog("stripe-app.no-payment", { order: order.orderNumber, total: totalCents / 100 });
+
+    return { status: "not_found" };
+  }
   if (match.kind === "invalid_choice") {
     throw new PosSaleError("invalid_choice", "That payment doesn't match this sale or is already used");
   }
   if (match.kind === "choose") {
+    posLog("stripe-app.choose", { order: order.orderNumber, matches: match.options.length });
+
     return {
       status: "choose",
       options: match.options.map(({ id, amount, created, cardBrand, last4 }) => ({ id, amount, created, cardBrand, last4 })),
@@ -478,11 +507,13 @@ export async function markStripeAppSalePaid(
     throw error;
   }
 
+  posLog("paid", { order: order.orderNumber, via: "mark-paid", payment: payment.id });
+
   if (deps.onPaid) {
     try {
       await deps.onPaid(orderId);
     } catch (error) {
-      console.error(`[pos] onPaid failed for ${order.orderNumber}:`, error);
+      posLogError("sanity-sync.failed", { order: order.orderNumber }, error);
     }
   }
 
@@ -525,12 +556,13 @@ async function ensureTransfer(
     });
 
     await deps.db.order.update({ where: { id: order.id }, data: { stripeTransferId: transfer.id } });
+    posLog("transfer.sent", { order: order.orderNumber, transfer: transfer.id, amount: amountCents / 100 });
 
     return { transferId: transfer.id };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
 
-    console.error(`[pos] Transfer failed for ${order.orderNumber}:`, message);
+    posLogError("transfer.failed", { order: order.orderNumber }, message);
 
     return { transferId: null, transferError: message };
   }
@@ -571,6 +603,7 @@ export async function refundStripeAppSale(
   try {
     await deps.payments.reverseTransfers({ orderId, orderNumber: order.orderNumber });
   } catch (error) {
+    posLogError("refund.failed", { order: order.orderNumber, step: "take back client share" }, error);
     throw new PosSaleError(
       "refund_failed",
       `Couldn't take back the client's share, so the card wasn't refunded: ${errorMessage(error)}`,
@@ -584,6 +617,7 @@ export async function refundStripeAppSale(
       await deps.payments.refund({ paymentIntentId: order.stripePaymentIntentId, orderId, orderNumber: order.orderNumber })
     ).id;
   } catch (error) {
+    posLogError("refund.failed", { order: order.orderNumber, step: "refund card" }, error);
     throw new PosSaleError("refund_failed", `Couldn't refund the card: ${errorMessage(error)}`);
   }
 
@@ -606,11 +640,13 @@ export async function refundStripeAppSale(
     return true;
   });
 
+  posLog("refunded", { order: order.orderNumber, refund: refundId, restocked });
+
   if (deps.onRefunded) {
     try {
       await deps.onRefunded(orderId);
     } catch (error) {
-      console.error(`[pos] onRefunded failed for ${order.orderNumber}:`, error);
+      posLogError("sanity-sync.failed", { order: order.orderNumber }, error);
     }
   }
 
