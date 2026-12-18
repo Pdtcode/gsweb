@@ -10,7 +10,7 @@ export interface SanityPrivacyReport {
   productsVisible: number;
   /** True when the website's client sees no unpublished drafts */
   draftsHidden: boolean;
-  /** Whether orders can be read with no key at all */
+  /** Whether orders (or the drop password) can be read with no key at all */
   ordersPublic: boolean | "unknown";
   problems: string[];
 }
@@ -41,13 +41,15 @@ export async function checkSanityPrivacy({
   let ordersPublic: boolean | "unknown";
 
   try {
-    ordersPublic = Number(await anonymous.fetch(`count(*[_type == "order"])`)) > 0;
+    ordersPublic = Number(await anonymous.fetch(`count(*[_type in ["order", "dropPassword"]])`)) > 0;
   } catch (error) {
     ordersPublic = "unknown";
     problems.push(`Couldn't check whether orders are public: ${error instanceof Error ? error.message : String(error)}`);
   }
 
-  if (ordersPublic === true) problems.push("Orders can be read without a key: make the dataset private");
+  if (ordersPublic === true) problems.push(
+      "Orders or the drop password can be read without a key: move them to private ids (POST /api/health/sanity/private-ids)",
+    );
   if (productsVisible === 0) {
     problems.push("The site sees no products: set SANITY_READ_TOKEN in Netlify (a Viewer token) and redeploy");
   }

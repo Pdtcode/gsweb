@@ -40,7 +40,9 @@ describe("the Sanity privacy health check", () => {
 
     expect(report.ok).toBe(false);
     expect(report.ordersPublic).toBe(true);
-    expect(report.problems).toContain("Orders can be read without a key: make the dataset private");
+    expect(report.problems).toContain(
+      "Orders or the drop password can be read without a key: move them to private ids (POST /api/health/sanity/private-ids)",
+    );
   });
 
   it("flags a site that can't see its products (dataset private, key missing or wrong)", async () => {

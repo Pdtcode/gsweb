@@ -3,6 +3,7 @@ import { createClient } from "@sanity/client";
 import { isValidSignature, SIGNATURE_HEADER_NAME } from "@sanity/webhook";
 
 import prisma from "@/lib/prismaClient";
+import { neonOrderIdFromDocId } from "@/lib/sanity-private-ids";
 
 const sanityClient = createClient({
   projectId: "arbp7h2s",
@@ -68,8 +69,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: "Status not changed" });
     }
 
-    // Extract order ID from Sanity _id (format: "order-{uuid}")
-    const orderId = webhook._id.replace("order-", "");
+    // Database order id from the Sanity _id ("orders.<id>", or the old "order-<id>")
+    const orderId = neonOrderIdFromDocId(webhook._id) ?? "";
     console.log(`Processing status change for order ${orderId}`);
 
     // Extract transaction time header for stale webhook detection

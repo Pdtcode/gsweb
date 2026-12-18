@@ -59,11 +59,11 @@ describe("order mapper", () => {
   it("upserts with createIfNotExists + set, never createOrReplace", async () => {
     const commit = vi.fn(async () => ({}));
     const tx = { createIfNotExists: vi.fn(() => tx), patch: vi.fn(() => tx), commit };
-    const client = { transaction: () => tx, createOrReplace: vi.fn() };
+    const client = { transaction: () => tx, createOrReplace: vi.fn(), getDocument: vi.fn(async () => undefined) };
 
     await upsertOrderInSanity(client as any, mapNeonOrderToSanity(order({ channel: "pos" })));
 
-    expect(tx.createIfNotExists).toHaveBeenCalledWith({ _id: "order-o1", _type: "order" });
+    expect(tx.createIfNotExists).toHaveBeenCalledWith({ _id: "orders.o1", _type: "order" });
     expect(client.createOrReplace).not.toHaveBeenCalled();
   });
 });

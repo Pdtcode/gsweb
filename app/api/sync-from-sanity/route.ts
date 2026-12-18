@@ -3,6 +3,7 @@ import { createClient } from "@sanity/client";
 
 import prisma from "@/lib/prismaClient";
 import { rejectWithoutSyncKey } from "@/lib/auth/sync-key";
+import { neonOrderIdFromDocId } from "@/lib/sanity-private-ids";
 
 const sanityClient = createClient({
   projectId: "arbp7h2s",
@@ -92,8 +93,8 @@ export async function POST(request: Request) {
     // Process each Sanity order
     for (const sanityOrder of sanityOrders) {
       try {
-        // Extract order ID from Sanity _id (format: "order-{uuid}")
-        const orderId = sanityOrder._id.replace("order-", "");
+        // Database order id from the Sanity _id ("orders.<id>", or the old "order-<id>")
+        const orderId = neonOrderIdFromDocId(sanityOrder._id) ?? "";
 
         // Check if order exists in database
         const existingOrder = await prisma.order.findUnique({

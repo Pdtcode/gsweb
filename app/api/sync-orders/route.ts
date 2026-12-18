@@ -4,6 +4,7 @@ import { createClient } from "@sanity/client";
 import prisma from "@/lib/prismaClient";
 import { rejectWithoutSyncKey } from "@/lib/auth/sync-key";
 import { mapNeonOrderToSanity, upsertOrderInSanity } from "@/lib/mappers/orderMapper";
+import { orderDocId } from "@/lib/sanity-private-ids";
 
 const sanityClient = createClient({
   projectId: "arbp7h2s",
@@ -130,7 +131,7 @@ export async function POST(request: Request) {
     }
 
     // After syncing all active orders, clean up orphaned Sanity documents
-    const activeNeonIds = new Set(orders.map(o => `order-${o.id}`));
+    const activeNeonIds = new Set(orders.map(o => orderDocId(o.id)));
     const sanityOrderIds = await sanityClient.fetch<string[]>('*[_type == "order"]._id');
     const orphanedIds = sanityOrderIds.filter(id => !activeNeonIds.has(id) && id !== 'order-sync-state');
 

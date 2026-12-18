@@ -85,4 +85,13 @@ describe("Sanity clients (the dataset is private)", () => {
 
     expect(exposed.map((f) => f.file)).toEqual([]);
   });
+
+  it("names Sanity orders only through lib/sanity-private-ids, so none land at a public id", () => {
+    // `order-<id>` was readable by anyone; orderDocId gives the private `orders.<id>`
+    const publicIds = files.filter(
+      (f) => f.file !== path.join("lib", "sanity-private-ids.ts") && /(^|[^\w])_id:\s*`order-\$\{|replace\(\s*["'`]order-/m.test(f.text),
+    );
+
+    expect(publicIds.map((f) => f.file)).toEqual([]);
+  });
 });

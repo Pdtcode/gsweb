@@ -7,6 +7,8 @@
 
 import type { SanityClient } from '@sanity/client';
 
+import { legacyOrderDocId, moveDocToId, orderDocId } from '@/lib/sanity-private-ids';
+
 /**
  * Type representing a Neon order with all required relations loaded.
  * Matches the Prisma query shape used by both dualSyncService and sync-orders route.
@@ -110,7 +112,8 @@ export function filterNullishValues<T extends Record<string, any>>(
  */
 export function mapNeonOrderToSanity(order: NeonOrderWithRelations) {
   const doc = {
-    _id: `order-${order.id}`,
+    // Dotted id: never readable without a key (lib/sanity-private-ids.ts)
+    _id: orderDocId(order.id),
     _type: 'order' as const,
     orderNumber: order.orderNumber,
     userId: order.userId,
@@ -174,12 +177,17 @@ export function mapNeonOrderToSanity(order: NeonOrderWithRelations) {
  * Only the mapped fields are set, so fields edited in the Studio that aren't
  * in Neon (admin notes, shipping carrier/tracking) survive a re-sync.
  * createOrReplace would wipe them.
+ *
+ * An order still at its old public id (`order-<id>`) is moved to its private
+ * id first, Studio-only fields and all.
  */
 export async function upsertOrderInSanity(
   client: SanityClient,
   doc: ReturnType<typeof mapNeonOrderToSanity>
 ) {
   const { _id, _type, ...fields } = doc;
+
+  await moveDocToId(client, legacyOrderDocId(_id.slice('orders.'.length)), _id);
   await client
     .transaction()
     .createIfNotExists({ _id, _type })
