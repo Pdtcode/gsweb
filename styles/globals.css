@@ -42,59 +42,6 @@ body {
   }
 }
 
-/* Dripping paint edge under the maroon "Life Sucks" homepage navbar.
-   Applied via the `navbar-drip` class (navbar.tsx, homepage only). The tile
-   in /public/nav-drip.svg repeats horizontally and hangs below the bar.
-
-   Animated via a clip-path transition so it plays in BOTH directions off the
-   theme toggle (a `.dark`-only keyframe couldn't reverse — it vanishes the
-   instant `.dark` is removed):
-   - base (light) = clipped away (top→bottom reveal collapsed), so light mode
-     shows no drip.
-   - `.dark` = fully revealed.
-   → dark: the paint runs DOWN into place (accelerating, gravity-ish ease) after
-     a 2.4s delay so it starts as the blackout → eye → tears → cloth-fade hero
-     sequence in new-arrivals-home.tsx is nearly settled.
-   → light: the transition runs in reverse — the drip retracts UP (bottom-first)
-     immediately (0 delay), with the mirrored/decelerating ease.
-   The box always exists (even in light) so the transition has something to
-   animate; it's just clipped to nothing there. */
-.navbar-drip::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  /* Overlap the bar by 1px so a fractional navbar height on mobile can't
-     leave a sub-pixel gap between the bar and the drips. The SVG's top row
-     is solid maroon, so the overlap is invisible. */
-  top: calc(100% - 1px);
-  height: 72px;
-  background: url("/nav-drip.svg") repeat-x left top;
-  pointer-events: none;
-  z-index: 30;
-  /* Keep the drip on its own persistent compositing layer. Without this, mobile
-     Chrome (Blink) discards the layer the instant the → light transition clips
-     the box to zero area (inset ... 100% ...) instead of animating the collapse,
-     so the drip snaps away rather than retracting up. will-change + a GPU-layer
-     hint make Chrome hold the layer and interpolate the clip-path both ways. */
-  will-change: clip-path;
-  transform: translateZ(0);
-  /* Light / retracted state + the → light (reverse) transition: immediate,
-     decelerating ease (the mirror of the → dark accelerating ease). */
-  -webkit-clip-path: inset(0 0 100% 0);
-  clip-path: inset(0 0 100% 0);
-  transition:
-    clip-path 0.8s cubic-bezier(0.1, 0.6, 0.5, 1) 0s,
-    -webkit-clip-path 0.8s cubic-bezier(0.1, 0.6, 0.5, 1) 0s;
-}
-.dark .navbar-drip::after {
-  -webkit-clip-path: inset(0 0 0 0);
-  clip-path: inset(0 0 0 0);
-  /* → dark: accelerating ease, delayed until the hero scene is nearly settled. */
-  transition-timing-function: cubic-bezier(0.5, 0, 0.9, 0.4);
-  transition-delay: 2s;
-}
-
 /* The product page's fixed buy bar must not cover the end of the page on phones */
 @media (max-width: 767px) {
   body:has(.product-buy-bar) footer {

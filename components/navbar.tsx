@@ -55,9 +55,6 @@ export const Navbar = () => {
           ? {
               base: clsx(
                 "!bg-[#621600] !backdrop-blur-none !overflow-visible",
-                // Drop the drips while the mobile menu is open so they don't
-                // overlap the dropdown; they return when it closes.
-                !isMenuOpen && "navbar-drip",
                 fontDokdo.className,
               ),
             }
