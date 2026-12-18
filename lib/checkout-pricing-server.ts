@@ -1,4 +1,4 @@
-import { createClient } from "@sanity/client";
+import { sanityLiveReadClient } from "@/lib/sanity-read";
 
 import { promoCodeByCodeQuery } from "@/lib/queries";
 import type { PromoCode } from "@/lib/promo";
@@ -6,12 +6,7 @@ import type { PromoCode } from "@/lib/promo";
 // Checkout reads prices and promo codes straight from Sanity's API, not the
 // CDN (which can be ~60 s stale), so a customer is charged what the Studio says
 // right now — whatever their localStorage cart remembers.
-const sanityClient = createClient({
-  projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!,
-  dataset: process.env.NEXT_PUBLIC_SANITY_DATASET!,
-  useCdn: false,
-  apiVersion: "2023-05-03",
-});
+const sanityClient = sanityLiveReadClient;
 
 /**
  * Current Sanity price for each cart product id. A cart line's id is the

@@ -1,8 +1,3 @@
-import { createClient } from '@sanity/client'
-
-export const client = createClient({
-  projectId: 'arbp7h2s',
-  dataset: 'production',
-  useCdn: true,
-  apiVersion: '2023-05-03',
-})
+// The website's Sanity reads (server only), with a key and published documents
+// only, so they keep working with the dataset private. See lib/sanity-read.ts.
+export { sanityReadClient as client } from '@/lib/sanity-read'

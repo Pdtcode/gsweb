@@ -1,13 +1,8 @@
-import { createClient } from "@sanity/client";
+import { sanityLiveReadClient } from "@/lib/sanity-read";
 
 import { isCampaignLive, SPEND_CAMPAIGN_QUERY, type SpendCampaign } from "@/lib/spend-campaign";
 
-const sanityClient = createClient({
-  projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!,
-  dataset: process.env.NEXT_PUBLIC_SANITY_DATASET!,
-  useCdn: false,
-  apiVersion: "2023-05-03",
-});
+const sanityClient = sanityLiveReadClient;
 
 /**
  * The live Spend & Save campaign, or null when it is off, outside its dates,

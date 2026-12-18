@@ -5,8 +5,6 @@ import Link from "next/link";
 
 import VideoBackground from "@/components/video-background";
 import VideoPreloader from "@/components/video-preloader";
-import { client } from "@/sanity/lib/client";
-import { activeDropSettingsQuery } from "@/lib/queries";
 import { InstagramIcon } from "@/components/icons";
 import CircularTextSpinner from "@/components/circular-text-spinner";
 
@@ -56,7 +54,10 @@ export default function DropShell({
         debugLog("Fetching drop settings...");
 
         // Use the predefined query from queries.ts
-        const settings = await client.fetch(activeDropSettingsQuery);
+        const content = await fetch("/api/drop/content");
+
+        if (!content.ok) throw new Error(`Drop content: ${content.status}`);
+        const { settings } = await content.json();
 
         debugLog("Drop settings received", settings);
 

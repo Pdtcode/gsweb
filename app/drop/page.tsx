@@ -7,11 +7,6 @@ import Link from "next/link";
 
 import CircularTextSpinner from "@/components/circular-text-spinner";
 import VideoPreloader from "@/components/video-preloader";
-import { client } from "@/sanity/lib/client";
-import {
-  activeDropSettingsQuery,
-  dropExclusiveProductsQuery,
-} from "@/lib/queries";
 import { urlForImage } from "@/sanity/lib/image";
 import { Product } from "@/types";
 
@@ -51,10 +46,10 @@ export default function DropPage() {
         // After checking auth, fetch drop settings and exclusive products
         try {
           // Use the predefined query from queries.ts
-          const [settings, exclusiveProducts] = await Promise.all([
-            client.fetch(activeDropSettingsQuery),
-            client.fetch(dropExclusiveProductsQuery),
-          ]);
+          const content = await fetch("/api/drop/content");
+
+          if (!content.ok) throw new Error(`Drop content: ${content.status}`);
+          const { settings, exclusiveProducts } = await content.json();
 
           console.log("Drop page settings:", settings);
           console.log("Drop exclusive products:", exclusiveProducts);
