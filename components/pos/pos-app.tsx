@@ -739,12 +739,14 @@ function SellScreen({
           <div className="relative w-full max-w-sm rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl dark:bg-neutral-900 sm:rounded-xl">
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-neutral-300 sm:hidden" />
             <div className="mb-4 flex items-center gap-3">
-              {picking.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img alt="" className="h-16 w-16 shrink-0 rounded-lg border border-neutral-200 object-cover" src={picking.image} />
-              ) : (
-                <div className="h-16 w-16 shrink-0 rounded-lg bg-neutral-100" />
-              )}
+              {/* Products with colours show a photo on each colour row instead */}
+              {colorways(picking).length <= 1 &&
+                (picking.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img alt="" className="h-16 w-16 shrink-0 rounded-lg border border-neutral-200 object-cover" src={picking.image} />
+                ) : (
+                  <div className="h-16 w-16 shrink-0 rounded-lg bg-neutral-100" />
+                ))}
               <div className="min-w-0 flex-1">
                 <h3 className="line-clamp-2 font-semibold leading-tight" id="pos-picking-name">
                   {picking.name}
@@ -1801,27 +1803,77 @@ interface ManagedProduct {
   variants: Array<{ variantId: string; sku: string; label: string; stock: number; held: number }>;
 }
 
+interface ArchivedProduct {
+  archiveId: string;
+  productId: string;
+  name: string;
+  scope: "pos" | "everywhere";
+  archivedAt: string;
+  archivedBy: string | null;
+  stock: number;
+}
+
 function ProductsPanel({ onError, onSignedOut }: { onError: (message: string | null) => void; onSignedOut: () => void }) {
   const [products, setProducts] = useState<ManagedProduct[] | null>(null);
+  const [archived, setArchived] = useState<ArchivedProduct[]>([]);
   const [query, setQuery] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const [list, removed] = await Promise.all([
+      api<{ products: ManagedProduct[] }>("/api/pos/manage"),
+      api<{ archived: ArchivedProduct[] }>("/api/pos/manage/products"),
+    ]);
+
+    if (list.status === 401 || removed.status === 401) return onSignedOut();
+    if (!list.ok) return onError(list.body.error || "Couldn't load products");
+    setProducts(list.body.products);
+    if (removed.ok) setArchived(removed.body.archived);
+  }, [onError, onSignedOut]);
 
   useEffect(() => {
-    (async () => {
-      const res = await api<{ products: ManagedProduct[] }>("/api/pos/manage");
-
-      if (res.status === 401) return onSignedOut();
-      if (!res.ok) return onError(res.body.error || "Couldn't load products");
-      setProducts(res.body.products);
-    })();
-  }, [onError, onSignedOut]);
+    load();
+  }, [load]);
 
   const update = (slug: string, change: (product: ManagedProduct) => ManagedProduct) =>
     setProducts((list) => list?.map((product) => (product.slug === slug ? change(product) : product)) ?? null);
+
+  const changed = async (message: string) => {
+    setNotice(message);
+    await load();
+  };
 
   const shown = (products ?? []).filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
     <div className="flex flex-col gap-3">
+      {adding ? (
+        <AddProductForm
+          onCancel={() => setAdding(false)}
+          onCreated={async (name) => {
+            setAdding(false);
+            await changed(`${name} added. It's on the POS now, and hidden from the website until you show it in the Studio.`);
+          }}
+          onSignedOut={onSignedOut}
+        />
+      ) : (
+        <button
+          className="self-start rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white dark:bg-white dark:text-neutral-900"
+          type="button"
+          onClick={() => {
+            setNotice(null);
+            setAdding(true);
+          }}
+        >
+          + Add product
+        </button>
+      )}
+      {notice && (
+        <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-950 dark:text-green-300" role="status">
+          {notice}
+        </p>
+      )}
       <input
         aria-label="Search products"
         className="rounded-lg border border-neutral-300 bg-transparent px-3 py-2 dark:border-neutral-700"
@@ -1832,25 +1884,256 @@ function ProductsPanel({ onError, onSignedOut }: { onError: (message: string | n
       />
       {!products && <p className="text-sm text-neutral-500">Loading…</p>}
       {shown.map((product) => (
-        <ManagedProductCard key={product.slug} product={product} update={update} onSignedOut={onSignedOut} />
+        <ManagedProductCard
+          key={product.slug}
+          product={product}
+          update={update}
+          onRemoved={(scope) =>
+            changed(
+              `${product.name} removed from the POS${scope === "everywhere" ? " and the online store" : ""}. Restore it below any time.`,
+            )
+          }
+          onSignedOut={onSignedOut}
+        />
       ))}
       <p className="text-xs text-neutral-500">
         Stock changes are logged in the Studio (Store Setup → Inventory Log), where they can be undone. Prices change on the
         website too.
       </p>
+      {archived.length > 0 && (
+        <RemovedProducts
+          archived={archived}
+          onRestored={(name) => changed(`${name} is back on the POS.`)}
+          onSignedOut={onSignedOut}
+        />
+      )}
     </div>
+  );
+}
+
+function RemovedProducts({
+  archived,
+  onRestored,
+  onSignedOut,
+}: {
+  archived: ArchivedProduct[];
+  onRestored: (name: string) => void;
+  onSignedOut: () => void;
+}) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const restore = async (entry: ArchivedProduct) => {
+    setBusy(entry.archiveId);
+    setProblem(null);
+    const res = await api("/api/pos/manage/products/restore", {
+      method: "POST",
+      body: JSON.stringify({ archiveId: entry.archiveId }),
+    });
+
+    setBusy(null);
+    if (res.status === 401) return onSignedOut();
+    if (!res.ok) return setProblem(res.body.error || "Couldn't restore it");
+    onRestored(entry.name);
+  };
+
+  return (
+    <section className="mt-4 flex flex-col gap-2">
+      <h3 className="text-sm font-semibold">Removed products ({archived.length})</h3>
+      <p className="text-xs text-neutral-500">Archived, not deleted: their stock and past sales are kept.</p>
+      {problem && (
+        <p className="text-sm text-red-700 dark:text-red-400" role="alert">
+          {problem}
+        </p>
+      )}
+      <ul className="flex flex-col gap-2">
+        {archived.map((entry) => (
+          <li key={entry.archiveId} className="flex items-center gap-3 rounded-lg border border-dashed border-neutral-300 p-3 text-sm dark:border-neutral-700">
+            <span className="flex-1">
+              <span className="font-medium">{entry.name}</span>
+              <span className="block text-xs text-neutral-500">
+                {entry.scope === "everywhere" ? "Off the POS and the website" : "Off the POS only"} · removed{" "}
+                {new Date(entry.archivedAt).toLocaleDateString([], { dateStyle: "medium" })}
+                {entry.archivedBy ? ` by ${entry.archivedBy}` : ""} · {entry.stock} in stock
+              </span>
+            </span>
+            <button
+              className="rounded-lg border border-neutral-300 px-3 py-2 font-semibold disabled:opacity-40 dark:border-neutral-700"
+              disabled={busy !== null}
+              type="button"
+              onClick={() => restore(entry)}
+            >
+              {busy === entry.archiveId ? "Restoring…" : "Restore"}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// "Black, cream" → ["Black", "Cream"], without repeats
+const parseList = (text: string) => {
+  const seen = new Set<string>();
+
+  return text
+    .split(",")
+    .map((item) => item.trim().replace(/\s+/g, " "))
+    .filter((item) => item && !seen.has(item.toLowerCase()) && seen.add(item.toLowerCase()))
+    .map((item) => item[0].toUpperCase() + item.slice(1));
+};
+
+const SIZE_PRESETS = ["S, M, L, XL", "S, M, L, XL, XXL", "One Size"];
+
+function AddProductForm({
+  onCancel,
+  onCreated,
+  onSignedOut,
+}: {
+  onCancel: () => void;
+  onCreated: (name: string) => void;
+  onSignedOut: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const [colorText, setColorText] = useState("");
+  const [sizeText, setSizeText] = useState("");
+  const [stock, setStock] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const colors = parseList(colorText);
+  const sizes = parseList(sizeText);
+  const rows = (colors.length ? colors : [undefined]).flatMap((color) =>
+    (sizes.length ? sizes : [undefined]).map((size) => ({ color, size, key: `${color ?? ""}|${size ?? ""}` })),
+  );
+  const priceCents = Math.round(Number(price) * 100);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setProblem(null);
+    const res = await api<{ name: string }>("/api/pos/manage/products", {
+      method: "POST",
+      body: JSON.stringify({
+        name,
+        priceCents,
+        variants: rows.map((row) => ({ color: row.color, size: row.size, stock: Number(stock[row.key] || 0) })),
+      }),
+    });
+
+    setBusy(false);
+    if (res.status === 401) return onSignedOut();
+    if (!res.ok) return setProblem(res.body.error || "Couldn't add the product");
+    onCreated(res.body.name);
+  };
+
+  const field = "rounded-lg border border-neutral-300 bg-transparent px-3 py-2 dark:border-neutral-700";
+
+  return (
+    <form className="flex flex-col gap-3 rounded-lg border border-neutral-300 p-3 dark:border-neutral-700" onSubmit={submit}>
+      <h3 className="font-semibold">New product</h3>
+      <label className="flex flex-col gap-1 text-sm">
+        Name
+        <input className={field} maxLength={80} required value={name} onChange={(event) => setName(event.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Price ($)
+        <input
+          className={field}
+          inputMode="decimal"
+          min="0.01"
+          required
+          step="0.01"
+          type="number"
+          value={price}
+          onChange={(event) => setPrice(event.target.value)}
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Colours <span className="text-xs text-neutral-500">optional, comma-separated, one word each (e.g. Black, Cream, Light-Blue)</span>
+        <input className={field} placeholder="No colours" value={colorText} onChange={(event) => setColorText(event.target.value)} />
+      </label>
+      <div className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1" htmlFor="new-product-sizes">
+          Sizes <span className="text-xs text-neutral-500">optional, comma-separated</span>
+        </label>
+        <input
+          className={field}
+          id="new-product-sizes"
+          placeholder="No sizes"
+          value={sizeText}
+          onChange={(event) => setSizeText(event.target.value)}
+        />
+        <div className="flex flex-wrap gap-2">
+          {SIZE_PRESETS.map((preset) => (
+            <button
+              key={preset}
+              className="rounded-full border border-neutral-300 px-3 py-1 text-xs dark:border-neutral-700"
+              type="button"
+              onClick={() => setSizeText(preset)}
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
+      </div>
+      <fieldset className="flex flex-col gap-2 text-sm">
+        <legend className="mb-1">Starting stock</legend>
+        {rows.map((row) => (
+          <label key={row.key} className="flex items-center gap-3">
+            <span className="flex-1">{[row.color, row.size].filter(Boolean).join(" ") || "In stock"}</span>
+            <input
+              aria-label={`Starting stock ${[row.color, row.size].filter(Boolean).join(" ")}`}
+              className="w-20 rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+              inputMode="numeric"
+              min="0"
+              placeholder="0"
+              step="1"
+              type="number"
+              value={stock[row.key] ?? ""}
+              onChange={(event) => setStock((all) => ({ ...all, [row.key]: event.target.value }))}
+            />
+          </label>
+        ))}
+      </fieldset>
+      <p className="text-xs text-neutral-500">
+        It goes on the POS straight away and stays hidden from the website. Add photos and show it online in the Studio.
+      </p>
+      {problem && (
+        <p className="text-sm text-red-700 dark:text-red-400" role="alert">
+          {problem}
+        </p>
+      )}
+      <div className="flex gap-3">
+        <button
+          className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-neutral-900"
+          disabled={busy || name.trim().length < 2 || !(priceCents > 0)}
+          type="submit"
+        >
+          {busy ? "Adding…" : "Add product"}
+        </button>
+        <button className="rounded-lg border border-neutral-300 px-4 py-2 text-sm dark:border-neutral-700" type="button" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }
 
 function ManagedProductCard({
   product,
   update,
+  onRemoved,
   onSignedOut,
 }: {
   product: ManagedProduct;
   update: (slug: string, change: (product: ManagedProduct) => ManagedProduct) => void;
+  onRemoved: (scope: "pos" | "everywhere") => void;
   onSignedOut: () => void;
 }) {
+  const [removing, setRemoving] = useState(false);
+  const [scope, setScope] = useState<"pos" | "everywhere">("pos");
   const [price, setPrice] = useState(product.priceCents === null ? "" : (product.priceCents / 100).toFixed(2));
   const [stock, setStock] = useState<Record<string, string>>(() =>
     Object.fromEntries(product.variants.map((v) => [v.sku, String(v.stock)])),
@@ -1914,6 +2197,21 @@ function ManagedProductCard({
     setMessage(problems.length > 0 ? { tone: "error", text: problems.join(" ") } : { tone: "ok", text: saved > 0 ? "Saved" : "" });
   };
 
+  const remove = async () => {
+    setBusy(true);
+    setMessage(null);
+    const res = await api("/api/pos/manage/products/remove", {
+      method: "POST",
+      body: JSON.stringify({ productId: product.productId, scope }),
+    });
+
+    setBusy(false);
+    if (res.status === 401) return onSignedOut();
+    if (!res.ok) return setMessage({ tone: "error", text: res.body.error || "Couldn't remove it" });
+    setRemoving(false);
+    onRemoved(scope);
+  };
+
   return (
     <section className="rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
       <div className="flex items-center gap-3">
@@ -1969,6 +2267,17 @@ function ManagedProductCard({
         >
           {busy ? "Saving…" : "Save"}
         </button>
+        <button
+          className="ml-auto rounded-lg px-3 py-2 text-sm text-red-700 disabled:opacity-40 dark:text-red-400"
+          disabled={busy}
+          type="button"
+          onClick={() => {
+            setMessage(null);
+            setRemoving((open) => !open);
+          }}
+        >
+          Remove…
+        </button>
         {message?.text && (
           <p
             className={`text-sm ${message.tone === "ok" ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}
@@ -1978,6 +2287,44 @@ function ManagedProductCard({
           </p>
         )}
       </div>
+      {removing && (
+        <div className="mt-3 flex flex-col gap-2 rounded-lg bg-red-50 p-3 text-sm dark:bg-red-950/40">
+          <p className="font-semibold">Remove {product.name}?</p>
+          <label className="flex items-center gap-2">
+            <input checked={scope === "pos"} name={`scope-${product.slug}`} type="radio" onChange={() => setScope("pos")} />
+            From the POS only (stays on the website)
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              checked={scope === "everywhere"}
+              name={`scope-${product.slug}`}
+              type="radio"
+              onChange={() => setScope("everywhere")}
+            />
+            From the POS and the online store
+          </label>
+          <p className="text-xs text-neutral-600 dark:text-neutral-400">
+            Nothing is deleted: it&apos;s archived with its stock and past sales, and you can restore it any time.
+          </p>
+          <div className="flex gap-3">
+            <button
+              className="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white disabled:opacity-40"
+              disabled={busy}
+              type="button"
+              onClick={remove}
+            >
+              {busy ? "Removing…" : "Remove"}
+            </button>
+            <button
+              className="rounded-lg border border-neutral-300 px-4 py-2 dark:border-neutral-700"
+              type="button"
+              onClick={() => setRemoving(false)}
+            >
+              Keep it
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

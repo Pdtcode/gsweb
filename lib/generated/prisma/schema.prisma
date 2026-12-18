@@ -109,6 +109,7 @@ model Product {
   OrderItem      OrderItem[]
   Drop           Drop?            @relation(fields: [dropId], references: [id])
   ProductVariant ProductVariant[]
+  ProductArchive ProductArchive[]
 }
 
 model ProductVariant {
@@ -170,4 +171,25 @@ enum OrderStatus {
   SHIPPED
   DELIVERED
   CANCELLED
+}
+
+// A product removed in the POS Admin. The Product row itself stays (orders and
+// stock point at it); an open entry (restoredAt null) hides it from the POS,
+// and with scope "everywhere" it's also switched off in the store. Restore
+// closes the entry. At most one open entry per product (partial unique index
+// in the migration).
+model ProductArchive {
+  id         String    @id @default(uuid())
+  productId  String
+  /// "pos" (POS only) or "everywhere" (POS and online store)
+  scope      String
+  /// Name, slug, price and each variant's stock when it was removed
+  snapshot   Json
+  archivedAt DateTime  @default(now())
+  archivedBy String?
+  restoredAt DateTime?
+  restoredBy String?
+  Product    Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, restoredAt])
 }

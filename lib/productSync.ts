@@ -1,5 +1,7 @@
 import { createClient } from "@sanity/client";
 
+import { parseOption } from "@/lib/variant-options";
+
 import prisma from "@/lib/prismaClient";
 
 /**
@@ -29,26 +31,6 @@ export interface ProductSyncResult {
   currentStock?: number;
   sanityQuantity?: number;
   error?: string;
-}
-
-// Variant options are stored as "White Medium" (Color variants: colour first)
-// or "Medium" (Size variants). Checkout looks variants up by these values.
-function parseOption(variantName: string | undefined, option: string) {
-  if (variantName === "Color") {
-    const parts = option.split(" ");
-
-    if (parts.length >= 2) {
-      return { color: parts[0], size: parts.slice(1).join(" ") };
-    }
-
-    return { color: option, size: "One Size" };
-  }
-
-  if (variantName === "Size") {
-    return { size: option, color: "Size" };
-  }
-
-  return { size: option, color: variantName || "Default" };
 }
 
 function mainImageUrl(sanityProduct: any): string[] {

@@ -35,7 +35,7 @@ export function createTestDb(): PrismaClient {
 /** Empties every table the tests write to. */
 export async function resetDb(db: PrismaClient) {
   await db.$executeRawUnsafe(
-    `TRUNCATE "StockHold", "WebhookLog", "OrderItem", "Order", "ProductVariant", "Product", "User" CASCADE`,
+    `TRUNCATE "ProductArchive", "StockHold", "WebhookLog", "OrderItem", "Order", "ProductVariant", "Product", "User" CASCADE`,
   );
 }
 

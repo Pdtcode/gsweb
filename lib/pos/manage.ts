@@ -37,7 +37,8 @@ export async function listManagedProducts({
   now?: () => Date;
 }): Promise<ManagedProduct[]> {
   const products = await db.product.findMany({
-    where: { isActive: true, ProductVariant: { some: {} } },
+    // Not removed in the POS Admin (an open ProductArchive entry, lib/pos/products.ts)
+    where: { isActive: true, ProductVariant: { some: {} }, ProductArchive: { none: { restoredAt: null } } },
     include: { ProductVariant: true },
     orderBy: { name: "asc" },
   });

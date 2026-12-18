@@ -43,7 +43,10 @@ export type PosErrorCode =
   | "reader_failed"
   | "receipt_failed"
   | "stock_changed"
-  | "discount_not_applicable";
+  | "discount_not_applicable"
+  | "product_not_found"
+  | "product_exists"
+  | "product_failed";
 
 const STATUS: Record<PosErrorCode, number> = {
   bad_request: 400,
@@ -64,6 +67,9 @@ const STATUS: Record<PosErrorCode, number> = {
   receipt_failed: 502,
   stock_changed: 409,
   discount_not_applicable: 409,
+  product_not_found: 404,
+  product_exists: 409,
+  product_failed: 502,
 };
 
 export class PosSaleError extends Error {
@@ -139,10 +145,23 @@ export async function createPosSale(
 
   const variants = await deps.db.productVariant.findMany({
     where: { id: { in: lines.map((line) => line.variantId) } },
-    include: { Product: { select: { id: true, slug: true, name: true, isActive: true } } },
+    include: {
+      Product: {
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          isActive: true,
+          // Removed in the POS Admin (lib/pos/products.ts): not for sale at the till
+          ProductArchive: { where: { restoredAt: null }, select: { id: true } },
+        },
+      },
+    },
   });
   const byId = new Map(variants.map((v) => [v.id, v]));
-  const unknown = lines.filter((line) => !byId.get(line.variantId)?.Product.isActive);
+  const forSale = (product: { isActive: boolean; ProductArchive: unknown[] } | undefined) =>
+    Boolean(product?.isActive && product.ProductArchive.length === 0);
+  const unknown = lines.filter((line) => !forSale(byId.get(line.variantId)?.Product));
 
   if (unknown.length > 0) {
     throw new PosSaleError("unknown_item", "An item in this sale is no longer for sale", {

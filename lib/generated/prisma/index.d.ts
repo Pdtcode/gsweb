@@ -53,6 +53,11 @@ export type User = $Result.DefaultSelection<Prisma.$UserPayload>
  * 
  */
 export type WebhookLog = $Result.DefaultSelection<Prisma.$WebhookLogPayload>
+/**
+ * Model ProductArchive
+ * 
+ */
+export type ProductArchive = $Result.DefaultSelection<Prisma.$ProductArchivePayload>
 
 /**
  * Enums
@@ -278,6 +283,16 @@ export class PrismaClient<
     * ```
     */
   get webhookLog(): Prisma.WebhookLogDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.productArchive`: Exposes CRUD operations for the **ProductArchive** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more ProductArchives
+    * const productArchives = await prisma.productArchive.findMany()
+    * ```
+    */
+  get productArchive(): Prisma.ProductArchiveDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -725,7 +740,8 @@ export namespace Prisma {
     ProductVariant: 'ProductVariant',
     StockHold: 'StockHold',
     User: 'User',
-    WebhookLog: 'WebhookLog'
+    WebhookLog: 'WebhookLog',
+    ProductArchive: 'ProductArchive'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -744,7 +760,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "drop" | "order" | "orderItem" | "product" | "productVariant" | "stockHold" | "user" | "webhookLog"
+      modelProps: "drop" | "order" | "orderItem" | "product" | "productVariant" | "stockHold" | "user" | "webhookLog" | "productArchive"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1340,6 +1356,80 @@ export namespace Prisma {
           }
         }
       }
+      ProductArchive: {
+        payload: Prisma.$ProductArchivePayload<ExtArgs>
+        fields: Prisma.ProductArchiveFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ProductArchiveFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductArchivePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ProductArchiveFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductArchivePayload>
+          }
+          findFirst: {
+            args: Prisma.ProductArchiveFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductArchivePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ProductArchiveFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductArchivePayload>
+          }
+          findMany: {
+            args: Prisma.ProductArchiveFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductArchivePayload>[]
+          }
+          create: {
+            args: Prisma.ProductArchiveCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductArchivePayload>
+          }
+          createMany: {
+            args: Prisma.ProductArchiveCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ProductArchiveCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductArchivePayload>[]
+          }
+          delete: {
+            args: Prisma.ProductArchiveDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductArchivePayload>
+          }
+          update: {
+            args: Prisma.ProductArchiveUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductArchivePayload>
+          }
+          deleteMany: {
+            args: Prisma.ProductArchiveDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ProductArchiveUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ProductArchiveUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductArchivePayload>[]
+          }
+          upsert: {
+            args: Prisma.ProductArchiveUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductArchivePayload>
+          }
+          aggregate: {
+            args: Prisma.ProductArchiveAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateProductArchive>
+          }
+          groupBy: {
+            args: Prisma.ProductArchiveGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ProductArchiveGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ProductArchiveCountArgs<ExtArgs>
+            result: $Utils.Optional<ProductArchiveCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -1432,6 +1522,7 @@ export namespace Prisma {
     stockHold?: StockHoldOmit
     user?: UserOmit
     webhookLog?: WebhookLogOmit
+    productArchive?: ProductArchiveOmit
   }
 
   /* Types for Logging */
@@ -1608,11 +1699,13 @@ export namespace Prisma {
   export type ProductCountOutputType = {
     OrderItem: number
     ProductVariant: number
+    ProductArchive: number
   }
 
   export type ProductCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     OrderItem?: boolean | ProductCountOutputTypeCountOrderItemArgs
     ProductVariant?: boolean | ProductCountOutputTypeCountProductVariantArgs
+    ProductArchive?: boolean | ProductCountOutputTypeCountProductArchiveArgs
   }
 
   // Custom InputTypes
@@ -1638,6 +1731,13 @@ export namespace Prisma {
    */
   export type ProductCountOutputTypeCountProductVariantArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: ProductVariantWhereInput
+  }
+
+  /**
+   * ProductCountOutputType without action
+   */
+  export type ProductCountOutputTypeCountProductArchiveArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ProductArchiveWhereInput
   }
 
 
@@ -5824,6 +5924,7 @@ export namespace Prisma {
     OrderItem?: boolean | Product$OrderItemArgs<ExtArgs>
     Drop?: boolean | Product$DropArgs<ExtArgs>
     ProductVariant?: boolean | Product$ProductVariantArgs<ExtArgs>
+    ProductArchive?: boolean | Product$ProductArchiveArgs<ExtArgs>
     _count?: boolean | ProductCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["product"]>
 
@@ -5879,6 +5980,7 @@ export namespace Prisma {
     OrderItem?: boolean | Product$OrderItemArgs<ExtArgs>
     Drop?: boolean | Product$DropArgs<ExtArgs>
     ProductVariant?: boolean | Product$ProductVariantArgs<ExtArgs>
+    ProductArchive?: boolean | Product$ProductArchiveArgs<ExtArgs>
     _count?: boolean | ProductCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type ProductIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5894,6 +5996,7 @@ export namespace Prisma {
       OrderItem: Prisma.$OrderItemPayload<ExtArgs>[]
       Drop: Prisma.$DropPayload<ExtArgs> | null
       ProductVariant: Prisma.$ProductVariantPayload<ExtArgs>[]
+      ProductArchive: Prisma.$ProductArchivePayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -6305,6 +6408,7 @@ export namespace Prisma {
     OrderItem<T extends Product$OrderItemArgs<ExtArgs> = {}>(args?: Subset<T, Product$OrderItemArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     Drop<T extends Product$DropArgs<ExtArgs> = {}>(args?: Subset<T, Product$DropArgs<ExtArgs>>): Prisma__DropClient<$Result.GetResult<Prisma.$DropPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     ProductVariant<T extends Product$ProductVariantArgs<ExtArgs> = {}>(args?: Subset<T, Product$ProductVariantArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    ProductArchive<T extends Product$ProductArchiveArgs<ExtArgs> = {}>(args?: Subset<T, Product$ProductArchiveArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductArchivePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6806,6 +6910,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: ProductVariantScalarFieldEnum | ProductVariantScalarFieldEnum[]
+  }
+
+  /**
+   * Product.ProductArchive
+   */
+  export type Product$ProductArchiveArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductArchive
+     */
+    select?: ProductArchiveSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductArchive
+     */
+    omit?: ProductArchiveOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductArchiveInclude<ExtArgs> | null
+    where?: ProductArchiveWhereInput
+    orderBy?: ProductArchiveOrderByWithRelationInput | ProductArchiveOrderByWithRelationInput[]
+    cursor?: ProductArchiveWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ProductArchiveScalarFieldEnum | ProductArchiveScalarFieldEnum[]
   }
 
   /**
@@ -11290,6 +11418,1105 @@ export namespace Prisma {
 
 
   /**
+   * Model ProductArchive
+   */
+
+  export type AggregateProductArchive = {
+    _count: ProductArchiveCountAggregateOutputType | null
+    _min: ProductArchiveMinAggregateOutputType | null
+    _max: ProductArchiveMaxAggregateOutputType | null
+  }
+
+  export type ProductArchiveMinAggregateOutputType = {
+    id: string | null
+    productId: string | null
+    scope: string | null
+    archivedAt: Date | null
+    archivedBy: string | null
+    restoredAt: Date | null
+    restoredBy: string | null
+  }
+
+  export type ProductArchiveMaxAggregateOutputType = {
+    id: string | null
+    productId: string | null
+    scope: string | null
+    archivedAt: Date | null
+    archivedBy: string | null
+    restoredAt: Date | null
+    restoredBy: string | null
+  }
+
+  export type ProductArchiveCountAggregateOutputType = {
+    id: number
+    productId: number
+    scope: number
+    snapshot: number
+    archivedAt: number
+    archivedBy: number
+    restoredAt: number
+    restoredBy: number
+    _all: number
+  }
+
+
+  export type ProductArchiveMinAggregateInputType = {
+    id?: true
+    productId?: true
+    scope?: true
+    archivedAt?: true
+    archivedBy?: true
+    restoredAt?: true
+    restoredBy?: true
+  }
+
+  export type ProductArchiveMaxAggregateInputType = {
+    id?: true
+    productId?: true
+    scope?: true
+    archivedAt?: true
+    archivedBy?: true
+    restoredAt?: true
+    restoredBy?: true
+  }
+
+  export type ProductArchiveCountAggregateInputType = {
+    id?: true
+    productId?: true
+    scope?: true
+    snapshot?: true
+    archivedAt?: true
+    archivedBy?: true
+    restoredAt?: true
+    restoredBy?: true
+    _all?: true
+  }
+
+  export type ProductArchiveAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ProductArchive to aggregate.
+     */
+    where?: ProductArchiveWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ProductArchives to fetch.
+     */
+    orderBy?: ProductArchiveOrderByWithRelationInput | ProductArchiveOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ProductArchiveWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ProductArchives from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ProductArchives.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned ProductArchives
+    **/
+    _count?: true | ProductArchiveCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ProductArchiveMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ProductArchiveMaxAggregateInputType
+  }
+
+  export type GetProductArchiveAggregateType<T extends ProductArchiveAggregateArgs> = {
+        [P in keyof T & keyof AggregateProductArchive]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateProductArchive[P]>
+      : GetScalarType<T[P], AggregateProductArchive[P]>
+  }
+
+
+
+
+  export type ProductArchiveGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ProductArchiveWhereInput
+    orderBy?: ProductArchiveOrderByWithAggregationInput | ProductArchiveOrderByWithAggregationInput[]
+    by: ProductArchiveScalarFieldEnum[] | ProductArchiveScalarFieldEnum
+    having?: ProductArchiveScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ProductArchiveCountAggregateInputType | true
+    _min?: ProductArchiveMinAggregateInputType
+    _max?: ProductArchiveMaxAggregateInputType
+  }
+
+  export type ProductArchiveGroupByOutputType = {
+    id: string
+    productId: string
+    scope: string
+    snapshot: JsonValue
+    archivedAt: Date
+    archivedBy: string | null
+    restoredAt: Date | null
+    restoredBy: string | null
+    _count: ProductArchiveCountAggregateOutputType | null
+    _min: ProductArchiveMinAggregateOutputType | null
+    _max: ProductArchiveMaxAggregateOutputType | null
+  }
+
+  type GetProductArchiveGroupByPayload<T extends ProductArchiveGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ProductArchiveGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ProductArchiveGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ProductArchiveGroupByOutputType[P]>
+            : GetScalarType<T[P], ProductArchiveGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ProductArchiveSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    productId?: boolean
+    scope?: boolean
+    snapshot?: boolean
+    archivedAt?: boolean
+    archivedBy?: boolean
+    restoredAt?: boolean
+    restoredBy?: boolean
+    Product?: boolean | ProductDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["productArchive"]>
+
+  export type ProductArchiveSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    productId?: boolean
+    scope?: boolean
+    snapshot?: boolean
+    archivedAt?: boolean
+    archivedBy?: boolean
+    restoredAt?: boolean
+    restoredBy?: boolean
+    Product?: boolean | ProductDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["productArchive"]>
+
+  export type ProductArchiveSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    productId?: boolean
+    scope?: boolean
+    snapshot?: boolean
+    archivedAt?: boolean
+    archivedBy?: boolean
+    restoredAt?: boolean
+    restoredBy?: boolean
+    Product?: boolean | ProductDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["productArchive"]>
+
+  export type ProductArchiveSelectScalar = {
+    id?: boolean
+    productId?: boolean
+    scope?: boolean
+    snapshot?: boolean
+    archivedAt?: boolean
+    archivedBy?: boolean
+    restoredAt?: boolean
+    restoredBy?: boolean
+  }
+
+  export type ProductArchiveOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "productId" | "scope" | "snapshot" | "archivedAt" | "archivedBy" | "restoredAt" | "restoredBy", ExtArgs["result"]["productArchive"]>
+  export type ProductArchiveInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    Product?: boolean | ProductDefaultArgs<ExtArgs>
+  }
+  export type ProductArchiveIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    Product?: boolean | ProductDefaultArgs<ExtArgs>
+  }
+  export type ProductArchiveIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    Product?: boolean | ProductDefaultArgs<ExtArgs>
+  }
+
+  export type $ProductArchivePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "ProductArchive"
+    objects: {
+      Product: Prisma.$ProductPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      productId: string
+      /**
+       * "pos" (POS only) or "everywhere" (POS and online store)
+       */
+      scope: string
+      /**
+       * Name, slug, price and each variant's stock when it was removed
+       */
+      snapshot: Prisma.JsonValue
+      archivedAt: Date
+      archivedBy: string | null
+      restoredAt: Date | null
+      restoredBy: string | null
+    }, ExtArgs["result"]["productArchive"]>
+    composites: {}
+  }
+
+  type ProductArchiveGetPayload<S extends boolean | null | undefined | ProductArchiveDefaultArgs> = $Result.GetResult<Prisma.$ProductArchivePayload, S>
+
+  type ProductArchiveCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ProductArchiveFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ProductArchiveCountAggregateInputType | true
+    }
+
+  export interface ProductArchiveDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ProductArchive'], meta: { name: 'ProductArchive' } }
+    /**
+     * Find zero or one ProductArchive that matches the filter.
+     * @param {ProductArchiveFindUniqueArgs} args - Arguments to find a ProductArchive
+     * @example
+     * // Get one ProductArchive
+     * const productArchive = await prisma.productArchive.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ProductArchiveFindUniqueArgs>(args: SelectSubset<T, ProductArchiveFindUniqueArgs<ExtArgs>>): Prisma__ProductArchiveClient<$Result.GetResult<Prisma.$ProductArchivePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one ProductArchive that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ProductArchiveFindUniqueOrThrowArgs} args - Arguments to find a ProductArchive
+     * @example
+     * // Get one ProductArchive
+     * const productArchive = await prisma.productArchive.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ProductArchiveFindUniqueOrThrowArgs>(args: SelectSubset<T, ProductArchiveFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ProductArchiveClient<$Result.GetResult<Prisma.$ProductArchivePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ProductArchive that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductArchiveFindFirstArgs} args - Arguments to find a ProductArchive
+     * @example
+     * // Get one ProductArchive
+     * const productArchive = await prisma.productArchive.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ProductArchiveFindFirstArgs>(args?: SelectSubset<T, ProductArchiveFindFirstArgs<ExtArgs>>): Prisma__ProductArchiveClient<$Result.GetResult<Prisma.$ProductArchivePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ProductArchive that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductArchiveFindFirstOrThrowArgs} args - Arguments to find a ProductArchive
+     * @example
+     * // Get one ProductArchive
+     * const productArchive = await prisma.productArchive.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ProductArchiveFindFirstOrThrowArgs>(args?: SelectSubset<T, ProductArchiveFindFirstOrThrowArgs<ExtArgs>>): Prisma__ProductArchiveClient<$Result.GetResult<Prisma.$ProductArchivePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more ProductArchives that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductArchiveFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all ProductArchives
+     * const productArchives = await prisma.productArchive.findMany()
+     * 
+     * // Get first 10 ProductArchives
+     * const productArchives = await prisma.productArchive.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const productArchiveWithIdOnly = await prisma.productArchive.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ProductArchiveFindManyArgs>(args?: SelectSubset<T, ProductArchiveFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductArchivePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a ProductArchive.
+     * @param {ProductArchiveCreateArgs} args - Arguments to create a ProductArchive.
+     * @example
+     * // Create one ProductArchive
+     * const ProductArchive = await prisma.productArchive.create({
+     *   data: {
+     *     // ... data to create a ProductArchive
+     *   }
+     * })
+     * 
+     */
+    create<T extends ProductArchiveCreateArgs>(args: SelectSubset<T, ProductArchiveCreateArgs<ExtArgs>>): Prisma__ProductArchiveClient<$Result.GetResult<Prisma.$ProductArchivePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many ProductArchives.
+     * @param {ProductArchiveCreateManyArgs} args - Arguments to create many ProductArchives.
+     * @example
+     * // Create many ProductArchives
+     * const productArchive = await prisma.productArchive.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ProductArchiveCreateManyArgs>(args?: SelectSubset<T, ProductArchiveCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many ProductArchives and returns the data saved in the database.
+     * @param {ProductArchiveCreateManyAndReturnArgs} args - Arguments to create many ProductArchives.
+     * @example
+     * // Create many ProductArchives
+     * const productArchive = await prisma.productArchive.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many ProductArchives and only return the `id`
+     * const productArchiveWithIdOnly = await prisma.productArchive.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ProductArchiveCreateManyAndReturnArgs>(args?: SelectSubset<T, ProductArchiveCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductArchivePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a ProductArchive.
+     * @param {ProductArchiveDeleteArgs} args - Arguments to delete one ProductArchive.
+     * @example
+     * // Delete one ProductArchive
+     * const ProductArchive = await prisma.productArchive.delete({
+     *   where: {
+     *     // ... filter to delete one ProductArchive
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ProductArchiveDeleteArgs>(args: SelectSubset<T, ProductArchiveDeleteArgs<ExtArgs>>): Prisma__ProductArchiveClient<$Result.GetResult<Prisma.$ProductArchivePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one ProductArchive.
+     * @param {ProductArchiveUpdateArgs} args - Arguments to update one ProductArchive.
+     * @example
+     * // Update one ProductArchive
+     * const productArchive = await prisma.productArchive.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ProductArchiveUpdateArgs>(args: SelectSubset<T, ProductArchiveUpdateArgs<ExtArgs>>): Prisma__ProductArchiveClient<$Result.GetResult<Prisma.$ProductArchivePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more ProductArchives.
+     * @param {ProductArchiveDeleteManyArgs} args - Arguments to filter ProductArchives to delete.
+     * @example
+     * // Delete a few ProductArchives
+     * const { count } = await prisma.productArchive.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ProductArchiveDeleteManyArgs>(args?: SelectSubset<T, ProductArchiveDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ProductArchives.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductArchiveUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many ProductArchives
+     * const productArchive = await prisma.productArchive.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ProductArchiveUpdateManyArgs>(args: SelectSubset<T, ProductArchiveUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ProductArchives and returns the data updated in the database.
+     * @param {ProductArchiveUpdateManyAndReturnArgs} args - Arguments to update many ProductArchives.
+     * @example
+     * // Update many ProductArchives
+     * const productArchive = await prisma.productArchive.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more ProductArchives and only return the `id`
+     * const productArchiveWithIdOnly = await prisma.productArchive.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ProductArchiveUpdateManyAndReturnArgs>(args: SelectSubset<T, ProductArchiveUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductArchivePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one ProductArchive.
+     * @param {ProductArchiveUpsertArgs} args - Arguments to update or create a ProductArchive.
+     * @example
+     * // Update or create a ProductArchive
+     * const productArchive = await prisma.productArchive.upsert({
+     *   create: {
+     *     // ... data to create a ProductArchive
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the ProductArchive we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ProductArchiveUpsertArgs>(args: SelectSubset<T, ProductArchiveUpsertArgs<ExtArgs>>): Prisma__ProductArchiveClient<$Result.GetResult<Prisma.$ProductArchivePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of ProductArchives.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductArchiveCountArgs} args - Arguments to filter ProductArchives to count.
+     * @example
+     * // Count the number of ProductArchives
+     * const count = await prisma.productArchive.count({
+     *   where: {
+     *     // ... the filter for the ProductArchives we want to count
+     *   }
+     * })
+    **/
+    count<T extends ProductArchiveCountArgs>(
+      args?: Subset<T, ProductArchiveCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ProductArchiveCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a ProductArchive.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductArchiveAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ProductArchiveAggregateArgs>(args: Subset<T, ProductArchiveAggregateArgs>): Prisma.PrismaPromise<GetProductArchiveAggregateType<T>>
+
+    /**
+     * Group by ProductArchive.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductArchiveGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ProductArchiveGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ProductArchiveGroupByArgs['orderBy'] }
+        : { orderBy?: ProductArchiveGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ProductArchiveGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetProductArchiveGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the ProductArchive model
+   */
+  readonly fields: ProductArchiveFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for ProductArchive.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ProductArchiveClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    Product<T extends ProductDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductDefaultArgs<ExtArgs>>): Prisma__ProductClient<$Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the ProductArchive model
+   */
+  interface ProductArchiveFieldRefs {
+    readonly id: FieldRef<"ProductArchive", 'String'>
+    readonly productId: FieldRef<"ProductArchive", 'String'>
+    readonly scope: FieldRef<"ProductArchive", 'String'>
+    readonly snapshot: FieldRef<"ProductArchive", 'Json'>
+    readonly archivedAt: FieldRef<"ProductArchive", 'DateTime'>
+    readonly archivedBy: FieldRef<"ProductArchive", 'String'>
+    readonly restoredAt: FieldRef<"ProductArchive", 'DateTime'>
+    readonly restoredBy: FieldRef<"ProductArchive", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * ProductArchive findUnique
+   */
+  export type ProductArchiveFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductArchive
+     */
+    select?: ProductArchiveSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductArchive
+     */
+    omit?: ProductArchiveOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductArchiveInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductArchive to fetch.
+     */
+    where: ProductArchiveWhereUniqueInput
+  }
+
+  /**
+   * ProductArchive findUniqueOrThrow
+   */
+  export type ProductArchiveFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductArchive
+     */
+    select?: ProductArchiveSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductArchive
+     */
+    omit?: ProductArchiveOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductArchiveInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductArchive to fetch.
+     */
+    where: ProductArchiveWhereUniqueInput
+  }
+
+  /**
+   * ProductArchive findFirst
+   */
+  export type ProductArchiveFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductArchive
+     */
+    select?: ProductArchiveSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductArchive
+     */
+    omit?: ProductArchiveOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductArchiveInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductArchive to fetch.
+     */
+    where?: ProductArchiveWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ProductArchives to fetch.
+     */
+    orderBy?: ProductArchiveOrderByWithRelationInput | ProductArchiveOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ProductArchives.
+     */
+    cursor?: ProductArchiveWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ProductArchives from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ProductArchives.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ProductArchives.
+     */
+    distinct?: ProductArchiveScalarFieldEnum | ProductArchiveScalarFieldEnum[]
+  }
+
+  /**
+   * ProductArchive findFirstOrThrow
+   */
+  export type ProductArchiveFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductArchive
+     */
+    select?: ProductArchiveSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductArchive
+     */
+    omit?: ProductArchiveOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductArchiveInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductArchive to fetch.
+     */
+    where?: ProductArchiveWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ProductArchives to fetch.
+     */
+    orderBy?: ProductArchiveOrderByWithRelationInput | ProductArchiveOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ProductArchives.
+     */
+    cursor?: ProductArchiveWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ProductArchives from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ProductArchives.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ProductArchives.
+     */
+    distinct?: ProductArchiveScalarFieldEnum | ProductArchiveScalarFieldEnum[]
+  }
+
+  /**
+   * ProductArchive findMany
+   */
+  export type ProductArchiveFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductArchive
+     */
+    select?: ProductArchiveSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductArchive
+     */
+    omit?: ProductArchiveOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductArchiveInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductArchives to fetch.
+     */
+    where?: ProductArchiveWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ProductArchives to fetch.
+     */
+    orderBy?: ProductArchiveOrderByWithRelationInput | ProductArchiveOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing ProductArchives.
+     */
+    cursor?: ProductArchiveWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ProductArchives from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ProductArchives.
+     */
+    skip?: number
+    distinct?: ProductArchiveScalarFieldEnum | ProductArchiveScalarFieldEnum[]
+  }
+
+  /**
+   * ProductArchive create
+   */
+  export type ProductArchiveCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductArchive
+     */
+    select?: ProductArchiveSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductArchive
+     */
+    omit?: ProductArchiveOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductArchiveInclude<ExtArgs> | null
+    /**
+     * The data needed to create a ProductArchive.
+     */
+    data: XOR<ProductArchiveCreateInput, ProductArchiveUncheckedCreateInput>
+  }
+
+  /**
+   * ProductArchive createMany
+   */
+  export type ProductArchiveCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many ProductArchives.
+     */
+    data: ProductArchiveCreateManyInput | ProductArchiveCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * ProductArchive createManyAndReturn
+   */
+  export type ProductArchiveCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductArchive
+     */
+    select?: ProductArchiveSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductArchive
+     */
+    omit?: ProductArchiveOmit<ExtArgs> | null
+    /**
+     * The data used to create many ProductArchives.
+     */
+    data: ProductArchiveCreateManyInput | ProductArchiveCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductArchiveIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ProductArchive update
+   */
+  export type ProductArchiveUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductArchive
+     */
+    select?: ProductArchiveSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductArchive
+     */
+    omit?: ProductArchiveOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductArchiveInclude<ExtArgs> | null
+    /**
+     * The data needed to update a ProductArchive.
+     */
+    data: XOR<ProductArchiveUpdateInput, ProductArchiveUncheckedUpdateInput>
+    /**
+     * Choose, which ProductArchive to update.
+     */
+    where: ProductArchiveWhereUniqueInput
+  }
+
+  /**
+   * ProductArchive updateMany
+   */
+  export type ProductArchiveUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update ProductArchives.
+     */
+    data: XOR<ProductArchiveUpdateManyMutationInput, ProductArchiveUncheckedUpdateManyInput>
+    /**
+     * Filter which ProductArchives to update
+     */
+    where?: ProductArchiveWhereInput
+    /**
+     * Limit how many ProductArchives to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * ProductArchive updateManyAndReturn
+   */
+  export type ProductArchiveUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductArchive
+     */
+    select?: ProductArchiveSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductArchive
+     */
+    omit?: ProductArchiveOmit<ExtArgs> | null
+    /**
+     * The data used to update ProductArchives.
+     */
+    data: XOR<ProductArchiveUpdateManyMutationInput, ProductArchiveUncheckedUpdateManyInput>
+    /**
+     * Filter which ProductArchives to update
+     */
+    where?: ProductArchiveWhereInput
+    /**
+     * Limit how many ProductArchives to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductArchiveIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ProductArchive upsert
+   */
+  export type ProductArchiveUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductArchive
+     */
+    select?: ProductArchiveSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductArchive
+     */
+    omit?: ProductArchiveOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductArchiveInclude<ExtArgs> | null
+    /**
+     * The filter to search for the ProductArchive to update in case it exists.
+     */
+    where: ProductArchiveWhereUniqueInput
+    /**
+     * In case the ProductArchive found by the `where` argument doesn't exist, create a new ProductArchive with this data.
+     */
+    create: XOR<ProductArchiveCreateInput, ProductArchiveUncheckedCreateInput>
+    /**
+     * In case the ProductArchive was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ProductArchiveUpdateInput, ProductArchiveUncheckedUpdateInput>
+  }
+
+  /**
+   * ProductArchive delete
+   */
+  export type ProductArchiveDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductArchive
+     */
+    select?: ProductArchiveSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductArchive
+     */
+    omit?: ProductArchiveOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductArchiveInclude<ExtArgs> | null
+    /**
+     * Filter which ProductArchive to delete.
+     */
+    where: ProductArchiveWhereUniqueInput
+  }
+
+  /**
+   * ProductArchive deleteMany
+   */
+  export type ProductArchiveDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ProductArchives to delete
+     */
+    where?: ProductArchiveWhereInput
+    /**
+     * Limit how many ProductArchives to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * ProductArchive without action
+   */
+  export type ProductArchiveDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductArchive
+     */
+    select?: ProductArchiveSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductArchive
+     */
+    omit?: ProductArchiveOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductArchiveInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -11439,12 +12666,33 @@ export namespace Prisma {
   export type WebhookLogScalarFieldEnum = (typeof WebhookLogScalarFieldEnum)[keyof typeof WebhookLogScalarFieldEnum]
 
 
+  export const ProductArchiveScalarFieldEnum: {
+    id: 'id',
+    productId: 'productId',
+    scope: 'scope',
+    snapshot: 'snapshot',
+    archivedAt: 'archivedAt',
+    archivedBy: 'archivedBy',
+    restoredAt: 'restoredAt',
+    restoredBy: 'restoredBy'
+  };
+
+  export type ProductArchiveScalarFieldEnum = (typeof ProductArchiveScalarFieldEnum)[keyof typeof ProductArchiveScalarFieldEnum]
+
+
   export const SortOrder: {
     asc: 'asc',
     desc: 'desc'
   };
 
   export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
+
+
+  export const JsonNullValueInput: {
+    JsonNull: typeof JsonNull
+  };
+
+  export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
   export const QueryMode: {
@@ -11461,6 +12709,15 @@ export namespace Prisma {
   };
 
   export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+  export const JsonNullValueFilter: {
+    DbNull: typeof DbNull,
+    JsonNull: typeof JsonNull,
+    AnyNull: typeof AnyNull
+  };
+
+  export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 
 
   /**
@@ -11542,6 +12799,20 @@ export namespace Prisma {
    * Reference to a field of type 'Int[]'
    */
   export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'Json'
+   */
+  export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+  /**
+   * Reference to a field of type 'QueryMode'
+   */
+  export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
     
 
 
@@ -11945,6 +13216,7 @@ export namespace Prisma {
     OrderItem?: OrderItemListRelationFilter
     Drop?: XOR<DropNullableScalarRelationFilter, DropWhereInput> | null
     ProductVariant?: ProductVariantListRelationFilter
+    ProductArchive?: ProductArchiveListRelationFilter
   }
 
   export type ProductOrderByWithRelationInput = {
@@ -11963,6 +13235,7 @@ export namespace Prisma {
     OrderItem?: OrderItemOrderByRelationAggregateInput
     Drop?: DropOrderByWithRelationInput
     ProductVariant?: ProductVariantOrderByRelationAggregateInput
+    ProductArchive?: ProductArchiveOrderByRelationAggregateInput
   }
 
   export type ProductWhereUniqueInput = Prisma.AtLeast<{
@@ -11984,6 +13257,7 @@ export namespace Prisma {
     OrderItem?: OrderItemListRelationFilter
     Drop?: XOR<DropNullableScalarRelationFilter, DropWhereInput> | null
     ProductVariant?: ProductVariantListRelationFilter
+    ProductArchive?: ProductArchiveListRelationFilter
   }, "id" | "slug">
 
   export type ProductOrderByWithAggregationInput = {
@@ -12280,6 +13554,76 @@ export namespace Prisma {
     eventType?: StringWithAggregatesFilter<"WebhookLog"> | string
     processedAt?: DateTimeWithAggregatesFilter<"WebhookLog"> | Date | string
     orderId?: StringNullableWithAggregatesFilter<"WebhookLog"> | string | null
+  }
+
+  export type ProductArchiveWhereInput = {
+    AND?: ProductArchiveWhereInput | ProductArchiveWhereInput[]
+    OR?: ProductArchiveWhereInput[]
+    NOT?: ProductArchiveWhereInput | ProductArchiveWhereInput[]
+    id?: StringFilter<"ProductArchive"> | string
+    productId?: StringFilter<"ProductArchive"> | string
+    scope?: StringFilter<"ProductArchive"> | string
+    snapshot?: JsonFilter<"ProductArchive">
+    archivedAt?: DateTimeFilter<"ProductArchive"> | Date | string
+    archivedBy?: StringNullableFilter<"ProductArchive"> | string | null
+    restoredAt?: DateTimeNullableFilter<"ProductArchive"> | Date | string | null
+    restoredBy?: StringNullableFilter<"ProductArchive"> | string | null
+    Product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
+  }
+
+  export type ProductArchiveOrderByWithRelationInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    scope?: SortOrder
+    snapshot?: SortOrder
+    archivedAt?: SortOrder
+    archivedBy?: SortOrderInput | SortOrder
+    restoredAt?: SortOrderInput | SortOrder
+    restoredBy?: SortOrderInput | SortOrder
+    Product?: ProductOrderByWithRelationInput
+  }
+
+  export type ProductArchiveWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: ProductArchiveWhereInput | ProductArchiveWhereInput[]
+    OR?: ProductArchiveWhereInput[]
+    NOT?: ProductArchiveWhereInput | ProductArchiveWhereInput[]
+    productId?: StringFilter<"ProductArchive"> | string
+    scope?: StringFilter<"ProductArchive"> | string
+    snapshot?: JsonFilter<"ProductArchive">
+    archivedAt?: DateTimeFilter<"ProductArchive"> | Date | string
+    archivedBy?: StringNullableFilter<"ProductArchive"> | string | null
+    restoredAt?: DateTimeNullableFilter<"ProductArchive"> | Date | string | null
+    restoredBy?: StringNullableFilter<"ProductArchive"> | string | null
+    Product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
+  }, "id">
+
+  export type ProductArchiveOrderByWithAggregationInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    scope?: SortOrder
+    snapshot?: SortOrder
+    archivedAt?: SortOrder
+    archivedBy?: SortOrderInput | SortOrder
+    restoredAt?: SortOrderInput | SortOrder
+    restoredBy?: SortOrderInput | SortOrder
+    _count?: ProductArchiveCountOrderByAggregateInput
+    _max?: ProductArchiveMaxOrderByAggregateInput
+    _min?: ProductArchiveMinOrderByAggregateInput
+  }
+
+  export type ProductArchiveScalarWhereWithAggregatesInput = {
+    AND?: ProductArchiveScalarWhereWithAggregatesInput | ProductArchiveScalarWhereWithAggregatesInput[]
+    OR?: ProductArchiveScalarWhereWithAggregatesInput[]
+    NOT?: ProductArchiveScalarWhereWithAggregatesInput | ProductArchiveScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"ProductArchive"> | string
+    productId?: StringWithAggregatesFilter<"ProductArchive"> | string
+    scope?: StringWithAggregatesFilter<"ProductArchive"> | string
+    snapshot?: JsonWithAggregatesFilter<"ProductArchive">
+    archivedAt?: DateTimeWithAggregatesFilter<"ProductArchive"> | Date | string
+    archivedBy?: StringNullableWithAggregatesFilter<"ProductArchive"> | string | null
+    restoredAt?: DateTimeNullableWithAggregatesFilter<"ProductArchive"> | Date | string | null
+    restoredBy?: StringNullableWithAggregatesFilter<"ProductArchive"> | string | null
   }
 
   export type DropCreateInput = {
@@ -12729,6 +14073,7 @@ export namespace Prisma {
     OrderItem?: OrderItemCreateNestedManyWithoutProductInput
     Drop?: DropCreateNestedOneWithoutProductInput
     ProductVariant?: ProductVariantCreateNestedManyWithoutProductInput
+    ProductArchive?: ProductArchiveCreateNestedManyWithoutProductInput
   }
 
   export type ProductUncheckedCreateInput = {
@@ -12746,6 +14091,7 @@ export namespace Prisma {
     dropId?: string | null
     OrderItem?: OrderItemUncheckedCreateNestedManyWithoutProductInput
     ProductVariant?: ProductVariantUncheckedCreateNestedManyWithoutProductInput
+    ProductArchive?: ProductArchiveUncheckedCreateNestedManyWithoutProductInput
   }
 
   export type ProductUpdateInput = {
@@ -12763,6 +14109,7 @@ export namespace Prisma {
     OrderItem?: OrderItemUpdateManyWithoutProductNestedInput
     Drop?: DropUpdateOneWithoutProductNestedInput
     ProductVariant?: ProductVariantUpdateManyWithoutProductNestedInput
+    ProductArchive?: ProductArchiveUpdateManyWithoutProductNestedInput
   }
 
   export type ProductUncheckedUpdateInput = {
@@ -12780,6 +14127,7 @@ export namespace Prisma {
     dropId?: NullableStringFieldUpdateOperationsInput | string | null
     OrderItem?: OrderItemUncheckedUpdateManyWithoutProductNestedInput
     ProductVariant?: ProductVariantUncheckedUpdateManyWithoutProductNestedInput
+    ProductArchive?: ProductArchiveUncheckedUpdateManyWithoutProductNestedInput
   }
 
   export type ProductCreateManyInput = {
@@ -13091,6 +14439,82 @@ export namespace Prisma {
     eventType?: StringFieldUpdateOperationsInput | string
     processedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     orderId?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type ProductArchiveCreateInput = {
+    id?: string
+    scope: string
+    snapshot: JsonNullValueInput | InputJsonValue
+    archivedAt?: Date | string
+    archivedBy?: string | null
+    restoredAt?: Date | string | null
+    restoredBy?: string | null
+    Product: ProductCreateNestedOneWithoutProductArchiveInput
+  }
+
+  export type ProductArchiveUncheckedCreateInput = {
+    id?: string
+    productId: string
+    scope: string
+    snapshot: JsonNullValueInput | InputJsonValue
+    archivedAt?: Date | string
+    archivedBy?: string | null
+    restoredAt?: Date | string | null
+    restoredBy?: string | null
+  }
+
+  export type ProductArchiveUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    scope?: StringFieldUpdateOperationsInput | string
+    snapshot?: JsonNullValueInput | InputJsonValue
+    archivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    archivedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    restoredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    restoredBy?: NullableStringFieldUpdateOperationsInput | string | null
+    Product?: ProductUpdateOneRequiredWithoutProductArchiveNestedInput
+  }
+
+  export type ProductArchiveUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    scope?: StringFieldUpdateOperationsInput | string
+    snapshot?: JsonNullValueInput | InputJsonValue
+    archivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    archivedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    restoredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    restoredBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type ProductArchiveCreateManyInput = {
+    id?: string
+    productId: string
+    scope: string
+    snapshot: JsonNullValueInput | InputJsonValue
+    archivedAt?: Date | string
+    archivedBy?: string | null
+    restoredAt?: Date | string | null
+    restoredBy?: string | null
+  }
+
+  export type ProductArchiveUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    scope?: StringFieldUpdateOperationsInput | string
+    snapshot?: JsonNullValueInput | InputJsonValue
+    archivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    archivedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    restoredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    restoredBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type ProductArchiveUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    scope?: StringFieldUpdateOperationsInput | string
+    snapshot?: JsonNullValueInput | InputJsonValue
+    archivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    archivedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    restoredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    restoredBy?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type StringFilter<$PrismaModel = never> = {
@@ -13606,7 +15030,17 @@ export namespace Prisma {
     none?: ProductVariantWhereInput
   }
 
+  export type ProductArchiveListRelationFilter = {
+    every?: ProductArchiveWhereInput
+    some?: ProductArchiveWhereInput
+    none?: ProductArchiveWhereInput
+  }
+
   export type ProductVariantOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type ProductArchiveOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -13806,6 +15240,86 @@ export namespace Prisma {
     eventType?: SortOrder
     processedAt?: SortOrder
     orderId?: SortOrder
+  }
+  export type JsonFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
+
+  export type ProductArchiveCountOrderByAggregateInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    scope?: SortOrder
+    snapshot?: SortOrder
+    archivedAt?: SortOrder
+    archivedBy?: SortOrder
+    restoredAt?: SortOrder
+    restoredBy?: SortOrder
+  }
+
+  export type ProductArchiveMaxOrderByAggregateInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    scope?: SortOrder
+    archivedAt?: SortOrder
+    archivedBy?: SortOrder
+    restoredAt?: SortOrder
+    restoredBy?: SortOrder
+  }
+
+  export type ProductArchiveMinOrderByAggregateInput = {
+    id?: SortOrder
+    productId?: SortOrder
+    scope?: SortOrder
+    archivedAt?: SortOrder
+    archivedBy?: SortOrder
+    restoredAt?: SortOrder
+    restoredBy?: SortOrder
+  }
+  export type JsonWithAggregatesFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonWithAggregatesFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonWithAggregatesFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonWithAggregatesFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonWithAggregatesFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonWithAggregatesFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedJsonFilter<$PrismaModel>
+    _max?: NestedJsonFilter<$PrismaModel>
   }
 
   export type ProductCreateNestedManyWithoutDropInput = {
@@ -14106,6 +15620,13 @@ export namespace Prisma {
     connect?: ProductVariantWhereUniqueInput | ProductVariantWhereUniqueInput[]
   }
 
+  export type ProductArchiveCreateNestedManyWithoutProductInput = {
+    create?: XOR<ProductArchiveCreateWithoutProductInput, ProductArchiveUncheckedCreateWithoutProductInput> | ProductArchiveCreateWithoutProductInput[] | ProductArchiveUncheckedCreateWithoutProductInput[]
+    connectOrCreate?: ProductArchiveCreateOrConnectWithoutProductInput | ProductArchiveCreateOrConnectWithoutProductInput[]
+    createMany?: ProductArchiveCreateManyProductInputEnvelope
+    connect?: ProductArchiveWhereUniqueInput | ProductArchiveWhereUniqueInput[]
+  }
+
   export type OrderItemUncheckedCreateNestedManyWithoutProductInput = {
     create?: XOR<OrderItemCreateWithoutProductInput, OrderItemUncheckedCreateWithoutProductInput> | OrderItemCreateWithoutProductInput[] | OrderItemUncheckedCreateWithoutProductInput[]
     connectOrCreate?: OrderItemCreateOrConnectWithoutProductInput | OrderItemCreateOrConnectWithoutProductInput[]
@@ -14118,6 +15639,13 @@ export namespace Prisma {
     connectOrCreate?: ProductVariantCreateOrConnectWithoutProductInput | ProductVariantCreateOrConnectWithoutProductInput[]
     createMany?: ProductVariantCreateManyProductInputEnvelope
     connect?: ProductVariantWhereUniqueInput | ProductVariantWhereUniqueInput[]
+  }
+
+  export type ProductArchiveUncheckedCreateNestedManyWithoutProductInput = {
+    create?: XOR<ProductArchiveCreateWithoutProductInput, ProductArchiveUncheckedCreateWithoutProductInput> | ProductArchiveCreateWithoutProductInput[] | ProductArchiveUncheckedCreateWithoutProductInput[]
+    connectOrCreate?: ProductArchiveCreateOrConnectWithoutProductInput | ProductArchiveCreateOrConnectWithoutProductInput[]
+    createMany?: ProductArchiveCreateManyProductInputEnvelope
+    connect?: ProductArchiveWhereUniqueInput | ProductArchiveWhereUniqueInput[]
   }
 
   export type ProductUpdateimagesInput = {
@@ -14163,6 +15691,20 @@ export namespace Prisma {
     deleteMany?: ProductVariantScalarWhereInput | ProductVariantScalarWhereInput[]
   }
 
+  export type ProductArchiveUpdateManyWithoutProductNestedInput = {
+    create?: XOR<ProductArchiveCreateWithoutProductInput, ProductArchiveUncheckedCreateWithoutProductInput> | ProductArchiveCreateWithoutProductInput[] | ProductArchiveUncheckedCreateWithoutProductInput[]
+    connectOrCreate?: ProductArchiveCreateOrConnectWithoutProductInput | ProductArchiveCreateOrConnectWithoutProductInput[]
+    upsert?: ProductArchiveUpsertWithWhereUniqueWithoutProductInput | ProductArchiveUpsertWithWhereUniqueWithoutProductInput[]
+    createMany?: ProductArchiveCreateManyProductInputEnvelope
+    set?: ProductArchiveWhereUniqueInput | ProductArchiveWhereUniqueInput[]
+    disconnect?: ProductArchiveWhereUniqueInput | ProductArchiveWhereUniqueInput[]
+    delete?: ProductArchiveWhereUniqueInput | ProductArchiveWhereUniqueInput[]
+    connect?: ProductArchiveWhereUniqueInput | ProductArchiveWhereUniqueInput[]
+    update?: ProductArchiveUpdateWithWhereUniqueWithoutProductInput | ProductArchiveUpdateWithWhereUniqueWithoutProductInput[]
+    updateMany?: ProductArchiveUpdateManyWithWhereWithoutProductInput | ProductArchiveUpdateManyWithWhereWithoutProductInput[]
+    deleteMany?: ProductArchiveScalarWhereInput | ProductArchiveScalarWhereInput[]
+  }
+
   export type OrderItemUncheckedUpdateManyWithoutProductNestedInput = {
     create?: XOR<OrderItemCreateWithoutProductInput, OrderItemUncheckedCreateWithoutProductInput> | OrderItemCreateWithoutProductInput[] | OrderItemUncheckedCreateWithoutProductInput[]
     connectOrCreate?: OrderItemCreateOrConnectWithoutProductInput | OrderItemCreateOrConnectWithoutProductInput[]
@@ -14189,6 +15731,20 @@ export namespace Prisma {
     update?: ProductVariantUpdateWithWhereUniqueWithoutProductInput | ProductVariantUpdateWithWhereUniqueWithoutProductInput[]
     updateMany?: ProductVariantUpdateManyWithWhereWithoutProductInput | ProductVariantUpdateManyWithWhereWithoutProductInput[]
     deleteMany?: ProductVariantScalarWhereInput | ProductVariantScalarWhereInput[]
+  }
+
+  export type ProductArchiveUncheckedUpdateManyWithoutProductNestedInput = {
+    create?: XOR<ProductArchiveCreateWithoutProductInput, ProductArchiveUncheckedCreateWithoutProductInput> | ProductArchiveCreateWithoutProductInput[] | ProductArchiveUncheckedCreateWithoutProductInput[]
+    connectOrCreate?: ProductArchiveCreateOrConnectWithoutProductInput | ProductArchiveCreateOrConnectWithoutProductInput[]
+    upsert?: ProductArchiveUpsertWithWhereUniqueWithoutProductInput | ProductArchiveUpsertWithWhereUniqueWithoutProductInput[]
+    createMany?: ProductArchiveCreateManyProductInputEnvelope
+    set?: ProductArchiveWhereUniqueInput | ProductArchiveWhereUniqueInput[]
+    disconnect?: ProductArchiveWhereUniqueInput | ProductArchiveWhereUniqueInput[]
+    delete?: ProductArchiveWhereUniqueInput | ProductArchiveWhereUniqueInput[]
+    connect?: ProductArchiveWhereUniqueInput | ProductArchiveWhereUniqueInput[]
+    update?: ProductArchiveUpdateWithWhereUniqueWithoutProductInput | ProductArchiveUpdateWithWhereUniqueWithoutProductInput[]
+    updateMany?: ProductArchiveUpdateManyWithWhereWithoutProductInput | ProductArchiveUpdateManyWithWhereWithoutProductInput[]
+    deleteMany?: ProductArchiveScalarWhereInput | ProductArchiveScalarWhereInput[]
   }
 
   export type OrderItemCreateNestedManyWithoutProductVariantInput = {
@@ -14373,6 +15929,20 @@ export namespace Prisma {
     delete?: OrderWhereInput | boolean
     connect?: OrderWhereUniqueInput
     update?: XOR<XOR<OrderUpdateToOneWithWhereWithoutWebhookLogInput, OrderUpdateWithoutWebhookLogInput>, OrderUncheckedUpdateWithoutWebhookLogInput>
+  }
+
+  export type ProductCreateNestedOneWithoutProductArchiveInput = {
+    create?: XOR<ProductCreateWithoutProductArchiveInput, ProductUncheckedCreateWithoutProductArchiveInput>
+    connectOrCreate?: ProductCreateOrConnectWithoutProductArchiveInput
+    connect?: ProductWhereUniqueInput
+  }
+
+  export type ProductUpdateOneRequiredWithoutProductArchiveNestedInput = {
+    create?: XOR<ProductCreateWithoutProductArchiveInput, ProductUncheckedCreateWithoutProductArchiveInput>
+    connectOrCreate?: ProductCreateOrConnectWithoutProductArchiveInput
+    upsert?: ProductUpsertWithoutProductArchiveInput
+    connect?: ProductWhereUniqueInput
+    update?: XOR<XOR<ProductUpdateToOneWithWhereWithoutProductArchiveInput, ProductUpdateWithoutProductArchiveInput>, ProductUncheckedUpdateWithoutProductArchiveInput>
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {
@@ -14619,6 +16189,29 @@ export namespace Prisma {
     gte?: number | FloatFieldRefInput<$PrismaModel>
     not?: NestedFloatFilter<$PrismaModel> | number
   }
+  export type NestedJsonFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<NestedJsonFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonFilterBase<$PrismaModel>>, 'path'>>,
+        Required<NestedJsonFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<NestedJsonFilterBase<$PrismaModel>>, 'path'>>
+
+  export type NestedJsonFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
 
   export type ProductCreateWithoutDropInput = {
     id?: string
@@ -14634,6 +16227,7 @@ export namespace Prisma {
     isActive?: boolean
     OrderItem?: OrderItemCreateNestedManyWithoutProductInput
     ProductVariant?: ProductVariantCreateNestedManyWithoutProductInput
+    ProductArchive?: ProductArchiveCreateNestedManyWithoutProductInput
   }
 
   export type ProductUncheckedCreateWithoutDropInput = {
@@ -14650,6 +16244,7 @@ export namespace Prisma {
     isActive?: boolean
     OrderItem?: OrderItemUncheckedCreateNestedManyWithoutProductInput
     ProductVariant?: ProductVariantUncheckedCreateNestedManyWithoutProductInput
+    ProductArchive?: ProductArchiveUncheckedCreateNestedManyWithoutProductInput
   }
 
   export type ProductCreateOrConnectWithoutDropInput = {
@@ -15017,6 +16612,7 @@ export namespace Prisma {
     isActive?: boolean
     Drop?: DropCreateNestedOneWithoutProductInput
     ProductVariant?: ProductVariantCreateNestedManyWithoutProductInput
+    ProductArchive?: ProductArchiveCreateNestedManyWithoutProductInput
   }
 
   export type ProductUncheckedCreateWithoutOrderItemInput = {
@@ -15033,6 +16629,7 @@ export namespace Prisma {
     isActive?: boolean
     dropId?: string | null
     ProductVariant?: ProductVariantUncheckedCreateNestedManyWithoutProductInput
+    ProductArchive?: ProductArchiveUncheckedCreateNestedManyWithoutProductInput
   }
 
   export type ProductCreateOrConnectWithoutOrderItemInput = {
@@ -15181,6 +16778,7 @@ export namespace Prisma {
     isActive?: BoolFieldUpdateOperationsInput | boolean
     Drop?: DropUpdateOneWithoutProductNestedInput
     ProductVariant?: ProductVariantUpdateManyWithoutProductNestedInput
+    ProductArchive?: ProductArchiveUpdateManyWithoutProductNestedInput
   }
 
   export type ProductUncheckedUpdateWithoutOrderItemInput = {
@@ -15197,6 +16795,7 @@ export namespace Prisma {
     isActive?: BoolFieldUpdateOperationsInput | boolean
     dropId?: NullableStringFieldUpdateOperationsInput | string | null
     ProductVariant?: ProductVariantUncheckedUpdateManyWithoutProductNestedInput
+    ProductArchive?: ProductArchiveUncheckedUpdateManyWithoutProductNestedInput
   }
 
   export type ProductVariantUpsertWithoutOrderItemInput = {
@@ -15317,6 +16916,36 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type ProductArchiveCreateWithoutProductInput = {
+    id?: string
+    scope: string
+    snapshot: JsonNullValueInput | InputJsonValue
+    archivedAt?: Date | string
+    archivedBy?: string | null
+    restoredAt?: Date | string | null
+    restoredBy?: string | null
+  }
+
+  export type ProductArchiveUncheckedCreateWithoutProductInput = {
+    id?: string
+    scope: string
+    snapshot: JsonNullValueInput | InputJsonValue
+    archivedAt?: Date | string
+    archivedBy?: string | null
+    restoredAt?: Date | string | null
+    restoredBy?: string | null
+  }
+
+  export type ProductArchiveCreateOrConnectWithoutProductInput = {
+    where: ProductArchiveWhereUniqueInput
+    create: XOR<ProductArchiveCreateWithoutProductInput, ProductArchiveUncheckedCreateWithoutProductInput>
+  }
+
+  export type ProductArchiveCreateManyProductInputEnvelope = {
+    data: ProductArchiveCreateManyProductInput | ProductArchiveCreateManyProductInput[]
+    skipDuplicates?: boolean
+  }
+
   export type OrderItemUpsertWithWhereUniqueWithoutProductInput = {
     where: OrderItemWhereUniqueInput
     update: XOR<OrderItemUpdateWithoutProductInput, OrderItemUncheckedUpdateWithoutProductInput>
@@ -15396,6 +17025,36 @@ export namespace Prisma {
     stock?: IntFilter<"ProductVariant"> | number
   }
 
+  export type ProductArchiveUpsertWithWhereUniqueWithoutProductInput = {
+    where: ProductArchiveWhereUniqueInput
+    update: XOR<ProductArchiveUpdateWithoutProductInput, ProductArchiveUncheckedUpdateWithoutProductInput>
+    create: XOR<ProductArchiveCreateWithoutProductInput, ProductArchiveUncheckedCreateWithoutProductInput>
+  }
+
+  export type ProductArchiveUpdateWithWhereUniqueWithoutProductInput = {
+    where: ProductArchiveWhereUniqueInput
+    data: XOR<ProductArchiveUpdateWithoutProductInput, ProductArchiveUncheckedUpdateWithoutProductInput>
+  }
+
+  export type ProductArchiveUpdateManyWithWhereWithoutProductInput = {
+    where: ProductArchiveScalarWhereInput
+    data: XOR<ProductArchiveUpdateManyMutationInput, ProductArchiveUncheckedUpdateManyWithoutProductInput>
+  }
+
+  export type ProductArchiveScalarWhereInput = {
+    AND?: ProductArchiveScalarWhereInput | ProductArchiveScalarWhereInput[]
+    OR?: ProductArchiveScalarWhereInput[]
+    NOT?: ProductArchiveScalarWhereInput | ProductArchiveScalarWhereInput[]
+    id?: StringFilter<"ProductArchive"> | string
+    productId?: StringFilter<"ProductArchive"> | string
+    scope?: StringFilter<"ProductArchive"> | string
+    snapshot?: JsonFilter<"ProductArchive">
+    archivedAt?: DateTimeFilter<"ProductArchive"> | Date | string
+    archivedBy?: StringNullableFilter<"ProductArchive"> | string | null
+    restoredAt?: DateTimeNullableFilter<"ProductArchive"> | Date | string | null
+    restoredBy?: StringNullableFilter<"ProductArchive"> | string | null
+  }
+
   export type OrderItemCreateWithoutProductVariantInput = {
     id?: string
     sku?: string | null
@@ -15464,6 +17123,7 @@ export namespace Prisma {
     isActive?: boolean
     OrderItem?: OrderItemCreateNestedManyWithoutProductInput
     Drop?: DropCreateNestedOneWithoutProductInput
+    ProductArchive?: ProductArchiveCreateNestedManyWithoutProductInput
   }
 
   export type ProductUncheckedCreateWithoutProductVariantInput = {
@@ -15480,6 +17140,7 @@ export namespace Prisma {
     isActive?: boolean
     dropId?: string | null
     OrderItem?: OrderItemUncheckedCreateNestedManyWithoutProductInput
+    ProductArchive?: ProductArchiveUncheckedCreateNestedManyWithoutProductInput
   }
 
   export type ProductCreateOrConnectWithoutProductVariantInput = {
@@ -15544,6 +17205,7 @@ export namespace Prisma {
     isActive?: BoolFieldUpdateOperationsInput | boolean
     OrderItem?: OrderItemUpdateManyWithoutProductNestedInput
     Drop?: DropUpdateOneWithoutProductNestedInput
+    ProductArchive?: ProductArchiveUpdateManyWithoutProductNestedInput
   }
 
   export type ProductUncheckedUpdateWithoutProductVariantInput = {
@@ -15560,6 +17222,7 @@ export namespace Prisma {
     isActive?: BoolFieldUpdateOperationsInput | boolean
     dropId?: NullableStringFieldUpdateOperationsInput | string | null
     OrderItem?: OrderItemUncheckedUpdateManyWithoutProductNestedInput
+    ProductArchive?: ProductArchiveUncheckedUpdateManyWithoutProductNestedInput
   }
 
   export type OrderCreateWithoutStockHoldInput = {
@@ -16117,6 +17780,90 @@ export namespace Prisma {
     StockHold?: StockHoldUncheckedUpdateManyWithoutOrderNestedInput
   }
 
+  export type ProductCreateWithoutProductArchiveInput = {
+    id?: string
+    name: string
+    description?: string | null
+    price: Decimal | DecimalJsLike | number | string
+    images?: ProductCreateimagesInput | string[]
+    slug: string
+    category?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    inStock?: boolean
+    isActive?: boolean
+    OrderItem?: OrderItemCreateNestedManyWithoutProductInput
+    Drop?: DropCreateNestedOneWithoutProductInput
+    ProductVariant?: ProductVariantCreateNestedManyWithoutProductInput
+  }
+
+  export type ProductUncheckedCreateWithoutProductArchiveInput = {
+    id?: string
+    name: string
+    description?: string | null
+    price: Decimal | DecimalJsLike | number | string
+    images?: ProductCreateimagesInput | string[]
+    slug: string
+    category?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    inStock?: boolean
+    isActive?: boolean
+    dropId?: string | null
+    OrderItem?: OrderItemUncheckedCreateNestedManyWithoutProductInput
+    ProductVariant?: ProductVariantUncheckedCreateNestedManyWithoutProductInput
+  }
+
+  export type ProductCreateOrConnectWithoutProductArchiveInput = {
+    where: ProductWhereUniqueInput
+    create: XOR<ProductCreateWithoutProductArchiveInput, ProductUncheckedCreateWithoutProductArchiveInput>
+  }
+
+  export type ProductUpsertWithoutProductArchiveInput = {
+    update: XOR<ProductUpdateWithoutProductArchiveInput, ProductUncheckedUpdateWithoutProductArchiveInput>
+    create: XOR<ProductCreateWithoutProductArchiveInput, ProductUncheckedCreateWithoutProductArchiveInput>
+    where?: ProductWhereInput
+  }
+
+  export type ProductUpdateToOneWithWhereWithoutProductArchiveInput = {
+    where?: ProductWhereInput
+    data: XOR<ProductUpdateWithoutProductArchiveInput, ProductUncheckedUpdateWithoutProductArchiveInput>
+  }
+
+  export type ProductUpdateWithoutProductArchiveInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    images?: ProductUpdateimagesInput | string[]
+    slug?: StringFieldUpdateOperationsInput | string
+    category?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    inStock?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    OrderItem?: OrderItemUpdateManyWithoutProductNestedInput
+    Drop?: DropUpdateOneWithoutProductNestedInput
+    ProductVariant?: ProductVariantUpdateManyWithoutProductNestedInput
+  }
+
+  export type ProductUncheckedUpdateWithoutProductArchiveInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    images?: ProductUpdateimagesInput | string[]
+    slug?: StringFieldUpdateOperationsInput | string
+    category?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    inStock?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    dropId?: NullableStringFieldUpdateOperationsInput | string | null
+    OrderItem?: OrderItemUncheckedUpdateManyWithoutProductNestedInput
+    ProductVariant?: ProductVariantUncheckedUpdateManyWithoutProductNestedInput
+  }
+
   export type ProductCreateManyDropInput = {
     id?: string
     name: string
@@ -16145,6 +17892,7 @@ export namespace Prisma {
     isActive?: BoolFieldUpdateOperationsInput | boolean
     OrderItem?: OrderItemUpdateManyWithoutProductNestedInput
     ProductVariant?: ProductVariantUpdateManyWithoutProductNestedInput
+    ProductArchive?: ProductArchiveUpdateManyWithoutProductNestedInput
   }
 
   export type ProductUncheckedUpdateWithoutDropInput = {
@@ -16161,6 +17909,7 @@ export namespace Prisma {
     isActive?: BoolFieldUpdateOperationsInput | boolean
     OrderItem?: OrderItemUncheckedUpdateManyWithoutProductNestedInput
     ProductVariant?: ProductVariantUncheckedUpdateManyWithoutProductNestedInput
+    ProductArchive?: ProductArchiveUncheckedUpdateManyWithoutProductNestedInput
   }
 
   export type ProductUncheckedUpdateManyWithoutDropInput = {
@@ -16290,6 +18039,16 @@ export namespace Prisma {
     stock?: number
   }
 
+  export type ProductArchiveCreateManyProductInput = {
+    id?: string
+    scope: string
+    snapshot: JsonNullValueInput | InputJsonValue
+    archivedAt?: Date | string
+    archivedBy?: string | null
+    restoredAt?: Date | string | null
+    restoredBy?: string | null
+  }
+
   export type OrderItemUpdateWithoutProductInput = {
     id?: StringFieldUpdateOperationsInput | string
     sku?: NullableStringFieldUpdateOperationsInput | string | null
@@ -16343,6 +18102,36 @@ export namespace Prisma {
     color?: NullableStringFieldUpdateOperationsInput | string | null
     sku?: StringFieldUpdateOperationsInput | string
     stock?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type ProductArchiveUpdateWithoutProductInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    scope?: StringFieldUpdateOperationsInput | string
+    snapshot?: JsonNullValueInput | InputJsonValue
+    archivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    archivedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    restoredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    restoredBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type ProductArchiveUncheckedUpdateWithoutProductInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    scope?: StringFieldUpdateOperationsInput | string
+    snapshot?: JsonNullValueInput | InputJsonValue
+    archivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    archivedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    restoredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    restoredBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type ProductArchiveUncheckedUpdateManyWithoutProductInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    scope?: StringFieldUpdateOperationsInput | string
+    snapshot?: JsonNullValueInput | InputJsonValue
+    archivedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    archivedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    restoredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    restoredBy?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type OrderItemCreateManyProductVariantInput = {
