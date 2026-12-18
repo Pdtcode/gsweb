@@ -261,6 +261,25 @@ body:has(.grails) {
   text-transform: uppercase;
 }
 
+/* The logos that replace the "Grails" and "Become a Seeker" words. The SVGs
+   are square with room around the mark, so they're sized a little larger. */
+.grail-header-logo,
+.grail-join-logo {
+  display: block;
+  height: auto;
+  margin: 0 auto;
+}
+
+.grail-header-logo {
+  width: clamp(11rem, 30vw, 20rem);
+  margin-block: clamp(-2rem, -3vw, -1rem);
+}
+
+.grail-join-logo {
+  width: clamp(10rem, 26vw, 17rem);
+  margin-block: clamp(-2rem, -3vw, -1rem);
+}
+
 .grail-join-line {
   max-width: 30rem;
   margin-top: 1rem;

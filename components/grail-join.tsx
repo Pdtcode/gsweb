@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef } from "react";
 
 import { InstagramIcon } from "@/components/icons";
@@ -41,7 +42,16 @@ export default function GrailJoin() {
 
   return (
     <div ref={ref} className="grail-join">
-      <h2 className="grail-join-headline">Become a Seeker</h2>
+      {/* Logo 3 in place of the words; the alt text keeps the heading readable */}
+      <h2 className="grail-join-headline">
+        <Image
+          alt="Become a Seeker"
+          className="grail-join-logo"
+          height={1080}
+          src="/01 Logo Exports/Logo 3/02 white/GS-03-White.svg"
+          width={1080}
+        />
+      </h2>
       <p className="grail-join-line">
         Drops, stories and everything in between. Follow the search on
         Instagram.

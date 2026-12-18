@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 import GrailChapterView from "@/components/grail-chapter";
 import GrailJoin from "@/components/grail-join";
 import GrailNext from "@/components/grail-next";
@@ -37,8 +39,15 @@ export default async function GrailsSection() {
         </div>
       </div>
 
+      {/* Logo 4 in place of the word; the alt text keeps the heading readable */}
       <h2 className="grail-header" id="grails-heading">
-        Grails
+        <Image
+          alt="Grails"
+          className="grail-header-logo"
+          height={1080}
+          src="/01 Logo Exports/Logo 4/02 white/GS-04-White.svg"
+          width={1080}
+        />
       </h2>
       {/* Chapters run in story order, from "Position in the story" in the Studio */}
 
