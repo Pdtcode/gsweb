@@ -1,5 +1,4 @@
 import type { PrismaClient } from "@/lib/generated/prisma";
-import { toCents } from "@/lib/pos/pricing";
 import { completeQrSale, type PaidVia } from "@/lib/pos/qr";
 import { posLog, posLogError } from "@/lib/pos/log";
 import { cancelSale, createPosSale, PosSaleError, type CreateSaleDeps, type SaleInput } from "@/lib/pos/sales";
@@ -44,16 +43,8 @@ export interface ReaderGateway {
     applicationFeeCents: number;
     destination?: string;
   }): Promise<{ id: string }>;
-  /** Shows the cart on the reader and asks it to collect the payment. */
-  collect(args: {
-    readerId: string;
-    paymentIntentId: string;
-    lines: Array<{ name: string; unitAmountCents: number; quantity: number }>;
-    serviceFeeCents: number;
-    /** A POS discount, shown on the reader's cart */
-    discount?: { name: string; amountCents: number };
-    totalCents: number;
-  }): Promise<void>;
+  /** Asks the reader to collect the payment (it shows the amount and waits for a card). */
+  collect(args: { readerId: string; paymentIntentId: string }): Promise<void>;
   get(args: { readerId: string; paymentIntentId: string }): Promise<ReaderPaymentState>;
   /** Stops the reader and cancels the payment. A payment approved meanwhile is returned as succeeded. */
   cancel(args: { readerId: string; paymentIntentId: string }): Promise<ReaderPaymentState>;
@@ -86,7 +77,9 @@ export async function createReaderSale(
 
   if (!readerId) throw new PosSaleError("bad_request", "Choose a card reader first");
 
+  const started = Date.now();
   const sale = await createPosSale(deps, input, { paymentMethod: "reader", holdMinutes: READER_HOLD_MINUTES });
+  const saleReady = Date.now();
   let paymentIntentId: string | null = null;
 
   try {
@@ -99,21 +92,28 @@ export async function createReaderSale(
         destination: deps.connectedAccountId,
       })
     ).id;
+    const paymentReady = Date.now();
+    const intentId = paymentIntentId;
 
-    await deps.db.order.update({
-      where: { id: sale.orderId },
-      data: { posReaderId: readerId, posReaderPaymentIntentId: paymentIntentId },
-    });
+    // The screen only learns the sale once both are done, so it can't cancel before the link is saved
+    await Promise.all([
+      deps.db.order.update({
+        where: { id: sale.orderId },
+        data: { posReaderId: readerId, posReaderPaymentIntentId: intentId },
+      }),
+      deps.reader.collect({ readerId, paymentIntentId: intentId }),
+    ]);
+    const done = Date.now();
 
-    await deps.reader.collect({
-      readerId,
-      paymentIntentId,
-      lines: await saleLines(deps.db, sale.orderId),
-      serviceFeeCents: sale.serviceFeeCents,
-      ...(sale.discountCents > 0 ? { discount: { name: sale.discountName ?? "Discount", amountCents: sale.discountCents } } : {}),
-      totalCents: sale.totalCents,
+    posLog("reader.sent", {
+      order: sale.orderNumber,
+      reader: readerId,
+      payment: paymentIntentId,
+      ms: done - started,
+      "ms-sale": saleReady - started,
+      "ms-payment": paymentReady - saleReady,
+      "ms-reader": done - paymentReady,
     });
-    posLog("reader.sent", { order: sale.orderNumber, reader: readerId, payment: paymentIntentId });
 
     return { ...sale, readerId, paymentIntentId };
   } catch (error) {
@@ -125,20 +125,6 @@ export async function createReaderSale(
     if (error instanceof ReaderUnavailableError) throw new PosSaleError("reader_unavailable", error.message);
     throw new PosSaleError("reader_failed", "Couldn't send the sale to the reader. Try again.");
   }
-}
-
-async function saleLines(db: PrismaClient, orderId: string) {
-  const items = await db.orderItem.findMany({
-    where: { orderId },
-    include: { Product: { select: { name: true } }, ProductVariant: { select: { size: true, color: true } } },
-    orderBy: { id: "asc" },
-  });
-
-  return items.map((item) => ({
-    name: itemName(item.Product.name, item.ProductVariant),
-    unitAmountCents: toCents(Number(item.price)),
-    quantity: item.quantity,
-  }));
 }
 
 function itemName(product: string, variant: { size: string | null; color: string | null } | null) {
@@ -187,15 +173,7 @@ export async function retryReaderSale(deps: ReaderDeps, orderId: string): Promis
   posLog("reader.retry", { order: order.orderNumber, reader: link.readerId, after: failureText(state) });
 
   try {
-    await deps.reader.collect({
-      ...link,
-      lines: await saleLines(deps.db, orderId),
-      serviceFeeCents: toCents(Number(order.platformFeeAmount ?? 0)),
-      ...(order.campaignDiscount && Number(order.campaignDiscount) > 0
-        ? { discount: { name: order.campaignName ?? "Discount", amountCents: toCents(Number(order.campaignDiscount)) } }
-        : {}),
-      totalCents: toCents(Number(order.total)),
-    });
+    await deps.reader.collect(link);
   } catch (error) {
     posLogError("reader.send-failed", { order: order.orderNumber, reader: link.readerId }, error);
     if (error instanceof ReaderUnavailableError) throw new PosSaleError("reader_unavailable", error.message);

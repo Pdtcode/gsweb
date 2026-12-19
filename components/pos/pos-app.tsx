@@ -428,6 +428,7 @@ function SellScreen({
   // Phones: the sale opens as a sheet from the bottom bar; larger screens show it alongside
   const [sheetOpen, setSheetOpen] = useState(false);
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
+  const hasItems = cart.length > 0;
 
   useEffect(() => {
     if (cart.length === 0) setSheetOpen(false);
@@ -441,7 +442,8 @@ function SellScreen({
     })();
   }, []);
 
-  // The card readers on the Stripe account; none means QR only
+  // The card readers on the Stripe account; none means QR only. Reloaded when a sale gets its
+  // first item: that refreshes the reader's online status and warms the server before "Charge"
   useEffect(() => {
     (async () => {
       const res = await api<{ readers: Reader[] }>("/api/pos/readers");
@@ -458,7 +460,7 @@ function SellScreen({
           null,
       );
     })();
-  }, []);
+  }, [hasItems]);
 
   const chooseReader = (id: string) => {
     setReaderId(id);

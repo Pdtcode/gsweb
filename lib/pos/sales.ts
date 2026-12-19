@@ -142,6 +142,10 @@ export async function createPosSale(
 ) {
   const now = (deps.now ?? (() => new Date()))();
   const lines = normalizeLines(input);
+  // Independent lookups start together; discounts are only awaited once the items are priced
+  const discountsLookup = deps.getDiscounts ? deps.getDiscounts() : Promise.resolve([]);
+
+  discountsLookup.catch(() => {}); // awaited below; this only stops an early sale error leaving it unhandled
 
   const variants = await deps.db.productVariant.findMany({
     where: { id: { in: lines.map((line) => line.variantId) } },
@@ -185,7 +189,7 @@ export async function createPosSale(
 
   try {
     discount = chooseDiscount(
-      deps.getDiscounts ? await deps.getDiscounts() : [],
+      await discountsLookup,
       priced.map((line) => ({ slug: line.variant.Product.slug, unitPriceCents: line.unitPriceCents, quantity: line.quantity })),
       now,
       input.discountId,
@@ -197,9 +201,7 @@ export async function createPosSale(
 
   const price = priceSale(priced, discount?.amountCents ?? 0);
   const holdExpiresAt = new Date(now.getTime() + holdMinutes * 60_000);
-  const userId = await walkInUserId(deps.db);
-
-  await purgeExpiredHolds(deps.db, now);
+  const [userId] = await Promise.all([walkInUserId(deps.db), purgeExpiredHolds(deps.db, now)]);
 
   try {
     const order = await deps.db.$transaction(

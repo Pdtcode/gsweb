@@ -104,17 +104,24 @@ describe("starting a reader sale", () => {
     });
   });
 
-  it("sends the payment to the chosen reader with the cart, so the customer sees the items and the fee", async () => {
+  it("sends the payment straight to the chosen reader", async () => {
     const reader = fakeReader();
-    const sale = await createReaderSale(deps(reader), hoodieAndSticker());
-    const args = reader.collect.mock.calls[0][0];
 
-    expect(args).toMatchObject({ readerId, paymentIntentId: "pi_reader_1", totalCents: 8925, serviceFeeCents: 425 });
-    expect(args.lines).toHaveLength(2);
-    // Line items plus the fee add up to what the card is charged
-    const lineTotal = args.lines.reduce((sum, line) => sum + line.unitAmountCents * line.quantity, 0);
+    await createReaderSale(deps(reader), hoodieAndSticker());
 
-    expect(lineTotal + args.serviceFeeCents).toBe(sale.totalCents);
+    expect(reader.collect).toHaveBeenCalledTimes(1);
+    expect(reader.collect.mock.calls[0][0]).toEqual({ readerId, paymentIntentId: "pi_reader_1" });
+  });
+
+  it("logs how long each step took, to find what makes the reader slow", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+
+    await createReaderSale(deps(), hoodieAndSticker());
+
+    const sent = info.mock.calls.map((call) => String(call[0])).find((line) => line.startsWith("[pos] reader.sent"));
+
+    expect(sent).toMatch(/ ms=\d+ ms-sale=\d+ ms-payment=\d+ ms-reader=\d+/);
+    info.mockRestore();
   });
 
   it("saves a PENDING reader order linked to the reader and payment, and holds the stock", async () => {

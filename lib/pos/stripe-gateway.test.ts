@@ -293,37 +293,14 @@ describe("Stripe smart readers for reader sales", () => {
     expect(readers).toEqual([{ id: "tmr_1", label: "Counter", status: "online", deviceType: "bbpos_wisepos_e" }]);
   });
 
-  it("shows the cart, fee included, then asks the reader to collect", async () => {
+  it("asks the reader to collect straight away, with no cart screen first", async () => {
     const stripe = fakeStripe();
 
-    await stripeReaderGateway(stripe as any).collect({
-      ...link,
-      lines: [{ name: "Hoodie (M)", unitAmountCents: 8000, quantity: 1 }],
-      serviceFeeCents: 400,
-      totalCents: 8400,
-    });
+    await stripeReaderGateway(stripe as any).collect(link);
 
-    expect(stripe.terminal.readers.setReaderDisplay).toHaveBeenCalledWith("tmr_1", {
-      type: "cart",
-      cart: {
-        currency: "usd",
-        line_items: [
-          { description: "Hoodie (M)", amount: 8000, quantity: 1 },
-          { description: "Service fee", amount: 400, quantity: 1 },
-        ],
-        total: 8400,
-      },
-    });
+    // The card prompt replaces a cart screen at once, so showing one only cost a round trip to the reader
+    expect(stripe.terminal.readers.setReaderDisplay).not.toHaveBeenCalled();
     expect(stripe.terminal.readers.processPaymentIntent).toHaveBeenCalledWith("tmr_1", { payment_intent: "pi_r" });
-  });
-
-  it("still collects when the cart can't be shown", async () => {
-    const stripe = fakeStripe();
-
-    stripe.terminal.readers.setReaderDisplay.mockRejectedValueOnce(new Error("not supported"));
-    await stripeReaderGateway(stripe as any).collect({ ...link, lines: [], serviceFeeCents: 0, totalCents: 100 });
-
-    expect(stripe.terminal.readers.processPaymentIntent).toHaveBeenCalled();
   });
 
   it.each([
@@ -336,7 +313,7 @@ describe("Stripe smart readers for reader sales", () => {
 
     stripe.terminal.readers.processPaymentIntent.mockRejectedValueOnce(Object.assign(new Error(code), { code }));
 
-    const attempt = stripeReaderGateway(stripe as any).collect({ ...link, lines: [], serviceFeeCents: 0, totalCents: 100 });
+    const attempt = stripeReaderGateway(stripe as any).collect(link);
 
     await expect(attempt).rejects.toBeInstanceOf(ReaderUnavailableError);
     await expect(attempt).rejects.toThrow(message);

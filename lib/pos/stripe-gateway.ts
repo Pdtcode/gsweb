@@ -259,23 +259,8 @@ export function stripeReaderGateway(stripe: Stripe): ReaderGateway & { listReade
       return { id: intent.id };
     },
 
-    async collect({ readerId, paymentIntentId, lines, serviceFeeCents, discount, totalCents }) {
-      // The customer sees what they're paying for; a reader that can't show it still takes the payment
-      await stripe.terminal.readers
-        .setReaderDisplay(readerId, {
-          type: "cart",
-          cart: {
-            currency: "usd",
-            line_items: [
-              ...lines.map((line) => ({ description: line.name, amount: line.unitAmountCents, quantity: line.quantity })),
-              ...(serviceFeeCents > 0 ? [{ description: "Service fee", amount: serviceFeeCents, quantity: 1 }] : []),
-              ...(discount ? [{ description: discount.name, amount: -discount.amountCents, quantity: 1 }] : []),
-            ],
-            total: totalCents,
-          },
-        })
-        .catch(() => {});
-
+    async collect({ readerId, paymentIntentId }) {
+      // No cart screen first: the card prompt replaces it at once, so it only cost a round trip to the reader
       try {
         await stripe.terminal.readers.processPaymentIntent(readerId, { payment_intent: paymentIntentId });
       } catch (error) {

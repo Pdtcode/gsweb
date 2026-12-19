@@ -99,7 +99,7 @@ describe("a discounted POS sale", () => {
     expect(args.applicationFeeCents).toBe(425);
   });
 
-  it("charges the discounted total on the reader and shows the discount there", async () => {
+  it("charges the discounted total on the reader", async () => {
     const reader = {
       createPayment: vi.fn(async () => ({ id: "pi_1" })),
       collect: vi.fn(async (_args: Parameters<ReaderGateway["collect"]>[0]) => {}),
@@ -110,9 +110,7 @@ describe("a discounted POS sale", () => {
     const sale = await createReaderSale({ ...deps([popUp]), reader }, { lines: lines(), readerId: "tmr_1" });
 
     expect(reader.createPayment).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 8425, applicationFeeCents: 425 }));
-    expect(reader.collect).toHaveBeenCalledWith(
-      expect.objectContaining({ totalCents: 8425, discount: { name: "Pop-up $5 off", amountCents: 500 } }),
-    );
+    expect(reader.collect).toHaveBeenCalledWith({ readerId: "tmr_1", paymentIntentId: "pi_1" });
     expect(sale.totalCents).toBe(8425);
   });
 });
