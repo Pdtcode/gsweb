@@ -539,6 +539,59 @@ describe("POS sales history", () => {
     });
   });
 
+  describe("filters", () => {
+    // One sale in each state: paid on the reader, paid by QR (yesterday), waiting, cancelled, refunded
+    async function salesInEveryState() {
+      const sale = async (data: Record<string, unknown>) => {
+        clock = minutes(1);
+        const created = await createStripeAppSale(deps(), { lines: [{ variantId: ids["STICKER-Default"], quantity: 1 }] });
+
+        await db.order.update({ where: { id: created.orderId }, data });
+
+        return created.orderNumber;
+      };
+
+      return {
+        paidReader: await sale({ status: "PROCESSING", paymentMethod: "reader" }),
+        paidQrYesterday: await sale({ status: "DELIVERED", paymentMethod: "qr", createdAt: new Date(clock.getTime() - 86_400_000) }),
+        waiting: await sale({}),
+        cancelled: await sale({ status: "CANCELLED" }),
+        refunded: await sale({ status: "CANCELLED", refundedAt: clock }),
+      };
+    }
+    const numbers = (sales: Array<{ orderNumber: string }>) => sales.map((sale) => sale.orderNumber).sort();
+
+    it("shows only paid sales, never refunded ones, when asked for paid", async () => {
+      const n = await salesInEveryState();
+
+      expect(numbers(await listPosSales(db, { status: "paid" }))).toEqual([n.paidReader, n.paidQrYesterday].sort());
+    });
+
+    it("can show only unpaid, cancelled or refunded sales", async () => {
+      const n = await salesInEveryState();
+
+      expect(numbers(await listPosSales(db, { status: "unpaid" }))).toEqual([n.waiting]);
+      expect(numbers(await listPosSales(db, { status: "cancelled" }))).toEqual([n.cancelled]);
+      expect(numbers(await listPosSales(db, { status: "refunded" }))).toEqual([n.refunded]);
+      expect(await listPosSales(db, { status: "all" })).toHaveLength(5);
+    });
+
+    it("filters by how it was paid and by date, together with the status", async () => {
+      const n = await salesInEveryState();
+
+      expect(numbers(await listPosSales(db, { status: "paid", paymentMethod: "qr" }))).toEqual([n.paidQrYesterday]);
+      expect(numbers(await listPosSales(db, { status: "paid", since: new Date(clock.getTime() - 3_600_000) }))).toEqual([
+        n.paidReader,
+      ]);
+    });
+
+    it("ignores filter values it doesn't know, rather than hiding everything", async () => {
+      await salesInEveryState();
+
+      expect(await listPosSales(db, { status: "nonsense" as never, paymentMethod: "cash" as never })).toHaveLength(5);
+    });
+  });
+
   it("returns at most the number asked for", async () => {
     for (let i = 0; i < 3; i++) {
       clock = minutes(1);

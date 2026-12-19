@@ -530,6 +530,31 @@ function SellScreen({
   const pickable = discounts.filter((discount) => discount.applies === "pick");
   const chargeOptions = { discountId: pickedId && !pickProblem ? pickedId : null };
 
+  // The reader shows the sale as it's rung up, so "Charge on reader" only has to ask for the card.
+  // Sent shortly after the last change; Charge waits for one still on its way.
+  const shownOnReader = useRef<Promise<unknown>>(Promise.resolve());
+  const readerCart = JSON.stringify({
+    readerId: reader?.id ?? null,
+    discountId: chargeOptions.discountId,
+    lines: cart.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
+  });
+
+  useEffect(() => {
+    const body = JSON.parse(readerCart) as { readerId: string | null };
+
+    if (!body.readerId || busy) return;
+    const timer = setTimeout(() => {
+      shownOnReader.current = api("/api/pos/reader/display", { method: "POST", body: readerCart }).catch(() => null);
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [readerCart, busy]);
+
+  const chargeOnReader = async (readerId: string) => {
+    await shownOnReader.current;
+    onCharge("reader", { ...chargeOptions, readerId });
+  };
+
   return (
     <div className="md:flex md:gap-4 md:p-4">
       <section className={`flex-1 p-3 md:p-0 ${cart.length > 0 ? "pb-24" : ""}`}>
@@ -695,7 +720,7 @@ function SellScreen({
               className="mt-4 w-full rounded-lg bg-neutral-900 py-3 font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-neutral-900"
               disabled={busy || cart.length === 0}
               type="button"
-              onClick={() => onCharge("reader", { ...chargeOptions, readerId: reader.id })}
+              onClick={() => chargeOnReader(reader.id)}
             >
               {busy ? "Holding stock…" : "Charge on reader"}
             </button>
@@ -1000,6 +1025,21 @@ function saleStatus(sale: SaleRecord, now: number): { label: string; tone: strin
 
 const isPaid = (sale: SaleRecord) => !sale.refundedAt && sale.status !== "PENDING" && sale.status !== "CANCELLED";
 
+type HistoryStatus = "paid" | "unpaid" | "refunded" | "cancelled" | "all";
+type HistoryPeriod = "today" | "week" | "month" | "all";
+
+/** Local midnight today, or 7 / 30 days back; null for any time. */
+function periodStart(period: HistoryPeriod): Date | null {
+  if (period === "all") return null;
+  const start = new Date();
+
+  start.setHours(0, 0, 0, 0);
+  if (period === "week") start.setDate(start.getDate() - 6);
+  if (period === "month") start.setDate(start.getDate() - 29);
+
+  return start;
+}
+
 function HistoryScreen({
   canRefund,
   onResume,
@@ -1013,59 +1053,131 @@ function HistoryScreen({
 }) {
   const [sales, setSales] = useState<SaleRecord[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  // "" = everyone
+  // "" = everyone / any
   const [soldBy, setSoldBy] = useState("");
   const [sellers, setSellers] = useState<string[]>([]);
+  // Paid sales by default: what staff look for to refund or email a receipt
+  const [status, setStatus] = useState<HistoryStatus>("paid");
+  const [method, setMethod] = useState("");
+  const [period, setPeriod] = useState<HistoryPeriod>("all");
 
   const load = useCallback(async () => {
-    const query = soldBy ? `?soldBy=${encodeURIComponent(soldBy)}` : "";
-    const res = await api<{ sales: SaleRecord[]; sellers: string[] }>(`/api/pos/sales${query}`);
+    const params = new URLSearchParams({ status });
+
+    if (soldBy) params.set("soldBy", soldBy);
+    if (method) params.set("method", method);
+    const since = periodStart(period);
+
+    if (since) params.set("since", since.toISOString());
+    const res = await api<{ sales: SaleRecord[]; sellers: string[] }>(`/api/pos/sales?${params}`);
 
     if (res.status === 401) return onSignedOut();
     if (!res.ok) return onError(res.body.error || "Couldn't load the history");
     setSales(res.body.sales);
     setSellers(res.body.sellers ?? []);
-  }, [onError, onSignedOut, soldBy]);
+  }, [onError, onSignedOut, soldBy, status, method, period]);
 
   useEffect(() => {
     load();
   }, [load]);
 
   if (!sales) return <p className="p-6 text-center">Loading…</p>;
-  if (sales.length === 0 && !soldBy) return <p className="p-6 text-center">No POS sales yet.</p>;
 
   const now = Date.now();
-  const paidToday = sales.filter(
-    (sale) => isPaid(sale) && new Date(sale.createdAt).toDateString() === new Date(now).toDateString(),
-  );
+  const paidShown = sales.filter(isPaid);
+  const select =
+    "rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm dark:border-neutral-700 dark:bg-neutral-900";
+  const filtered = status !== "all" || method !== "" || period !== "all" || soldBy !== "";
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-3 p-4">
-      {sellers.length > 0 && (
-        <label className="flex items-center gap-2 text-sm" htmlFor="pos-sold-by">
-          Sold by
-          <select
-            className="rounded-md border border-neutral-300 bg-white px-2 py-1 dark:border-neutral-700 dark:bg-neutral-900"
-            id="pos-sold-by"
-            value={soldBy}
-            onChange={(e) => {
-              setOpenId(null);
-              setSoldBy(e.target.value);
-            }}
-          >
-            <option value="">Everyone</option>
-            {sellers.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
+      <div className="flex flex-wrap gap-2">
+        <label className="sr-only" htmlFor="pos-history-status">
+          Status
         </label>
+        <select
+          className={select}
+          id="pos-history-status"
+          value={status}
+          onChange={(e) => {
+            setOpenId(null);
+            setStatus(e.target.value as HistoryStatus);
+          }}
+        >
+          <option value="paid">Paid</option>
+          <option value="unpaid">Unpaid</option>
+          <option value="refunded">Refunded</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="all">All sales</option>
+        </select>
+        <label className="sr-only" htmlFor="pos-history-period">
+          When
+        </label>
+        <select
+          className={select}
+          id="pos-history-period"
+          value={period}
+          onChange={(e) => {
+            setOpenId(null);
+            setPeriod(e.target.value as HistoryPeriod);
+          }}
+        >
+          <option value="today">Today</option>
+          <option value="week">Last 7 days</option>
+          <option value="month">Last 30 days</option>
+          <option value="all">Any time</option>
+        </select>
+        <label className="sr-only" htmlFor="pos-history-method">
+          Paid by
+        </label>
+        <select
+          className={select}
+          id="pos-history-method"
+          value={method}
+          onChange={(e) => {
+            setOpenId(null);
+            setMethod(e.target.value);
+          }}
+        >
+          <option value="">Any payment</option>
+          <option value="reader">Card reader</option>
+          <option value="qr">QR code</option>
+          <option value="stripe_app">Stripe app</option>
+        </select>
+        {sellers.length > 0 && (
+          <>
+            <label className="sr-only" htmlFor="pos-sold-by">
+              Sold by
+            </label>
+            <select
+              className={select}
+              id="pos-sold-by"
+              value={soldBy}
+              onChange={(e) => {
+                setOpenId(null);
+                setSoldBy(e.target.value);
+              }}
+            >
+              <option value="">Everyone</option>
+              {sellers.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+      </div>
+      {sales.length === 0 ? (
+        <p className="p-6 text-center text-sm text-neutral-500">
+          {filtered ? "No sales match these filters." : "No POS sales yet."}
+        </p>
+      ) : (
+        <p className="text-sm text-neutral-500">
+          {paidShown.length} paid {paidShown.length === 1 ? "sale" : "sales"} shown,{" "}
+          {money(paidShown.reduce((sum, sale) => sum + sale.totalCents, 0))}
+        </p>
       )}
-      <p className="text-sm text-neutral-500">
-        Today: {paidToday.length} paid {paidToday.length === 1 ? "sale" : "sales"},{" "}
-        {money(paidToday.reduce((sum, sale) => sum + sale.totalCents, 0))}
-      </p>
       <ul className="flex flex-col gap-2">
         {sales.map((sale) => {
           const status = saleStatus(sale, now);

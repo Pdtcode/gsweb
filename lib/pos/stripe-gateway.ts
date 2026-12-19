@@ -259,6 +259,37 @@ export function stripeReaderGateway(stripe: Stripe): ReaderGateway & { listReade
       return { id: intent.id };
     },
 
+    async showCart({ readerId, lines, serviceFeeCents, discount, totalCents }) {
+      const reader = await stripe.terminal.readers.retrieve(readerId);
+      const action = "action" in reader ? reader.action : null;
+
+      // A payment in progress is never covered by a cart
+      if (action?.type === "process_payment_intent" && action.status === "in_progress") return "busy";
+
+      await stripe.terminal.readers.setReaderDisplay(readerId, {
+        type: "cart",
+        cart: {
+          currency: "usd",
+          line_items: [
+            ...lines.map((line) => ({ description: line.name, amount: line.unitAmountCents, quantity: line.quantity })),
+            ...(discount ? [{ description: discount.name, amount: -discount.amountCents, quantity: 1 }] : []),
+            ...(serviceFeeCents > 0 ? [{ description: "Service fee", amount: serviceFeeCents, quantity: 1 }] : []),
+          ],
+          total: totalCents,
+        },
+      });
+
+      return "shown";
+    },
+
+    async clearCart(readerId) {
+      const reader = await stripe.terminal.readers.retrieve(readerId);
+      const action = "action" in reader ? reader.action : null;
+
+      // cancelAction would also stop a payment: only ever clear a cart
+      if (action?.type === "set_reader_display") await stripe.terminal.readers.cancelAction(readerId);
+    },
+
     async collect({ readerId, paymentIntentId }) {
       // No cart screen first: the card prompt replaces it at once, so it only cost a round trip to the reader
       try {

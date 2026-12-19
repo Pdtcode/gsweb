@@ -135,11 +135,12 @@ export function createStripeAppSale(deps: CreateSaleDeps, input: SaleInput) {
 }
 
 /** A PENDING POS order priced on the server, with its stock held for `holdMinutes`. */
-export async function createPosSale(
-  deps: CreateSaleDeps,
-  input: SaleInput,
-  { paymentMethod, holdMinutes }: { paymentMethod: PosPaymentMethod; holdMinutes: number },
-) {
+/**
+ * Prices a sale at the till, as createPosSale will charge it, without saving
+ * anything: items for sale, Sanity prices, the discount and the fee. Also used
+ * to show the cart on the card reader while the sale is rung up.
+ */
+export async function quotePosSale(deps: CreateSaleDeps, input: SaleInput) {
   const now = (deps.now ?? (() => new Date()))();
   const lines = normalizeLines(input);
   // Independent lookups start together; discounts are only awaited once the items are priced
@@ -200,6 +201,17 @@ export async function createPosSale(
   }
 
   const price = priceSale(priced, discount?.amountCents ?? 0);
+
+  return { now, lines, priced, discount, price };
+}
+
+export async function createPosSale(
+  deps: CreateSaleDeps,
+  input: SaleInput,
+  { paymentMethod, holdMinutes }: { paymentMethod: PosPaymentMethod; holdMinutes: number },
+) {
+  const { now, lines, priced, discount, price } = await quotePosSale(deps, input);
+  const byId = new Map(priced.map((line) => [line.variant.id, line.variant]));
   const holdExpiresAt = new Date(now.getTime() + holdMinutes * 60_000);
   const [userId] = await Promise.all([walkInUserId(deps.db), purgeExpiredHolds(deps.db, now)]);
 
@@ -328,13 +340,46 @@ export async function getSale(db: PrismaClient, orderId: string) {
   return toSaleView(order);
 }
 
-/** POS sales, newest first, for the payment history screen; `soldBy` shows one person's. */
+/** The History screen's status filter. */
+export type PosSaleStatusFilter = "paid" | "unpaid" | "cancelled" | "refunded" | "all";
+
+const STATUS_FILTERS: Record<PosSaleStatusFilter, Prisma.OrderWhereInput> = {
+  paid: { status: { notIn: ["PENDING", "CANCELLED"] }, refundedAt: null },
+  unpaid: { status: "PENDING" },
+  cancelled: { status: "CANCELLED", refundedAt: null },
+  refunded: { refundedAt: { not: null } },
+  all: {},
+};
+const PAYMENT_METHODS = new Set<string>(["reader", "qr", "stripe_app"]);
+
+/**
+ * POS history, newest first. Filters (each optional; unknown values are ignored
+ * rather than hiding everything): status, how it was paid, who sold it, since when.
+ */
 export async function listPosSales(
   db: PrismaClient,
-  { limit = 50, soldBy }: { limit?: number; soldBy?: string | null } = {},
+  {
+    limit = 50,
+    soldBy,
+    status,
+    paymentMethod,
+    since,
+  }: {
+    limit?: number;
+    soldBy?: string | null;
+    status?: PosSaleStatusFilter | null;
+    paymentMethod?: PosPaymentMethod | null;
+    since?: Date | null;
+  } = {},
 ) {
   const orders = await db.order.findMany({
-    where: { channel: "pos", ...(soldBy ? { posSoldBy: soldBy } : {}) },
+    where: {
+      channel: "pos",
+      ...(soldBy ? { posSoldBy: soldBy } : {}),
+      ...(status && status in STATUS_FILTERS ? STATUS_FILTERS[status] : {}),
+      ...(paymentMethod && PAYMENT_METHODS.has(paymentMethod) ? { paymentMethod } : {}),
+      ...(since && !Number.isNaN(since.getTime()) ? { createdAt: { gte: since } } : {}),
+    },
     include: SALE_INCLUDE,
     orderBy: { createdAt: "desc" },
     take: Math.min(Math.max(1, Math.floor(limit)), 200),

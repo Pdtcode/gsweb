@@ -303,6 +303,57 @@ describe("Stripe smart readers for reader sales", () => {
     expect(stripe.terminal.readers.processPaymentIntent).toHaveBeenCalledWith("tmr_1", { payment_intent: "pi_r" });
   });
 
+  describe("the cart on the reader while a sale is rung up", () => {
+    const cart = {
+      readerId: "tmr_1",
+      lines: [{ name: "Hoodie (M)", unitAmountCents: 8000, quantity: 2 }],
+      serviceFeeCents: 400,
+      discount: { name: "Pop-up $5 off", amountCents: 500 },
+      totalCents: 15900,
+    };
+
+    it("shows the items, the discount and the fee, adding up to the total", async () => {
+      const stripe = fakeStripe({ reader: { action: null } });
+
+      expect(await stripeReaderGateway(stripe as any).showCart(cart)).toBe("shown");
+      expect(stripe.terminal.readers.setReaderDisplay).toHaveBeenCalledWith("tmr_1", {
+        type: "cart",
+        cart: {
+          currency: "usd",
+          line_items: [
+            { description: "Hoodie (M)", amount: 8000, quantity: 2 },
+            { description: "Pop-up $5 off", amount: -500, quantity: 1 },
+            { description: "Service fee", amount: 400, quantity: 1 },
+          ],
+          total: 15900,
+        },
+      });
+    });
+
+    it("never covers a payment the reader is already taking", async () => {
+      const stripe = fakeStripe();
+
+      expect(await stripeReaderGateway(stripe as any).showCart(cart)).toBe("busy");
+      expect(stripe.terminal.readers.setReaderDisplay).not.toHaveBeenCalled();
+    });
+
+    it("clears the cart when the sale is emptied", async () => {
+      const stripe = fakeStripe({ reader: { action: { type: "set_reader_display", status: "succeeded" } } });
+
+      await stripeReaderGateway(stripe as any).clearCart("tmr_1");
+
+      expect(stripe.terminal.readers.cancelAction).toHaveBeenCalledWith("tmr_1");
+    });
+
+    it("never cancels a payment when clearing the cart", async () => {
+      const stripe = fakeStripe();
+
+      await stripeReaderGateway(stripe as any).clearCart("tmr_1");
+
+      expect(stripe.terminal.readers.cancelAction).not.toHaveBeenCalled();
+    });
+  });
+
   it.each([
     ["terminal_reader_offline", /offline/],
     ["terminal_reader_busy", /busy/],
