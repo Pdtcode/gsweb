@@ -1,18 +1,32 @@
-import { NextResponse } from "next/server";
-import { createClient } from "@sanity/client";
+import { NextRequest, NextResponse } from "next/server";
 
-const sanityClient = createClient({
-  projectId: "arbp7h2s",
-  dataset: "production",
-  useCdn: false,
-  apiVersion: "2023-05-03",
-  token: process.env.SANITY_API_TOKEN,
-});
+import { posSanityWriter } from "@/lib/pos/sanity-writer";
+import { claimStudioRequest } from "@/lib/studio-request";
 
-export async function GET() {
+/**
+ * CSV of the orders waiting to ship (names, emails, addresses) for the Order
+ * Manager's export button. Only for Studio users: the button first creates an
+ * `exportRequest` document with the editor's own Sanity login and posts its id
+ * (see lib/studio-request.ts). There is deliberately no GET, so a plain link
+ * can't download customer addresses.
+ */
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
+export async function POST(request: NextRequest) {
+  const body = (await request.json().catch(() => null)) as { requestId?: unknown } | null;
+  const claim = await claimStudioRequest(posSanityWriter, body?.requestId, { type: "exportRequest" });
+  if (!claim.ok) {
+    return NextResponse.json({ error: claim.error }, { status: claim.status, headers: corsHeaders });
+  }
+
   try {
     // Fetch all orders with PROCESSING status from Sanity
-    const processingOrders = await sanityClient.fetch(`
+    const processingOrders = await posSanityWriter.fetch(`
       *[_type == "order" && status == "PROCESSING"] | order(createdAt desc) {
         _id,
         orderNumber,
@@ -41,7 +55,7 @@ export async function GET() {
     if (processingOrders.length === 0) {
       return NextResponse.json(
         { message: "No processing orders found" },
-        { status: 404 }
+        { status: 404, headers: corsHeaders }
       );
     }
 
@@ -109,29 +123,20 @@ export async function GET() {
       headers: {
         "Content-Type": "text/csv",
         "Content-Disposition": `attachment; filename="${filename}"`,
-        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "private, no-store",
+        ...corsHeaders,
       },
     });
 
   } catch (error) {
     console.error("Error exporting processing orders:", error);
     return NextResponse.json(
-      { 
-        error: "Export failed", 
-        details: error instanceof Error ? error.message : "Unknown error"
-      },
-      { status: 500 }
+      { error: "Export failed" },
+      { status: 500, headers: corsHeaders }
     );
   }
 }
 
 export async function OPTIONS() {
-  return new NextResponse(null, {
-    status: 200,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
-    },
-  });
+  return new NextResponse(null, { status: 200, headers: corsHeaders });
 }

@@ -6,7 +6,8 @@ import prisma from "@/lib/prismaClient";
 
 /**
  * Sanity → Neon product sync, shared by the Sanity product webhook
- * (app/api/sanity-webhook) and the manual endpoint (app/api/sync-inventory).
+ * (app/api/sanity-webhook). The old manual endpoint (app/api/sync-inventory)
+ * was removed because it had no login check.
  *
  * Product content (name, price, description, main image, active flag) is
  * copied onto the Neon Product. Variants are created with their starting
