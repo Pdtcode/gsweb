@@ -8,6 +8,8 @@
 export const REVIEW_TITLE = "Review your order";
 export const REVIEW_DESCRIPTION_MAX = 500;
 const LINE_MAX = 80;
+// A thin rule: the description is plain text, so the line is drawn with characters
+export const REVIEW_RULE = "──────────────────";
 
 export interface ReviewSale {
   items: Array<{ name: string; unitAmountCents: number; quantity: number }>;
@@ -28,16 +30,16 @@ function line(label: string, amount: string) {
 export function reviewScreen(sale: ReviewSale) {
   // A quantity only when there's more than one, so a single item reads as just its name
   const items = sale.items.map((item) =>
-    line(item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name, usd(item.unitAmountCents * item.quantity)),
+    line(item.quantity > 1 ? `${item.name} × ${item.quantity}` : item.name, usd(item.unitAmountCents * item.quantity)),
   );
   const subtotalCents = sale.items.reduce((sum, item) => sum + item.unitAmountCents * item.quantity, 0);
-  // Like a receipt: items, then subtotal, discount and fee, then the total
+  // Like a receipt: items, a rule, subtotal, discount and fee, a rule, then the total
   const tail = [
-    "",
+    REVIEW_RULE,
     line("Subtotal", usd(subtotalCents)),
     ...(sale.discount ? [line(sale.discount.name, `−${usd(sale.discount.amountCents)}`)] : []),
     ...(sale.serviceFeeCents > 0 ? [line("Service fee", usd(sale.serviceFeeCents))] : []),
-    "",
+    REVIEW_RULE,
     `Total  ${usd(sale.totalCents)}`,
   ];
   const build = (shown: string[], hidden: number) =>

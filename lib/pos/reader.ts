@@ -194,7 +194,7 @@ async function showReview(
 function itemName(product: string, variant: { size: string | null; color: string | null } | null) {
   const label = [variant?.color, variant?.size && variant.size !== "Default" ? variant.size : null].filter(Boolean);
 
-  return label.length > 0 ? `${product} (${label.join(" / ")})` : product;
+  return label.length > 0 ? `${product} · ${label.join(" / ")}` : product;
 }
 
 // ---------------------------------------------------------------------------

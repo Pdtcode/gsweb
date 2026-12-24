@@ -353,7 +353,10 @@ describe("the customer reviewing the order on the reader", () => {
 
     expect(screen).toMatchObject({ readerId, paymentIntentId: "pi_reader_1", orderId: sale.orderId, payLabel: "Pay $89.25" });
     expect(screen.description).toContain("Total  $89.25");
-    expect(screen.description.split("\n")).toHaveLength(7); // 2 items, blank, subtotal, fee, blank, total
+    expect(screen.description.split("\n")).toHaveLength(7); // 2 items, rule, subtotal, fee, rule, total
+    // "Product · size", not "Product (size)"; one sticker shows no quantity
+    expect(screen.description).toMatch(/^\S.* · M  \$80\.00$/m);
+    expect(screen.description).not.toContain("×");
     // Linked and holding stock like any reader sale
     expect(await db.order.findUniqueOrThrow({ where: { id: sale.orderId } })).toMatchObject({
       status: "PENDING",

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { REVIEW_DESCRIPTION_MAX, reviewScreen } from "@/lib/pos/review";
+import { REVIEW_DESCRIPTION_MAX, REVIEW_RULE, reviewScreen } from "@/lib/pos/review";
 
 const sale = {
   items: [
-    { name: "Crash Dummy Hoodie (Blue / M)", unitAmountCents: 16000, quantity: 1 },
+    { name: "Crash Dummy Hoodie · Blue / M", unitAmountCents: 16000, quantity: 1 },
     { name: "Sticker", unitAmountCents: 500, quantity: 2 },
   ],
   discount: null,
@@ -13,19 +13,19 @@ const sale = {
 };
 
 describe("the review screen on the reader", () => {
-  it("lists each item (a quantity only when more than one), the subtotal, the fee and the total, with Pay showing the amount", () => {
+  it("reads like a receipt: items (a quantity only when more than one), a line, subtotal and fee, a thin line above the total", () => {
     const screen = reviewScreen(sale);
 
     expect(screen.title).toBe("Review your order");
     expect(screen.payLabel).toBe("Pay $174.25");
     expect(screen.description).toBe(
       [
-        "Crash Dummy Hoodie (Blue / M)  $160.00",
-        "Sticker ×2  $10.00",
-        "",
+        "Crash Dummy Hoodie · Blue / M  $160.00",
+        "Sticker × 2  $10.00",
+        REVIEW_RULE,
         "Subtotal  $170.00",
         "Service fee  $4.25",
-        "",
+        REVIEW_RULE,
         "Total  $174.25",
       ].join("\n"),
     );
