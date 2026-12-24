@@ -27,6 +27,7 @@ export const WALK_IN_EMAIL = "walkin@pos.local";
 
 export type PosErrorCode =
   | "bad_request"
+  | "cash_failed"
   | "unknown_item"
   | "unpriced_item"
   | "insufficient_stock"
@@ -50,6 +51,7 @@ export type PosErrorCode =
 
 const STATUS: Record<PosErrorCode, number> = {
   bad_request: 400,
+  cash_failed: 502,
   unknown_item: 400,
   unpriced_item: 400,
   insufficient_stock: 409,
@@ -127,7 +129,7 @@ export interface CreateSaleDeps extends Clock {
   connectedAccountId?: string;
 }
 
-export type PosPaymentMethod = "stripe_app" | "qr" | "reader";
+export type PosPaymentMethod = "stripe_app" | "qr" | "reader" | "cash";
 
 /** Starts a sale to be charged in the Stripe Dashboard app. */
 export function createStripeAppSale(deps: CreateSaleDeps, input: SaleInput) {
@@ -138,9 +140,9 @@ export function createStripeAppSale(deps: CreateSaleDeps, input: SaleInput) {
 /**
  * Prices a sale at the till, as createPosSale will charge it, without saving
  * anything: items for sale, Sanity prices, the discount and the fee. Also used
- * to show the cart on the card reader while the sale is rung up.
+ * for the reader's review screen.
  */
-export async function quotePosSale(deps: CreateSaleDeps, input: SaleInput) {
+export async function quotePosSale(deps: CreateSaleDeps, input: SaleInput, { serviceFee = true }: { serviceFee?: boolean } = {}) {
   const now = (deps.now ?? (() => new Date()))();
   const lines = normalizeLines(input);
   // Independent lookups start together; discounts are only awaited once the items are priced
@@ -200,7 +202,7 @@ export async function quotePosSale(deps: CreateSaleDeps, input: SaleInput) {
     throw error;
   }
 
-  const price = priceSale(priced, discount?.amountCents ?? 0);
+  const price = priceSale(priced, discount?.amountCents ?? 0, { serviceFee });
 
   return { now, lines, priced, discount, price };
 }
@@ -210,7 +212,7 @@ export async function createPosSale(
   input: SaleInput,
   { paymentMethod, holdMinutes }: { paymentMethod: PosPaymentMethod; holdMinutes: number },
 ) {
-  const { now, lines, priced, discount, price } = await quotePosSale(deps, input);
+  const { now, lines, priced, discount, price } = await quotePosSale(deps, input, { serviceFee: paymentMethod !== "cash" });
   const byId = new Map(priced.map((line) => [line.variant.id, line.variant]));
   const holdExpiresAt = new Date(now.getTime() + holdMinutes * 60_000);
   const [userId] = await Promise.all([walkInUserId(deps.db), purgeExpiredHolds(deps.db, now)]);
@@ -350,7 +352,7 @@ const STATUS_FILTERS: Record<PosSaleStatusFilter, Prisma.OrderWhereInput> = {
   refunded: { refundedAt: { not: null } },
   all: {},
 };
-const PAYMENT_METHODS = new Set<string>(["reader", "qr", "stripe_app"]);
+const PAYMENT_METHODS = new Set<string>(["reader", "qr", "cash", "stripe_app"]);
 
 /**
  * POS history, newest first. Filters (each optional; unknown values are ignored
@@ -662,6 +664,8 @@ export async function refundStripeAppSale(
 
   if (!order) throw new PosSaleError("sale_not_found", "Sale not found");
   if (order.refundedAt) return refundResult(order, order.stripeRefundId, false);
+  // Cash goes back by hand from the till: nothing to undo in Stripe
+  if (order.paymentMethod === "cash") return refundCashSale(deps, order, now, restock);
   if (!order.stripePaymentIntentId || order.status === "PENDING" || order.status === "CANCELLED") {
     throw new PosSaleError("not_paid", "This sale wasn't paid, so there's nothing to refund");
   }
@@ -687,8 +691,43 @@ export async function refundStripeAppSale(
     throw new PosSaleError("refund_failed", `Couldn't refund the card: ${errorMessage(error)}`);
   }
 
-  const restocked = await deps.db.$transaction(async (tx) => {
-    // Only the first of two simultaneous refunds gets past this
+  const restocked = await markRefunded(deps.db, orderId, now, refundId, restock);
+
+  posLog("refunded", { order: order.orderNumber, refund: refundId, restocked });
+
+  if (deps.onRefunded) {
+    try {
+      await deps.onRefunded(orderId);
+    } catch (error) {
+      posLogError("sanity-sync.failed", { order: order.orderNumber }, error);
+    }
+  }
+
+  return refundResult(order, refundId, restocked);
+}
+
+async function refundCashSale(deps: RefundDeps, order: OrderRow, now: Date, restock: boolean) {
+  if (order.status === "PENDING" || order.status === "CANCELLED") {
+    throw new PosSaleError("not_paid", "This sale wasn't paid, so there's nothing to refund");
+  }
+
+  const restocked = await markRefunded(deps.db, order.id, now, null, restock);
+
+  posLog("refunded", { order: order.orderNumber, via: "cash", restocked });
+  if (deps.onRefunded) {
+    try {
+      await deps.onRefunded(order.id);
+    } catch (error) {
+      posLogError("sanity-sync.failed", { order: order.orderNumber }, error);
+    }
+  }
+
+  return refundResult(order, null, restocked);
+}
+
+// Only the first of two simultaneous refunds gets past the update; it puts the items back
+async function markRefunded(db: PrismaClient, orderId: string, now: Date, refundId: string | null, restock: boolean) {
+  return db.$transaction(async (tx) => {
     const { count } = await tx.order.updateMany({
       where: { id: orderId, refundedAt: null },
       data: { status: "CANCELLED", refundedAt: now, stripeRefundId: refundId },
@@ -705,18 +744,6 @@ export async function refundStripeAppSale(
 
     return true;
   });
-
-  posLog("refunded", { order: order.orderNumber, refund: refundId, restocked });
-
-  if (deps.onRefunded) {
-    try {
-      await deps.onRefunded(orderId);
-    } catch (error) {
-      posLogError("sanity-sync.failed", { order: order.orderNumber }, error);
-    }
-  }
-
-  return refundResult(order, refundId, restocked);
 }
 
 function refundResult(order: OrderRow, refundId: string | null, restocked: boolean) {

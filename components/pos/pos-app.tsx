@@ -52,9 +52,11 @@ interface Sale {
   paymentMethod?: string | null;
   /** A reader sale that starts with the customer reviewing the order on the reader */
   review?: boolean;
+  /** A cash sale: what to hand back, worked out on this screen */
+  changeCents?: number;
 }
 
-type PayBy = "qr" | "reader" | "stripe_app";
+type PayBy = "qr" | "reader" | "cash" | "stripe_app";
 
 interface Reader {
   id: string;
@@ -212,11 +214,21 @@ export function PosApp() {
 
   const charge = async (
     payBy: PayBy,
-    { readerId, discountId, review }: { readerId?: string; discountId?: string | null; review?: boolean } = {},
+    {
+      readerId,
+      discountId,
+      review,
+      tenderedCents,
+    }: { readerId?: string; discountId?: string | null; review?: boolean; tenderedCents?: number } = {},
   ) => {
     setBusy(true);
     setError(null);
-    const path = { qr: "/api/pos/sale/qr", reader: "/api/pos/sale/reader", stripe_app: "/api/pos/sale" }[payBy];
+    const path = {
+      qr: "/api/pos/sale/qr",
+      reader: "/api/pos/sale/reader",
+      cash: "/api/pos/sale/cash",
+      stripe_app: "/api/pos/sale",
+    }[payBy];
     const res = await api<Sale & { orderId: string; qrDataUrl?: string }>(path, {
       method: "POST",
       body: JSON.stringify({
@@ -233,6 +245,13 @@ export function PosApp() {
       await loadCatalog();
 
       return setError(res.body.error || "Couldn't start the sale");
+    }
+
+    // Cash is paid on the spot: straight to Paid, with the change to hand back
+    if (payBy === "cash") {
+      const changeCents = Math.max(0, (tenderedCents ?? res.body.totalCents) - res.body.totalCents);
+
+      return finishSale({ name: "paid", sale: { ...res.body, status: "PROCESSING", paymentMethod: "cash", changeCents } });
     }
 
     localStorage.setItem(ACTIVE_SALE_KEY, res.body.orderId);
@@ -429,7 +448,10 @@ function SellScreen({
   cart: CartLine[];
   setCart: React.Dispatch<React.SetStateAction<CartLine[]>>;
   busy: boolean;
-  onCharge: (payBy: PayBy, options?: { readerId?: string; discountId?: string | null; review?: boolean }) => void;
+  onCharge: (
+    payBy: PayBy,
+    options?: { readerId?: string; discountId?: string | null; review?: boolean; tenderedCents?: number },
+  ) => void;
 }) {
   const [query, setQuery] = useState("");
   const [picking, setPicking] = useState<Product | null>(null);
@@ -440,6 +462,8 @@ function SellScreen({
   const [pickedId, setPickedId] = useState<string>("");
   // Phones: the sale opens as a sheet from the bottom bar; larger screens show it alongside
   const [sheetOpen, setSheetOpen] = useState(false);
+  // "Charge" opens the payment choice (card reader, QR code, cash)
+  const [paying, setPaying] = useState(false);
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const hasItems = cart.length > 0;
 
@@ -545,7 +569,13 @@ function SellScreen({
 
   // The reader stays on the splash screen while the sale is rung up (no live cart:
   // Stripe's cart layout put a "1" on the fee). Review hands the finished order to the customer.
-  const chargeOnReader = (readerId: string) => onCharge("reader", { ...chargeOptions, readerId, review: true });
+  const cardTotal = subtotal - discountOff + fee;
+  // Cash carries no service fee
+  const cashTotal = subtotal - discountOff;
+  const pay = (payBy: PayBy, extra: { readerId?: string; review?: boolean; tenderedCents?: number } = {}) => {
+    setPaying(false);
+    onCharge(payBy, { ...chargeOptions, ...extra });
+  };
 
   return (
     <div className="md:flex md:gap-4 md:p-4">
@@ -706,51 +736,32 @@ function SellScreen({
         {pickedId && !pickProblem && applied && applied.id !== pickedId && (
           <p className="mt-1 text-xs text-neutral-500">{applied.name} is worth more, so it applies instead (one discount per sale).</p>
         )}
-        {reader && (
-          <>
-            <button
-              className="mt-4 w-full rounded-lg bg-neutral-900 py-3 font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-neutral-900"
-              disabled={busy || cart.length === 0}
-              type="button"
-              onClick={() => chargeOnReader(reader.id)}
-            >
-              {busy ? "Holding stock…" : "Review on reader"}
-            </button>
-            {readers.length > 1 ? (
-              <label className="mt-2 flex items-center justify-between gap-2 text-xs text-neutral-500">
-                Reader
-                <select
-                  className="rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
-                  value={reader.id}
-                  onChange={(event) => chooseReader(event.target.value)}
-                >
-                  {readers.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {readerName(r)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <p className="mt-2 text-center text-xs text-neutral-500">{readerName(reader)}</p>
-            )}
-          </>
-        )}
         <button
-          className={
-            reader
-              ? "mt-3 w-full rounded-lg border border-neutral-300 py-3 font-semibold disabled:opacity-40 dark:border-neutral-700"
-              : "mt-4 w-full rounded-lg bg-neutral-900 py-3 font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-neutral-900"
-          }
-          disabled={busy || cart.length === 0}
+          className="mt-4 w-full rounded-lg bg-neutral-900 py-3 text-lg font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-neutral-900"
+          disabled={busy || cart.length === 0 || Boolean(pickProblem)}
           type="button"
-          onClick={() => onCharge("qr", chargeOptions)}
+          onClick={() => setPaying(true)}
         >
-          {busy ? "Holding stock…" : "Charge by QR code"}
+          {busy ? "Holding stock…" : `Charge ${money(cardTotal)}`}
         </button>
         {/* "Tap in Stripe app" (onCharge("stripe_app")) is hidden for now; its
             flow still works for sales started before, via History. */}
       </aside>
+
+      {paying && (
+        <PayDialog
+          busy={busy}
+          cardTotalCents={cardTotal}
+          cashTotalCents={cashTotal}
+          reader={reader ?? null}
+          readers={readers}
+          onCash={(tenderedCents) => pay("cash", { tenderedCents })}
+          onChooseReader={chooseReader}
+          onClose={() => setPaying(false)}
+          onQr={() => pay("qr")}
+          onReader={(id) => pay("reader", { readerId: id, review: true })}
+        />
+      )}
 
       {picking && (
         <div aria-labelledby="pos-picking-name" aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog">
@@ -838,6 +849,172 @@ function SellScreen({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Rounded-up amounts a customer is likely to hand over, after the exact amount. */
+function cashSuggestions(dueCents: number) {
+  const ups = [500, 1000, 2000, 5000, 10000].map((step) => Math.ceil(dueCents / step) * step);
+
+  return [...new Set([dueCents, ...ups])].filter((cents) => cents >= dueCents).slice(0, 4);
+}
+
+/** "Charge": pick how the customer pays. Card and QR include the service fee; cash doesn't. */
+function PayDialog({
+  busy,
+  cardTotalCents,
+  cashTotalCents,
+  reader,
+  readers,
+  onReader,
+  onChooseReader,
+  onQr,
+  onCash,
+  onClose,
+}: {
+  busy: boolean;
+  cardTotalCents: number;
+  cashTotalCents: number;
+  reader: Reader | null;
+  readers: Reader[];
+  onReader: (readerId: string) => void;
+  onChooseReader: (readerId: string) => void;
+  onQr: () => void;
+  onCash: (tenderedCents: number) => void;
+  onClose: () => void;
+}) {
+  const [cash, setCash] = useState(false);
+  const [received, setReceived] = useState("");
+  const receivedCents = Math.round(Number.parseFloat(received || "0") * 100);
+  const enough = Number.isFinite(receivedCents) && receivedCents >= cashTotalCents;
+
+  return (
+    <div aria-labelledby="pos-pay-title" aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog">
+      <button aria-label="Close" className="absolute inset-0 bg-black/50" type="button" onClick={onClose} />
+      <div className="relative w-full max-w-sm rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl dark:bg-neutral-900 sm:rounded-xl">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h3 className="text-lg font-semibold" id="pos-pay-title">
+            {cash ? "Cash" : "How is the customer paying?"}
+          </h3>
+          <button
+            aria-label="Close"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xl text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            type="button"
+            onClick={onClose}
+          >
+            ✕
+          </button>
+        </div>
+
+        {!cash ? (
+          <div className="flex flex-col gap-3">
+            {reader && (
+              <div>
+                <button
+                  className="flex w-full items-center justify-between rounded-lg bg-neutral-900 px-4 py-4 text-left font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-neutral-900"
+                  disabled={busy || reader.status === "offline"}
+                  type="button"
+                  onClick={() => onReader(reader.id)}
+                >
+                  <span>
+                    Card reader
+                    <span className="block text-xs font-normal opacity-70">
+                      {reader.status === "offline" ? `${readerName(reader)} is offline` : `Customer reviews and pays on ${readerName(reader)}`}
+                    </span>
+                  </span>
+                  <span>{money(cardTotalCents)}</span>
+                </button>
+                {readers.length > 1 && (
+                  <label className="mt-1 flex items-center justify-end gap-2 text-xs text-neutral-500">
+                    Reader
+                    <select
+                      className="rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+                      value={reader.id}
+                      onChange={(event) => onChooseReader(event.target.value)}
+                    >
+                      {readers.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {readerName(r)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+            )}
+            <button
+              className="flex w-full items-center justify-between rounded-lg border border-neutral-300 px-4 py-4 text-left font-semibold disabled:opacity-40 dark:border-neutral-700"
+              disabled={busy}
+              type="button"
+              onClick={onQr}
+            >
+              <span>
+                QR code
+                <span className="block text-xs font-normal text-neutral-500">Customer scans and pays on their phone</span>
+              </span>
+              <span>{money(cardTotalCents)}</span>
+            </button>
+            <button
+              className="flex w-full items-center justify-between rounded-lg border border-neutral-300 px-4 py-4 text-left font-semibold disabled:opacity-40 dark:border-neutral-700"
+              disabled={busy}
+              type="button"
+              onClick={() => setCash(true)}
+            >
+              <span>
+                Cash
+                <span className="block text-xs font-normal text-neutral-500">No service fee</span>
+              </span>
+              <span>{money(cashTotalCents)}</span>
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <p className="text-center text-sm text-neutral-500">
+              Amount due <span className="block text-4xl font-bold text-neutral-900 dark:text-white">{money(cashTotalCents)}</span>
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {cashSuggestions(cashTotalCents).map((cents) => (
+                <button
+                  key={cents}
+                  className={`rounded-lg border py-3 font-semibold ${
+                    receivedCents === cents ? "border-neutral-900 bg-neutral-100 dark:border-white dark:bg-neutral-800" : "border-neutral-300 dark:border-neutral-700"
+                  }`}
+                  type="button"
+                  onClick={() => setReceived((cents / 100).toFixed(2))}
+                >
+                  {cents === cashTotalCents ? `Exact ${money(cents)}` : money(cents)}
+                </button>
+              ))}
+            </div>
+            <label className="flex items-center justify-between gap-2 text-sm">
+              Cash received
+              <input
+                className="w-32 rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-right text-base dark:border-neutral-700"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={received}
+                onChange={(event) => setReceived(event.target.value.replace(/[^0-9.]/g, ""))}
+              />
+            </label>
+            <p className="flex justify-between border-t border-neutral-200 pt-3 text-lg font-semibold dark:border-neutral-800" role="status">
+              <span>Change</span>
+              <span>{enough ? money(receivedCents - cashTotalCents) : "—"}</span>
+            </p>
+            <button
+              className="w-full rounded-lg bg-neutral-900 py-3 font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-neutral-900"
+              disabled={busy || !enough}
+              type="button"
+              onClick={() => onCash(receivedCents)}
+            >
+              {busy ? "Recording…" : enough ? `Take ${money(receivedCents)} cash` : `Enter at least ${money(cashTotalCents)}`}
+            </button>
+            <button className="py-1 text-sm underline" type="button" onClick={() => setCash(false)}>
+              Back to payment options
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -966,7 +1143,15 @@ function PaidScreen({ sale, transferError, onNext }: { sale: Sale; transferError
   return (
     <div className="mx-auto flex max-w-md flex-col gap-4 p-6 text-center">
       <p className="text-5xl font-bold text-green-700">Paid ✓</p>
-      <p className="text-2xl">{money(sale.totalCents)}</p>
+      <p className="text-2xl">
+        {money(sale.totalCents)}
+        {sale.paymentMethod === "cash" && <span className="text-base text-neutral-500"> cash</span>}
+      </p>
+      {sale.paymentMethod === "cash" && (sale.changeCents ?? 0) > 0 && (
+        <p className="rounded-lg bg-amber-100 px-4 py-3 text-xl font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          Give change: {money(sale.changeCents!)}
+        </p>
+      )}
       <p className="text-sm text-neutral-500">{sale.orderNumber}</p>
       <ReceiptForm orderId={sale.orderId} />
       {problem && (
@@ -1134,6 +1319,7 @@ function HistoryScreen({
           <option value="">Any payment</option>
           <option value="reader">Card reader</option>
           <option value="qr">QR code</option>
+          <option value="cash">Cash</option>
           <option value="stripe_app">Stripe app</option>
         </select>
         {sellers.length > 0 && (
@@ -1353,9 +1539,15 @@ function SaleDetail({
 
       {isPaid(sale) && canRefund && confirming && (
         <div className="flex flex-col gap-3 rounded-md bg-red-50 p-3 dark:bg-red-950">
-          <p className="font-semibold">Refund {money(sale.totalCents)} to the customer&apos;s card?</p>
+          <p className="font-semibold">
+            {sale.paymentMethod === "cash"
+              ? `Refund ${money(sale.totalCents)} in cash?`
+              : `Refund ${money(sale.totalCents)} to the customer's card?`}
+          </p>
           <p className="text-neutral-600 dark:text-neutral-300">
-            The whole sale is refunded and the client&apos;s share is taken back. This can&apos;t be undone.
+            {sale.paymentMethod === "cash"
+              ? "Hand the cash back from the till. The sale is marked refunded. This can't be undone."
+              : "The whole sale is refunded and the client's share is taken back. This can't be undone."}
           </p>
           <label className="flex items-center gap-2" htmlFor={`restock-${sale.orderId}`}>
             <input
@@ -1795,7 +1987,7 @@ interface Report {
   byMethod: Array<{ method: string; sales: number; takenCents: number }>;
 }
 
-const METHOD_NAMES: Record<string, string> = { reader: "Card reader", qr: "QR code", stripe_app: "Stripe app" };
+const METHOD_NAMES: Record<string, string> = { reader: "Card reader", qr: "QR code", cash: "Cash", stripe_app: "Stripe app" };
 
 function ReportsPanel({ onError, onSignedOut }: { onError: (message: string | null) => void; onSignedOut: () => void }) {
   const [period, setPeriod] = useState<Period>("today");

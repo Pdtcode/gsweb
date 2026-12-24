@@ -193,3 +193,12 @@ model ProductArchive {
 
   @@index([productId, restoredAt])
 }
+
+/// Failed POS PIN tries, counted in the database so the limit holds across
+/// every server (lib/pos/login-guard.ts). Key: "address:<ip>" or "everyone".
+model PosLoginGuard {
+  key         String    @id
+  failures    Int       @default(0)
+  windowStart DateTime
+  lockedUntil DateTime?
+}

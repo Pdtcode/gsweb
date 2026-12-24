@@ -23,7 +23,12 @@ export interface SalePrice {
  * items; the service fee stays 5% of the price before the discount, like web
  * checkout with a promo code. Promo codes and Spend & Save don't apply at the POS.
  */
-export function priceSale(lines: PricedLine[], discountCents = 0): SalePrice {
+export function priceSale(
+  lines: PricedLine[],
+  discountCents = 0,
+  // Cash sales carry no service fee: nothing goes through Stripe to split it off
+  { serviceFee = true }: { serviceFee?: boolean } = {},
+): SalePrice {
   if (lines.length === 0) throw new Error("A sale needs at least one item");
 
   for (const line of lines) {
@@ -41,7 +46,7 @@ export function priceSale(lines: PricedLine[], discountCents = 0): SalePrice {
     throw new Error("A discount must be whole cents, no more than the items");
   }
 
-  const serviceFeeCents = Math.round(calculateServiceFee(subtotalCents / 100).finalServiceFee * 100);
+  const serviceFeeCents = serviceFee ? Math.round(calculateServiceFee(subtotalCents / 100).finalServiceFee * 100) : 0;
   const totalCents = subtotalCents - discountCents + serviceFeeCents;
 
   return { subtotalCents, discountCents, serviceFeeCents, totalCents, clientShareCents: totalCents - serviceFeeCents };

@@ -13,6 +13,16 @@ describe("POS pricing", () => {
     });
   });
 
+  it("charges no service fee on a cash sale: the customer pays the items, all of it the client's", () => {
+    expect(priceSale([{ unitPriceCents: 4000, quantity: 2 }], 500, { serviceFee: false })).toEqual({
+      subtotalCents: 8000,
+      discountCents: 500,
+      serviceFeeCents: 0,
+      totalCents: 7500,
+      clientShareCents: 7500,
+    });
+  });
+
   it("rounds the fee to the nearest cent", () => {
     // 5% of $12.99 = 64.95 cents -> 65
     const price = priceSale([{ unitPriceCents: 1299, quantity: 1 }]);

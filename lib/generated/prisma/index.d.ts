@@ -58,6 +58,12 @@ export type WebhookLog = $Result.DefaultSelection<Prisma.$WebhookLogPayload>
  * 
  */
 export type ProductArchive = $Result.DefaultSelection<Prisma.$ProductArchivePayload>
+/**
+ * Model PosLoginGuard
+ * Failed POS PIN tries, counted in the database so the limit holds across
+ * every server (lib/pos/login-guard.ts). Key: "address:<ip>" or "everyone".
+ */
+export type PosLoginGuard = $Result.DefaultSelection<Prisma.$PosLoginGuardPayload>
 
 /**
  * Enums
@@ -293,6 +299,16 @@ export class PrismaClient<
     * ```
     */
   get productArchive(): Prisma.ProductArchiveDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.posLoginGuard`: Exposes CRUD operations for the **PosLoginGuard** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PosLoginGuards
+    * const posLoginGuards = await prisma.posLoginGuard.findMany()
+    * ```
+    */
+  get posLoginGuard(): Prisma.PosLoginGuardDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -741,7 +757,8 @@ export namespace Prisma {
     StockHold: 'StockHold',
     User: 'User',
     WebhookLog: 'WebhookLog',
-    ProductArchive: 'ProductArchive'
+    ProductArchive: 'ProductArchive',
+    PosLoginGuard: 'PosLoginGuard'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -760,7 +777,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "drop" | "order" | "orderItem" | "product" | "productVariant" | "stockHold" | "user" | "webhookLog" | "productArchive"
+      modelProps: "drop" | "order" | "orderItem" | "product" | "productVariant" | "stockHold" | "user" | "webhookLog" | "productArchive" | "posLoginGuard"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1430,6 +1447,80 @@ export namespace Prisma {
           }
         }
       }
+      PosLoginGuard: {
+        payload: Prisma.$PosLoginGuardPayload<ExtArgs>
+        fields: Prisma.PosLoginGuardFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PosLoginGuardFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosLoginGuardPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PosLoginGuardFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosLoginGuardPayload>
+          }
+          findFirst: {
+            args: Prisma.PosLoginGuardFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosLoginGuardPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PosLoginGuardFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosLoginGuardPayload>
+          }
+          findMany: {
+            args: Prisma.PosLoginGuardFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosLoginGuardPayload>[]
+          }
+          create: {
+            args: Prisma.PosLoginGuardCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosLoginGuardPayload>
+          }
+          createMany: {
+            args: Prisma.PosLoginGuardCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PosLoginGuardCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosLoginGuardPayload>[]
+          }
+          delete: {
+            args: Prisma.PosLoginGuardDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosLoginGuardPayload>
+          }
+          update: {
+            args: Prisma.PosLoginGuardUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosLoginGuardPayload>
+          }
+          deleteMany: {
+            args: Prisma.PosLoginGuardDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PosLoginGuardUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PosLoginGuardUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosLoginGuardPayload>[]
+          }
+          upsert: {
+            args: Prisma.PosLoginGuardUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosLoginGuardPayload>
+          }
+          aggregate: {
+            args: Prisma.PosLoginGuardAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePosLoginGuard>
+          }
+          groupBy: {
+            args: Prisma.PosLoginGuardGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PosLoginGuardGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PosLoginGuardCountArgs<ExtArgs>
+            result: $Utils.Optional<PosLoginGuardCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -1523,6 +1614,7 @@ export namespace Prisma {
     user?: UserOmit
     webhookLog?: WebhookLogOmit
     productArchive?: ProductArchiveOmit
+    posLoginGuard?: PosLoginGuardOmit
   }
 
   /* Types for Logging */
@@ -12517,6 +12609,1022 @@ export namespace Prisma {
 
 
   /**
+   * Model PosLoginGuard
+   */
+
+  export type AggregatePosLoginGuard = {
+    _count: PosLoginGuardCountAggregateOutputType | null
+    _avg: PosLoginGuardAvgAggregateOutputType | null
+    _sum: PosLoginGuardSumAggregateOutputType | null
+    _min: PosLoginGuardMinAggregateOutputType | null
+    _max: PosLoginGuardMaxAggregateOutputType | null
+  }
+
+  export type PosLoginGuardAvgAggregateOutputType = {
+    failures: number | null
+  }
+
+  export type PosLoginGuardSumAggregateOutputType = {
+    failures: number | null
+  }
+
+  export type PosLoginGuardMinAggregateOutputType = {
+    key: string | null
+    failures: number | null
+    windowStart: Date | null
+    lockedUntil: Date | null
+  }
+
+  export type PosLoginGuardMaxAggregateOutputType = {
+    key: string | null
+    failures: number | null
+    windowStart: Date | null
+    lockedUntil: Date | null
+  }
+
+  export type PosLoginGuardCountAggregateOutputType = {
+    key: number
+    failures: number
+    windowStart: number
+    lockedUntil: number
+    _all: number
+  }
+
+
+  export type PosLoginGuardAvgAggregateInputType = {
+    failures?: true
+  }
+
+  export type PosLoginGuardSumAggregateInputType = {
+    failures?: true
+  }
+
+  export type PosLoginGuardMinAggregateInputType = {
+    key?: true
+    failures?: true
+    windowStart?: true
+    lockedUntil?: true
+  }
+
+  export type PosLoginGuardMaxAggregateInputType = {
+    key?: true
+    failures?: true
+    windowStart?: true
+    lockedUntil?: true
+  }
+
+  export type PosLoginGuardCountAggregateInputType = {
+    key?: true
+    failures?: true
+    windowStart?: true
+    lockedUntil?: true
+    _all?: true
+  }
+
+  export type PosLoginGuardAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PosLoginGuard to aggregate.
+     */
+    where?: PosLoginGuardWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PosLoginGuards to fetch.
+     */
+    orderBy?: PosLoginGuardOrderByWithRelationInput | PosLoginGuardOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PosLoginGuardWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PosLoginGuards from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PosLoginGuards.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PosLoginGuards
+    **/
+    _count?: true | PosLoginGuardCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: PosLoginGuardAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: PosLoginGuardSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PosLoginGuardMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PosLoginGuardMaxAggregateInputType
+  }
+
+  export type GetPosLoginGuardAggregateType<T extends PosLoginGuardAggregateArgs> = {
+        [P in keyof T & keyof AggregatePosLoginGuard]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePosLoginGuard[P]>
+      : GetScalarType<T[P], AggregatePosLoginGuard[P]>
+  }
+
+
+
+
+  export type PosLoginGuardGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PosLoginGuardWhereInput
+    orderBy?: PosLoginGuardOrderByWithAggregationInput | PosLoginGuardOrderByWithAggregationInput[]
+    by: PosLoginGuardScalarFieldEnum[] | PosLoginGuardScalarFieldEnum
+    having?: PosLoginGuardScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PosLoginGuardCountAggregateInputType | true
+    _avg?: PosLoginGuardAvgAggregateInputType
+    _sum?: PosLoginGuardSumAggregateInputType
+    _min?: PosLoginGuardMinAggregateInputType
+    _max?: PosLoginGuardMaxAggregateInputType
+  }
+
+  export type PosLoginGuardGroupByOutputType = {
+    key: string
+    failures: number
+    windowStart: Date
+    lockedUntil: Date | null
+    _count: PosLoginGuardCountAggregateOutputType | null
+    _avg: PosLoginGuardAvgAggregateOutputType | null
+    _sum: PosLoginGuardSumAggregateOutputType | null
+    _min: PosLoginGuardMinAggregateOutputType | null
+    _max: PosLoginGuardMaxAggregateOutputType | null
+  }
+
+  type GetPosLoginGuardGroupByPayload<T extends PosLoginGuardGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PosLoginGuardGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PosLoginGuardGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PosLoginGuardGroupByOutputType[P]>
+            : GetScalarType<T[P], PosLoginGuardGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PosLoginGuardSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    key?: boolean
+    failures?: boolean
+    windowStart?: boolean
+    lockedUntil?: boolean
+  }, ExtArgs["result"]["posLoginGuard"]>
+
+  export type PosLoginGuardSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    key?: boolean
+    failures?: boolean
+    windowStart?: boolean
+    lockedUntil?: boolean
+  }, ExtArgs["result"]["posLoginGuard"]>
+
+  export type PosLoginGuardSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    key?: boolean
+    failures?: boolean
+    windowStart?: boolean
+    lockedUntil?: boolean
+  }, ExtArgs["result"]["posLoginGuard"]>
+
+  export type PosLoginGuardSelectScalar = {
+    key?: boolean
+    failures?: boolean
+    windowStart?: boolean
+    lockedUntil?: boolean
+  }
+
+  export type PosLoginGuardOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"key" | "failures" | "windowStart" | "lockedUntil", ExtArgs["result"]["posLoginGuard"]>
+
+  export type $PosLoginGuardPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PosLoginGuard"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      key: string
+      failures: number
+      windowStart: Date
+      lockedUntil: Date | null
+    }, ExtArgs["result"]["posLoginGuard"]>
+    composites: {}
+  }
+
+  type PosLoginGuardGetPayload<S extends boolean | null | undefined | PosLoginGuardDefaultArgs> = $Result.GetResult<Prisma.$PosLoginGuardPayload, S>
+
+  type PosLoginGuardCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PosLoginGuardFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PosLoginGuardCountAggregateInputType | true
+    }
+
+  export interface PosLoginGuardDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PosLoginGuard'], meta: { name: 'PosLoginGuard' } }
+    /**
+     * Find zero or one PosLoginGuard that matches the filter.
+     * @param {PosLoginGuardFindUniqueArgs} args - Arguments to find a PosLoginGuard
+     * @example
+     * // Get one PosLoginGuard
+     * const posLoginGuard = await prisma.posLoginGuard.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PosLoginGuardFindUniqueArgs>(args: SelectSubset<T, PosLoginGuardFindUniqueArgs<ExtArgs>>): Prisma__PosLoginGuardClient<$Result.GetResult<Prisma.$PosLoginGuardPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one PosLoginGuard that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PosLoginGuardFindUniqueOrThrowArgs} args - Arguments to find a PosLoginGuard
+     * @example
+     * // Get one PosLoginGuard
+     * const posLoginGuard = await prisma.posLoginGuard.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PosLoginGuardFindUniqueOrThrowArgs>(args: SelectSubset<T, PosLoginGuardFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PosLoginGuardClient<$Result.GetResult<Prisma.$PosLoginGuardPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PosLoginGuard that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosLoginGuardFindFirstArgs} args - Arguments to find a PosLoginGuard
+     * @example
+     * // Get one PosLoginGuard
+     * const posLoginGuard = await prisma.posLoginGuard.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PosLoginGuardFindFirstArgs>(args?: SelectSubset<T, PosLoginGuardFindFirstArgs<ExtArgs>>): Prisma__PosLoginGuardClient<$Result.GetResult<Prisma.$PosLoginGuardPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PosLoginGuard that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosLoginGuardFindFirstOrThrowArgs} args - Arguments to find a PosLoginGuard
+     * @example
+     * // Get one PosLoginGuard
+     * const posLoginGuard = await prisma.posLoginGuard.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PosLoginGuardFindFirstOrThrowArgs>(args?: SelectSubset<T, PosLoginGuardFindFirstOrThrowArgs<ExtArgs>>): Prisma__PosLoginGuardClient<$Result.GetResult<Prisma.$PosLoginGuardPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more PosLoginGuards that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosLoginGuardFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PosLoginGuards
+     * const posLoginGuards = await prisma.posLoginGuard.findMany()
+     * 
+     * // Get first 10 PosLoginGuards
+     * const posLoginGuards = await prisma.posLoginGuard.findMany({ take: 10 })
+     * 
+     * // Only select the `key`
+     * const posLoginGuardWithKeyOnly = await prisma.posLoginGuard.findMany({ select: { key: true } })
+     * 
+     */
+    findMany<T extends PosLoginGuardFindManyArgs>(args?: SelectSubset<T, PosLoginGuardFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PosLoginGuardPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a PosLoginGuard.
+     * @param {PosLoginGuardCreateArgs} args - Arguments to create a PosLoginGuard.
+     * @example
+     * // Create one PosLoginGuard
+     * const PosLoginGuard = await prisma.posLoginGuard.create({
+     *   data: {
+     *     // ... data to create a PosLoginGuard
+     *   }
+     * })
+     * 
+     */
+    create<T extends PosLoginGuardCreateArgs>(args: SelectSubset<T, PosLoginGuardCreateArgs<ExtArgs>>): Prisma__PosLoginGuardClient<$Result.GetResult<Prisma.$PosLoginGuardPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many PosLoginGuards.
+     * @param {PosLoginGuardCreateManyArgs} args - Arguments to create many PosLoginGuards.
+     * @example
+     * // Create many PosLoginGuards
+     * const posLoginGuard = await prisma.posLoginGuard.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PosLoginGuardCreateManyArgs>(args?: SelectSubset<T, PosLoginGuardCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PosLoginGuards and returns the data saved in the database.
+     * @param {PosLoginGuardCreateManyAndReturnArgs} args - Arguments to create many PosLoginGuards.
+     * @example
+     * // Create many PosLoginGuards
+     * const posLoginGuard = await prisma.posLoginGuard.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PosLoginGuards and only return the `key`
+     * const posLoginGuardWithKeyOnly = await prisma.posLoginGuard.createManyAndReturn({
+     *   select: { key: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PosLoginGuardCreateManyAndReturnArgs>(args?: SelectSubset<T, PosLoginGuardCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PosLoginGuardPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a PosLoginGuard.
+     * @param {PosLoginGuardDeleteArgs} args - Arguments to delete one PosLoginGuard.
+     * @example
+     * // Delete one PosLoginGuard
+     * const PosLoginGuard = await prisma.posLoginGuard.delete({
+     *   where: {
+     *     // ... filter to delete one PosLoginGuard
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PosLoginGuardDeleteArgs>(args: SelectSubset<T, PosLoginGuardDeleteArgs<ExtArgs>>): Prisma__PosLoginGuardClient<$Result.GetResult<Prisma.$PosLoginGuardPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one PosLoginGuard.
+     * @param {PosLoginGuardUpdateArgs} args - Arguments to update one PosLoginGuard.
+     * @example
+     * // Update one PosLoginGuard
+     * const posLoginGuard = await prisma.posLoginGuard.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PosLoginGuardUpdateArgs>(args: SelectSubset<T, PosLoginGuardUpdateArgs<ExtArgs>>): Prisma__PosLoginGuardClient<$Result.GetResult<Prisma.$PosLoginGuardPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more PosLoginGuards.
+     * @param {PosLoginGuardDeleteManyArgs} args - Arguments to filter PosLoginGuards to delete.
+     * @example
+     * // Delete a few PosLoginGuards
+     * const { count } = await prisma.posLoginGuard.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PosLoginGuardDeleteManyArgs>(args?: SelectSubset<T, PosLoginGuardDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PosLoginGuards.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosLoginGuardUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PosLoginGuards
+     * const posLoginGuard = await prisma.posLoginGuard.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PosLoginGuardUpdateManyArgs>(args: SelectSubset<T, PosLoginGuardUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PosLoginGuards and returns the data updated in the database.
+     * @param {PosLoginGuardUpdateManyAndReturnArgs} args - Arguments to update many PosLoginGuards.
+     * @example
+     * // Update many PosLoginGuards
+     * const posLoginGuard = await prisma.posLoginGuard.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more PosLoginGuards and only return the `key`
+     * const posLoginGuardWithKeyOnly = await prisma.posLoginGuard.updateManyAndReturn({
+     *   select: { key: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PosLoginGuardUpdateManyAndReturnArgs>(args: SelectSubset<T, PosLoginGuardUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PosLoginGuardPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one PosLoginGuard.
+     * @param {PosLoginGuardUpsertArgs} args - Arguments to update or create a PosLoginGuard.
+     * @example
+     * // Update or create a PosLoginGuard
+     * const posLoginGuard = await prisma.posLoginGuard.upsert({
+     *   create: {
+     *     // ... data to create a PosLoginGuard
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PosLoginGuard we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PosLoginGuardUpsertArgs>(args: SelectSubset<T, PosLoginGuardUpsertArgs<ExtArgs>>): Prisma__PosLoginGuardClient<$Result.GetResult<Prisma.$PosLoginGuardPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of PosLoginGuards.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosLoginGuardCountArgs} args - Arguments to filter PosLoginGuards to count.
+     * @example
+     * // Count the number of PosLoginGuards
+     * const count = await prisma.posLoginGuard.count({
+     *   where: {
+     *     // ... the filter for the PosLoginGuards we want to count
+     *   }
+     * })
+    **/
+    count<T extends PosLoginGuardCountArgs>(
+      args?: Subset<T, PosLoginGuardCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PosLoginGuardCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PosLoginGuard.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosLoginGuardAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PosLoginGuardAggregateArgs>(args: Subset<T, PosLoginGuardAggregateArgs>): Prisma.PrismaPromise<GetPosLoginGuardAggregateType<T>>
+
+    /**
+     * Group by PosLoginGuard.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosLoginGuardGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PosLoginGuardGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PosLoginGuardGroupByArgs['orderBy'] }
+        : { orderBy?: PosLoginGuardGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PosLoginGuardGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPosLoginGuardGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PosLoginGuard model
+   */
+  readonly fields: PosLoginGuardFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PosLoginGuard.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PosLoginGuardClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PosLoginGuard model
+   */
+  interface PosLoginGuardFieldRefs {
+    readonly key: FieldRef<"PosLoginGuard", 'String'>
+    readonly failures: FieldRef<"PosLoginGuard", 'Int'>
+    readonly windowStart: FieldRef<"PosLoginGuard", 'DateTime'>
+    readonly lockedUntil: FieldRef<"PosLoginGuard", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PosLoginGuard findUnique
+   */
+  export type PosLoginGuardFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosLoginGuard
+     */
+    select?: PosLoginGuardSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosLoginGuard
+     */
+    omit?: PosLoginGuardOmit<ExtArgs> | null
+    /**
+     * Filter, which PosLoginGuard to fetch.
+     */
+    where: PosLoginGuardWhereUniqueInput
+  }
+
+  /**
+   * PosLoginGuard findUniqueOrThrow
+   */
+  export type PosLoginGuardFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosLoginGuard
+     */
+    select?: PosLoginGuardSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosLoginGuard
+     */
+    omit?: PosLoginGuardOmit<ExtArgs> | null
+    /**
+     * Filter, which PosLoginGuard to fetch.
+     */
+    where: PosLoginGuardWhereUniqueInput
+  }
+
+  /**
+   * PosLoginGuard findFirst
+   */
+  export type PosLoginGuardFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosLoginGuard
+     */
+    select?: PosLoginGuardSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosLoginGuard
+     */
+    omit?: PosLoginGuardOmit<ExtArgs> | null
+    /**
+     * Filter, which PosLoginGuard to fetch.
+     */
+    where?: PosLoginGuardWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PosLoginGuards to fetch.
+     */
+    orderBy?: PosLoginGuardOrderByWithRelationInput | PosLoginGuardOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PosLoginGuards.
+     */
+    cursor?: PosLoginGuardWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PosLoginGuards from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PosLoginGuards.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PosLoginGuards.
+     */
+    distinct?: PosLoginGuardScalarFieldEnum | PosLoginGuardScalarFieldEnum[]
+  }
+
+  /**
+   * PosLoginGuard findFirstOrThrow
+   */
+  export type PosLoginGuardFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosLoginGuard
+     */
+    select?: PosLoginGuardSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosLoginGuard
+     */
+    omit?: PosLoginGuardOmit<ExtArgs> | null
+    /**
+     * Filter, which PosLoginGuard to fetch.
+     */
+    where?: PosLoginGuardWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PosLoginGuards to fetch.
+     */
+    orderBy?: PosLoginGuardOrderByWithRelationInput | PosLoginGuardOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PosLoginGuards.
+     */
+    cursor?: PosLoginGuardWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PosLoginGuards from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PosLoginGuards.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PosLoginGuards.
+     */
+    distinct?: PosLoginGuardScalarFieldEnum | PosLoginGuardScalarFieldEnum[]
+  }
+
+  /**
+   * PosLoginGuard findMany
+   */
+  export type PosLoginGuardFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosLoginGuard
+     */
+    select?: PosLoginGuardSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosLoginGuard
+     */
+    omit?: PosLoginGuardOmit<ExtArgs> | null
+    /**
+     * Filter, which PosLoginGuards to fetch.
+     */
+    where?: PosLoginGuardWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PosLoginGuards to fetch.
+     */
+    orderBy?: PosLoginGuardOrderByWithRelationInput | PosLoginGuardOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PosLoginGuards.
+     */
+    cursor?: PosLoginGuardWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PosLoginGuards from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PosLoginGuards.
+     */
+    skip?: number
+    distinct?: PosLoginGuardScalarFieldEnum | PosLoginGuardScalarFieldEnum[]
+  }
+
+  /**
+   * PosLoginGuard create
+   */
+  export type PosLoginGuardCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosLoginGuard
+     */
+    select?: PosLoginGuardSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosLoginGuard
+     */
+    omit?: PosLoginGuardOmit<ExtArgs> | null
+    /**
+     * The data needed to create a PosLoginGuard.
+     */
+    data: XOR<PosLoginGuardCreateInput, PosLoginGuardUncheckedCreateInput>
+  }
+
+  /**
+   * PosLoginGuard createMany
+   */
+  export type PosLoginGuardCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PosLoginGuards.
+     */
+    data: PosLoginGuardCreateManyInput | PosLoginGuardCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PosLoginGuard createManyAndReturn
+   */
+  export type PosLoginGuardCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosLoginGuard
+     */
+    select?: PosLoginGuardSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosLoginGuard
+     */
+    omit?: PosLoginGuardOmit<ExtArgs> | null
+    /**
+     * The data used to create many PosLoginGuards.
+     */
+    data: PosLoginGuardCreateManyInput | PosLoginGuardCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PosLoginGuard update
+   */
+  export type PosLoginGuardUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosLoginGuard
+     */
+    select?: PosLoginGuardSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosLoginGuard
+     */
+    omit?: PosLoginGuardOmit<ExtArgs> | null
+    /**
+     * The data needed to update a PosLoginGuard.
+     */
+    data: XOR<PosLoginGuardUpdateInput, PosLoginGuardUncheckedUpdateInput>
+    /**
+     * Choose, which PosLoginGuard to update.
+     */
+    where: PosLoginGuardWhereUniqueInput
+  }
+
+  /**
+   * PosLoginGuard updateMany
+   */
+  export type PosLoginGuardUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PosLoginGuards.
+     */
+    data: XOR<PosLoginGuardUpdateManyMutationInput, PosLoginGuardUncheckedUpdateManyInput>
+    /**
+     * Filter which PosLoginGuards to update
+     */
+    where?: PosLoginGuardWhereInput
+    /**
+     * Limit how many PosLoginGuards to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PosLoginGuard updateManyAndReturn
+   */
+  export type PosLoginGuardUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosLoginGuard
+     */
+    select?: PosLoginGuardSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosLoginGuard
+     */
+    omit?: PosLoginGuardOmit<ExtArgs> | null
+    /**
+     * The data used to update PosLoginGuards.
+     */
+    data: XOR<PosLoginGuardUpdateManyMutationInput, PosLoginGuardUncheckedUpdateManyInput>
+    /**
+     * Filter which PosLoginGuards to update
+     */
+    where?: PosLoginGuardWhereInput
+    /**
+     * Limit how many PosLoginGuards to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PosLoginGuard upsert
+   */
+  export type PosLoginGuardUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosLoginGuard
+     */
+    select?: PosLoginGuardSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosLoginGuard
+     */
+    omit?: PosLoginGuardOmit<ExtArgs> | null
+    /**
+     * The filter to search for the PosLoginGuard to update in case it exists.
+     */
+    where: PosLoginGuardWhereUniqueInput
+    /**
+     * In case the PosLoginGuard found by the `where` argument doesn't exist, create a new PosLoginGuard with this data.
+     */
+    create: XOR<PosLoginGuardCreateInput, PosLoginGuardUncheckedCreateInput>
+    /**
+     * In case the PosLoginGuard was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PosLoginGuardUpdateInput, PosLoginGuardUncheckedUpdateInput>
+  }
+
+  /**
+   * PosLoginGuard delete
+   */
+  export type PosLoginGuardDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosLoginGuard
+     */
+    select?: PosLoginGuardSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosLoginGuard
+     */
+    omit?: PosLoginGuardOmit<ExtArgs> | null
+    /**
+     * Filter which PosLoginGuard to delete.
+     */
+    where: PosLoginGuardWhereUniqueInput
+  }
+
+  /**
+   * PosLoginGuard deleteMany
+   */
+  export type PosLoginGuardDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PosLoginGuards to delete
+     */
+    where?: PosLoginGuardWhereInput
+    /**
+     * Limit how many PosLoginGuards to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * PosLoginGuard without action
+   */
+  export type PosLoginGuardDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosLoginGuard
+     */
+    select?: PosLoginGuardSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosLoginGuard
+     */
+    omit?: PosLoginGuardOmit<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -12678,6 +13786,16 @@ export namespace Prisma {
   };
 
   export type ProductArchiveScalarFieldEnum = (typeof ProductArchiveScalarFieldEnum)[keyof typeof ProductArchiveScalarFieldEnum]
+
+
+  export const PosLoginGuardScalarFieldEnum: {
+    key: 'key',
+    failures: 'failures',
+    windowStart: 'windowStart',
+    lockedUntil: 'lockedUntil'
+  };
+
+  export type PosLoginGuardScalarFieldEnum = (typeof PosLoginGuardScalarFieldEnum)[keyof typeof PosLoginGuardScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -13626,6 +14744,55 @@ export namespace Prisma {
     restoredBy?: StringNullableWithAggregatesFilter<"ProductArchive"> | string | null
   }
 
+  export type PosLoginGuardWhereInput = {
+    AND?: PosLoginGuardWhereInput | PosLoginGuardWhereInput[]
+    OR?: PosLoginGuardWhereInput[]
+    NOT?: PosLoginGuardWhereInput | PosLoginGuardWhereInput[]
+    key?: StringFilter<"PosLoginGuard"> | string
+    failures?: IntFilter<"PosLoginGuard"> | number
+    windowStart?: DateTimeFilter<"PosLoginGuard"> | Date | string
+    lockedUntil?: DateTimeNullableFilter<"PosLoginGuard"> | Date | string | null
+  }
+
+  export type PosLoginGuardOrderByWithRelationInput = {
+    key?: SortOrder
+    failures?: SortOrder
+    windowStart?: SortOrder
+    lockedUntil?: SortOrderInput | SortOrder
+  }
+
+  export type PosLoginGuardWhereUniqueInput = Prisma.AtLeast<{
+    key?: string
+    AND?: PosLoginGuardWhereInput | PosLoginGuardWhereInput[]
+    OR?: PosLoginGuardWhereInput[]
+    NOT?: PosLoginGuardWhereInput | PosLoginGuardWhereInput[]
+    failures?: IntFilter<"PosLoginGuard"> | number
+    windowStart?: DateTimeFilter<"PosLoginGuard"> | Date | string
+    lockedUntil?: DateTimeNullableFilter<"PosLoginGuard"> | Date | string | null
+  }, "key">
+
+  export type PosLoginGuardOrderByWithAggregationInput = {
+    key?: SortOrder
+    failures?: SortOrder
+    windowStart?: SortOrder
+    lockedUntil?: SortOrderInput | SortOrder
+    _count?: PosLoginGuardCountOrderByAggregateInput
+    _avg?: PosLoginGuardAvgOrderByAggregateInput
+    _max?: PosLoginGuardMaxOrderByAggregateInput
+    _min?: PosLoginGuardMinOrderByAggregateInput
+    _sum?: PosLoginGuardSumOrderByAggregateInput
+  }
+
+  export type PosLoginGuardScalarWhereWithAggregatesInput = {
+    AND?: PosLoginGuardScalarWhereWithAggregatesInput | PosLoginGuardScalarWhereWithAggregatesInput[]
+    OR?: PosLoginGuardScalarWhereWithAggregatesInput[]
+    NOT?: PosLoginGuardScalarWhereWithAggregatesInput | PosLoginGuardScalarWhereWithAggregatesInput[]
+    key?: StringWithAggregatesFilter<"PosLoginGuard"> | string
+    failures?: IntWithAggregatesFilter<"PosLoginGuard"> | number
+    windowStart?: DateTimeWithAggregatesFilter<"PosLoginGuard"> | Date | string
+    lockedUntil?: DateTimeNullableWithAggregatesFilter<"PosLoginGuard"> | Date | string | null
+  }
+
   export type DropCreateInput = {
     id?: string
     name: string
@@ -14517,6 +15684,55 @@ export namespace Prisma {
     restoredBy?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
+  export type PosLoginGuardCreateInput = {
+    key: string
+    failures?: number
+    windowStart: Date | string
+    lockedUntil?: Date | string | null
+  }
+
+  export type PosLoginGuardUncheckedCreateInput = {
+    key: string
+    failures?: number
+    windowStart: Date | string
+    lockedUntil?: Date | string | null
+  }
+
+  export type PosLoginGuardUpdateInput = {
+    key?: StringFieldUpdateOperationsInput | string
+    failures?: IntFieldUpdateOperationsInput | number
+    windowStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type PosLoginGuardUncheckedUpdateInput = {
+    key?: StringFieldUpdateOperationsInput | string
+    failures?: IntFieldUpdateOperationsInput | number
+    windowStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type PosLoginGuardCreateManyInput = {
+    key: string
+    failures?: number
+    windowStart: Date | string
+    lockedUntil?: Date | string | null
+  }
+
+  export type PosLoginGuardUpdateManyMutationInput = {
+    key?: StringFieldUpdateOperationsInput | string
+    failures?: IntFieldUpdateOperationsInput | number
+    windowStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type PosLoginGuardUncheckedUpdateManyInput = {
+    key?: StringFieldUpdateOperationsInput | string
+    failures?: IntFieldUpdateOperationsInput | number
+    windowStart?: DateTimeFieldUpdateOperationsInput | Date | string
+    lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -15320,6 +16536,35 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedJsonFilter<$PrismaModel>
     _max?: NestedJsonFilter<$PrismaModel>
+  }
+
+  export type PosLoginGuardCountOrderByAggregateInput = {
+    key?: SortOrder
+    failures?: SortOrder
+    windowStart?: SortOrder
+    lockedUntil?: SortOrder
+  }
+
+  export type PosLoginGuardAvgOrderByAggregateInput = {
+    failures?: SortOrder
+  }
+
+  export type PosLoginGuardMaxOrderByAggregateInput = {
+    key?: SortOrder
+    failures?: SortOrder
+    windowStart?: SortOrder
+    lockedUntil?: SortOrder
+  }
+
+  export type PosLoginGuardMinOrderByAggregateInput = {
+    key?: SortOrder
+    failures?: SortOrder
+    windowStart?: SortOrder
+    lockedUntil?: SortOrder
+  }
+
+  export type PosLoginGuardSumOrderByAggregateInput = {
+    failures?: SortOrder
   }
 
   export type ProductCreateNestedManyWithoutDropInput = {

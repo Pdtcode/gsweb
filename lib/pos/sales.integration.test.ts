@@ -588,7 +588,7 @@ describe("POS sales history", () => {
     it("ignores filter values it doesn't know, rather than hiding everything", async () => {
       await salesInEveryState();
 
-      expect(await listPosSales(db, { status: "nonsense" as never, paymentMethod: "cash" as never })).toHaveLength(5);
+      expect(await listPosSales(db, { status: "nonsense" as never, paymentMethod: "bitcoin" as never })).toHaveLength(5);
     });
   });
 
