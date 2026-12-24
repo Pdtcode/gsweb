@@ -304,55 +304,6 @@ describe("Stripe smart readers for reader sales", () => {
     expect(stripe.terminal.readers.processPaymentIntent).toHaveBeenCalledWith("tmr_1", { payment_intent: "pi_r" });
   });
 
-  describe("the cart on the reader while a sale is rung up", () => {
-    const cart = {
-      readerId: "tmr_1",
-      lines: [{ name: "Hoodie (M)", unitAmountCents: 8000, quantity: 2 }],
-      serviceFeeCents: 400,
-      discount: { name: "Pop-up $5 off", amountCents: 500 },
-      totalCents: 15900,
-    };
-
-    it("shows only the products (no \"1 Service fee\" line), with the total including the discount and fee", async () => {
-      const stripe = fakeStripe({ reader: { action: null } });
-
-      expect(await stripeReaderGateway(stripe as any).showCart(cart)).toBe("shown");
-      expect(stripe.terminal.readers.setReaderDisplay).toHaveBeenCalledWith("tmr_1", {
-        type: "cart",
-        cart: {
-          currency: "usd",
-          line_items: [
-            { description: "Hoodie (M)", amount: 8000, quantity: 2 },
-          ],
-          total: 15900,
-        },
-      });
-    });
-
-    it("never covers a payment the reader is already taking", async () => {
-      const stripe = fakeStripe();
-
-      expect(await stripeReaderGateway(stripe as any).showCart(cart)).toBe("busy");
-      expect(stripe.terminal.readers.setReaderDisplay).not.toHaveBeenCalled();
-    });
-
-    it("clears the cart when the sale is emptied", async () => {
-      const stripe = fakeStripe({ reader: { action: { type: "set_reader_display", status: "succeeded" } } });
-
-      await stripeReaderGateway(stripe as any).clearCart("tmr_1");
-
-      expect(stripe.terminal.readers.cancelAction).toHaveBeenCalledWith("tmr_1");
-    });
-
-    it("never cancels a payment when clearing the cart", async () => {
-      const stripe = fakeStripe();
-
-      await stripeReaderGateway(stripe as any).clearCart("tmr_1");
-
-      expect(stripe.terminal.readers.cancelAction).not.toHaveBeenCalled();
-    });
-  });
-
   it.each([
     ["terminal_reader_offline", /offline/],
     ["terminal_reader_busy", /busy/],
@@ -458,15 +409,6 @@ describe("Stripe smart readers for reader sales", () => {
     expect(
       await state(reviewAction("in_progress", { collect_inputs: { metadata: { pos_payment_intent: "pi_other" }, inputs: [] } })),
     ).toMatchObject({ status: "failed", failureMessage: "The reader isn't asking for this payment any more." });
-  });
-
-  it("never covers a review with the live cart", async () => {
-    const stripe = fakeStripe({ reader: { action: reviewAction("in_progress") } });
-
-    expect(
-      await stripeReaderGateway(stripe as any).showCart({ readerId: "tmr_1", lines: [], serviceFeeCents: 0, totalCents: 100 }),
-    ).toBe("busy");
-    expect(stripe.terminal.readers.setReaderDisplay).not.toHaveBeenCalled();
   });
 
   it("cancelling during the review takes it off the reader", async () => {

@@ -283,37 +283,6 @@ export function stripeReaderGateway(stripe: Stripe): ReaderGateway & { listReade
       return { id: intent.id };
     },
 
-    async showCart({ readerId, lines, totalCents }) {
-      const reader = await stripe.terminal.readers.retrieve(readerId);
-      const action = "action" in reader ? reader.action : null;
-
-      // A payment or a review in progress is never covered by a cart
-      if ((action?.type === "process_payment_intent" || action?.type === "collect_inputs") && action.status === "in_progress") {
-        return "busy";
-      }
-
-      await stripe.terminal.readers.setReaderDisplay(readerId, {
-        type: "cart",
-        cart: {
-          currency: "usd",
-          // Products only: Stripe puts a quantity on every line, so a fee or discount
-          // would read "1 Service fee". The total includes them, and the review lists them.
-          line_items: lines.map((line) => ({ description: line.name, amount: line.unitAmountCents, quantity: line.quantity })),
-          total: totalCents,
-        },
-      });
-
-      return "shown";
-    },
-
-    async clearCart(readerId) {
-      const reader = await stripe.terminal.readers.retrieve(readerId);
-      const action = "action" in reader ? reader.action : null;
-
-      // cancelAction would also stop a payment: only ever clear a cart
-      if (action?.type === "set_reader_display") await stripe.terminal.readers.cancelAction(readerId);
-    },
-
     async review({ readerId, paymentIntentId, orderId, title, description, payLabel }) {
       try {
         await stripe.terminal.readers.collectInputs(readerId, {

@@ -2,7 +2,7 @@ import type { PrismaClient } from "@/lib/generated/prisma";
 import { completeQrSale, type PaidVia } from "@/lib/pos/qr";
 import { posLog, posLogError } from "@/lib/pos/log";
 import { reviewScreen } from "@/lib/pos/review";
-import { cancelSale, createPosSale, PosSaleError, quotePosSale, type CreateSaleDeps, type SaleInput } from "@/lib/pos/sales";
+import { cancelSale, createPosSale, PosSaleError, type CreateSaleDeps, type SaleInput } from "@/lib/pos/sales";
 
 /**
  * POS sales paid on a Stripe smart reader (WisePOS E, S700), driven from our
@@ -61,16 +61,6 @@ export interface ReaderGateway {
   }): Promise<void>;
   /** Asks the reader to collect the payment (it shows the amount and waits for a card). */
   collect(args: { readerId: string; paymentIntentId: string }): Promise<void>;
-  /** Shows the sale being rung up; "busy" if the reader is taking a payment, which is never covered. */
-  showCart(args: {
-    readerId: string;
-    lines: Array<{ name: string; unitAmountCents: number; quantity: number }>;
-    serviceFeeCents: number;
-    discount?: { name: string; amountCents: number };
-    totalCents: number;
-  }): Promise<"shown" | "busy">;
-  /** Takes a cart off the reader's screen; never cancels a payment. */
-  clearCart(readerId: string): Promise<void>;
   get(args: { readerId: string; paymentIntentId: string }): Promise<ReaderPaymentState>;
   /** Stops the reader and cancels the payment. A payment approved meanwhile is returned as succeeded. */
   cancel(args: { readerId: string; paymentIntentId: string }): Promise<ReaderPaymentState>;
@@ -156,39 +146,6 @@ export async function createReaderSale(
     if (error instanceof ReaderUnavailableError) throw new PosSaleError("reader_unavailable", error.message);
     throw new PosSaleError("reader_failed", "Couldn't send the sale to the reader. Try again.");
   }
-}
-
-/**
- * Keeps the reader's screen in step with the sale being rung up (the POS calls
- * this as items change), so "Charge on reader" only has to ask for the card.
- * Prices exactly as the sale will; saves nothing and holds no stock.
- */
-export async function showSaleOnReader(
-  deps: CreateSaleDeps & Pick<ReaderDeps, "reader">,
-  input: Pick<SaleInput, "lines" | "discountId"> & { readerId: string },
-): Promise<"shown" | "busy" | "cleared"> {
-  const readerId = typeof input?.readerId === "string" ? input.readerId.trim() : "";
-
-  if (!readerId) throw new PosSaleError("bad_request", "Choose a card reader first");
-  if (!Array.isArray(input.lines) || input.lines.length === 0) {
-    await deps.reader.clearCart(readerId);
-
-    return "cleared";
-  }
-
-  const { priced, discount, price } = await quotePosSale(deps, input);
-
-  return deps.reader.showCart({
-    readerId,
-    lines: priced.map((line) => ({
-      name: itemName(line.variant.Product.name, line.variant),
-      unitAmountCents: line.unitPriceCents,
-      quantity: line.quantity,
-    })),
-    serviceFeeCents: price.serviceFeeCents,
-    ...(discount ? { discount: { name: discount.name, amountCents: discount.amountCents } } : {}),
-    totalCents: price.totalCents,
-  });
 }
 
 /** The order, as saved, on the reader's review screen. */

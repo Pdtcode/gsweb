@@ -11,7 +11,6 @@ import {
   READER_HOLD_MINUTES,
   ReaderUnavailableError,
   retryReaderSale,
-  showSaleOnReader,
   type ReaderGateway,
   type ReaderPaymentState,
 } from "@/lib/pos/reader";
@@ -54,8 +53,6 @@ function fakeReader(initial: Partial<ReaderPaymentState> = {}) {
       state = { status: "reviewing", failureMessage: null };
     }),
     get: vi.fn(async (_args: Parameters<ReaderGateway["get"]>[0]) => state),
-    showCart: vi.fn(async (_args: Parameters<ReaderGateway["showCart"]>[0]) => "shown" as const),
-    clearCart: vi.fn(async (_readerId: string) => {}),
     cancel: vi.fn(async (_args: Parameters<ReaderGateway["cancel"]>[0]) => {
       if (state.status !== "succeeded") state = { status: "canceled", failureMessage: null };
 
@@ -94,45 +91,6 @@ const hoodieAndSticker = () => ({
 function deps(reader = fakeReader()) {
   return { db, getPrices, now, connectedAccountId, reader };
 }
-
-describe("the cart on the reader while a sale is rung up", () => {
-  it("shows the items at server prices with the fee, adding up to what Charge will take", async () => {
-    const reader = fakeReader();
-
-    await showSaleOnReader(deps(reader), hoodieAndSticker());
-
-    const cart = reader.showCart.mock.calls[0][0];
-
-    expect(cart).toMatchObject({ readerId, serviceFeeCents: 425, totalCents: 8925 });
-    expect(cart.lines).toHaveLength(2);
-    expect(cart.lines.reduce((sum, line) => sum + line.unitAmountCents * line.quantity, 0) + cart.serviceFeeCents).toBe(8925);
-
-    // The same total the sale will charge
-    const sale = await createReaderSale(deps(fakeReader()), hoodieAndSticker());
-
-    expect(sale.totalCents).toBe(cart.totalCents);
-  });
-
-  it("saves nothing and holds no stock", async () => {
-    await showSaleOnReader(deps(), hoodieAndSticker());
-
-    expect(await db.order.count()).toBe(0);
-    expect(await db.stockHold.count()).toBe(0);
-  });
-
-  it("clears the reader when the sale is emptied", async () => {
-    const reader = fakeReader();
-
-    await showSaleOnReader(deps(reader), { readerId, lines: [] });
-
-    expect(reader.clearCart).toHaveBeenCalledWith(readerId);
-    expect(reader.showCart).not.toHaveBeenCalled();
-  });
-
-  it("needs a reader", async () => {
-    await expect(showSaleOnReader(deps(), { ...hoodieAndSticker(), readerId: "" })).rejects.toMatchObject({ code: "bad_request" });
-  });
-});
 
 describe("starting a reader sale", () => {
   it("creates a card payment for the exact total, with the fee kept and the rest sent to the client", async () => {

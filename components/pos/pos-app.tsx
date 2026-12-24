@@ -543,42 +543,9 @@ function SellScreen({
   const pickable = discounts.filter((discount) => discount.applies === "pick");
   const chargeOptions = { discountId: pickedId && !pickProblem ? pickedId : null };
 
-  // The reader shows the sale as it's rung up; "Review on reader" then hands it to the customer.
-  // Sent shortly after the last change; Charge waits for one still on its way.
-  const shownOnReader = useRef<Promise<unknown>>(Promise.resolve());
-  const readerCart = JSON.stringify({
-    readerId: reader?.id ?? null,
-    discountId: chargeOptions.discountId,
-    lines: cart.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
-  });
-
-  useEffect(() => {
-    const body = JSON.parse(readerCart) as { readerId: string | null };
-
-    if (!body.readerId || busy) return;
-    const timer = setTimeout(() => {
-      shownOnReader.current = api("/api/pos/reader/display", { method: "POST", body: readerCart }).catch(() => null);
-    }, 400);
-
-    return () => clearTimeout(timer);
-  }, [readerCart, busy]);
-
-  const chargeOnReader = async (readerId: string) => {
-    await shownOnReader.current;
-    onCharge("reader", { ...chargeOptions, readerId, review: true });
-  };
-
-  // Paying by QR: take the live cart off the card reader so it doesn't look like it wants a card
-  const chargeByQr = async () => {
-    await shownOnReader.current;
-    if (reader) {
-      await api("/api/pos/reader/display", {
-        method: "POST",
-        body: JSON.stringify({ readerId: reader.id, lines: [] }),
-      }).catch(() => null);
-    }
-    onCharge("qr", chargeOptions);
-  };
+  // The reader stays on the splash screen while the sale is rung up (no live cart:
+  // Stripe's cart layout put a "1" on the fee). Review hands the finished order to the customer.
+  const chargeOnReader = (readerId: string) => onCharge("reader", { ...chargeOptions, readerId, review: true });
 
   return (
     <div className="md:flex md:gap-4 md:p-4">
@@ -777,7 +744,7 @@ function SellScreen({
           }
           disabled={busy || cart.length === 0}
           type="button"
-          onClick={chargeByQr}
+          onClick={() => onCharge("qr", chargeOptions)}
         >
           {busy ? "Holding stock…" : "Charge by QR code"}
         </button>
