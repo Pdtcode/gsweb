@@ -13,20 +13,28 @@ const sale = {
 };
 
 describe("the review screen on the reader", () => {
-  it("lists each item (a quantity only when more than one), the fee and the total, with Pay showing the amount", () => {
+  it("lists each item (a quantity only when more than one), the subtotal, the fee and the total, with Pay showing the amount", () => {
     const screen = reviewScreen(sale);
 
     expect(screen.title).toBe("Review your order");
     expect(screen.payLabel).toBe("Pay $174.25");
     expect(screen.description).toBe(
-      ["Crash Dummy Hoodie (Blue / M)  $160.00", "Sticker ×2  $10.00", "Service fee  $4.25", "", "Total  $174.25"].join("\n"),
+      [
+        "Crash Dummy Hoodie (Blue / M)  $160.00",
+        "Sticker ×2  $10.00",
+        "",
+        "Subtotal  $170.00",
+        "Service fee  $4.25",
+        "",
+        "Total  $174.25",
+      ].join("\n"),
     );
   });
 
   it("shows a discount as money off", () => {
     const screen = reviewScreen({ ...sale, discount: { name: "Pop-up 10%", amountCents: 1700 }, totalCents: 15725 });
 
-    expect(screen.description).toContain("Pop-up 10%  −$17.00");
+    expect(screen.description).toContain("Subtotal  $170.00\nPop-up 10%  −$17.00\nService fee  $4.25");
     expect(screen.description).toContain("Total  $157.25");
   });
 

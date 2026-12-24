@@ -30,7 +30,11 @@ export function reviewScreen(sale: ReviewSale) {
   const items = sale.items.map((item) =>
     line(item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name, usd(item.unitAmountCents * item.quantity)),
   );
+  const subtotalCents = sale.items.reduce((sum, item) => sum + item.unitAmountCents * item.quantity, 0);
+  // Like a receipt: items, then subtotal, discount and fee, then the total
   const tail = [
+    "",
+    line("Subtotal", usd(subtotalCents)),
     ...(sale.discount ? [line(sale.discount.name, `−${usd(sale.discount.amountCents)}`)] : []),
     ...(sale.serviceFeeCents > 0 ? [line("Service fee", usd(sale.serviceFeeCents))] : []),
     "",
