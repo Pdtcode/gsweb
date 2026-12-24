@@ -50,6 +50,8 @@ interface Sale {
   totalCents: number;
   holdExpiresAt: string | null;
   paymentMethod?: string | null;
+  /** A reader sale that starts with the customer reviewing the order on the reader */
+  review?: boolean;
 }
 
 type PayBy = "qr" | "reader" | "stripe_app";
@@ -208,7 +210,10 @@ export function PosApp() {
     setScreen({ name: "login" });
   };
 
-  const charge = async (payBy: PayBy, { readerId, discountId }: { readerId?: string; discountId?: string | null } = {}) => {
+  const charge = async (
+    payBy: PayBy,
+    { readerId, discountId, review }: { readerId?: string; discountId?: string | null; review?: boolean } = {},
+  ) => {
     setBusy(true);
     setError(null);
     const path = { qr: "/api/pos/sale/qr", reader: "/api/pos/sale/reader", stripe_app: "/api/pos/sale" }[payBy];
@@ -217,6 +222,7 @@ export function PosApp() {
       body: JSON.stringify({
         readerId,
         discountId,
+        review,
         lines: cart.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
       }),
     });
@@ -337,6 +343,13 @@ export function PosApp() {
         <ReaderScreen
           sale={screen.sale}
           onCancelled={() => finishSale({ name: "sell" })}
+          onDeclined={async (message) => {
+            // The customer tapped Cancel: back to the till with the cart kept, to change it and review again
+            localStorage.removeItem(ACTIVE_SALE_KEY);
+            await loadCatalog();
+            setScreen({ name: "sell" });
+            setError(message);
+          }}
           onError={setError}
           onPaid={() => finishSale({ name: "paid", sale: screen.sale })}
           onSignedOut={() => setScreen({ name: "login" })}
@@ -416,7 +429,7 @@ function SellScreen({
   cart: CartLine[];
   setCart: React.Dispatch<React.SetStateAction<CartLine[]>>;
   busy: boolean;
-  onCharge: (payBy: PayBy, options?: { readerId?: string; discountId?: string | null }) => void;
+  onCharge: (payBy: PayBy, options?: { readerId?: string; discountId?: string | null; review?: boolean }) => void;
 }) {
   const [query, setQuery] = useState("");
   const [picking, setPicking] = useState<Product | null>(null);
@@ -530,7 +543,7 @@ function SellScreen({
   const pickable = discounts.filter((discount) => discount.applies === "pick");
   const chargeOptions = { discountId: pickedId && !pickProblem ? pickedId : null };
 
-  // The reader shows the sale as it's rung up, so "Charge on reader" only has to ask for the card.
+  // The reader shows the sale as it's rung up; "Review on reader" then hands it to the customer.
   // Sent shortly after the last change; Charge waits for one still on its way.
   const shownOnReader = useRef<Promise<unknown>>(Promise.resolve());
   const readerCart = JSON.stringify({
@@ -552,7 +565,19 @@ function SellScreen({
 
   const chargeOnReader = async (readerId: string) => {
     await shownOnReader.current;
-    onCharge("reader", { ...chargeOptions, readerId });
+    onCharge("reader", { ...chargeOptions, readerId, review: true });
+  };
+
+  // Paying by QR: take the live cart off the card reader so it doesn't look like it wants a card
+  const chargeByQr = async () => {
+    await shownOnReader.current;
+    if (reader) {
+      await api("/api/pos/reader/display", {
+        method: "POST",
+        body: JSON.stringify({ readerId: reader.id, lines: [] }),
+      }).catch(() => null);
+    }
+    onCharge("qr", chargeOptions);
   };
 
   return (
@@ -722,7 +747,7 @@ function SellScreen({
               type="button"
               onClick={() => chargeOnReader(reader.id)}
             >
-              {busy ? "Holding stock…" : "Charge on reader"}
+              {busy ? "Holding stock…" : "Review on reader"}
             </button>
             {readers.length > 1 ? (
               <label className="mt-2 flex items-center justify-between gap-2 text-xs text-neutral-500">
@@ -752,7 +777,7 @@ function SellScreen({
           }
           disabled={busy || cart.length === 0}
           type="button"
-          onClick={() => onCharge("qr", chargeOptions)}
+          onClick={chargeByQr}
         >
           {busy ? "Holding stock…" : "Charge by QR code"}
         </button>
@@ -1504,28 +1529,34 @@ function readerName(reader: Reader) {
   return reader.status === "offline" ? `${name} (offline)` : name;
 }
 
-const READER_POLL_MS = 2000;
+// Quick, so the card prompt follows soon after the customer taps Pay on the review
+const READER_POLL_MS = 1000;
 
 /** Waits while the customer pays on the card reader; after a decline, try again or cancel. */
 function ReaderScreen({
   sale,
   onPaid,
   onCancelled,
+  onDeclined,
   onError,
   onSignedOut,
 }: {
   sale: Sale;
   onPaid: () => void;
   onCancelled: () => void;
+  onDeclined: (message: string) => void;
   onError: (message: string | null) => void;
   onSignedOut: () => void;
 }) {
   const [failure, setFailure] = useState<string | null>(null);
+  // A failure on the review (nobody tapped) is retried by showing the review again
+  const [failedReview, setFailedReview] = useState(false);
+  const [reviewing, setReviewing] = useState(Boolean(sale.review));
   const [busy, setBusy] = useState(false);
   // The latest handlers, so polling isn't restarted each time the parent redraws
-  const handlers = useRef({ onPaid, onCancelled, onError, onSignedOut });
+  const handlers = useRef({ onPaid, onCancelled, onDeclined, onError, onSignedOut });
 
-  handlers.current = { onPaid, onCancelled, onError, onSignedOut };
+  handlers.current = { onPaid, onCancelled, onDeclined, onError, onSignedOut };
 
   // Ask the server every few seconds; it also asks Stripe, in case the webhook is slow
   useEffect(() => {
@@ -1537,7 +1568,7 @@ function ReaderScreen({
     };
 
     const check = async () => {
-      const res = await api<{ status: string; message?: string }>(`/api/pos/sale/${sale.orderId}/reader`);
+      const res = await api<{ status: string; message?: string; stage?: string }>(`/api/pos/sale/${sale.orderId}/reader`);
       const h = handlers.current;
 
       if (done) return;
@@ -1551,6 +1582,9 @@ function ReaderScreen({
         });
       }
       if (res.body.status === "cancelled") return finish(h.onCancelled);
+      if (res.body.status === "declined") return finish(() => h.onDeclined(res.body.message || "The customer tapped Cancel."));
+      setReviewing(res.body.status === "reviewing");
+      setFailedReview(res.body.status === "failed" && res.body.stage === "review");
       setFailure(res.body.status === "failed" ? res.body.message || "The card wasn't accepted." : null);
     };
 
@@ -1574,6 +1608,8 @@ function ReaderScreen({
     if (!res.ok) return onError(res.body.error || "Couldn't send the sale to the reader");
     if (res.body.status === "paid") return onPaid();
     if (res.body.status === "cancelled" || res.body.status === "expired") return onCancelled();
+    setReviewing(res.body.status === "reviewing");
+    setFailedReview(false);
     setFailure(null);
   };
 
@@ -1604,8 +1640,18 @@ function ReaderScreen({
             type="button"
             onClick={retry}
           >
-            {busy ? "Sending…" : "Try again on the reader"}
+            {busy ? "Sending…" : failedReview ? "Show the review again" : "Try again on the reader"}
           </button>
+        </>
+      ) : reviewing ? (
+        <>
+          <p className="text-sm">
+            The customer is checking the order on the reader. When they tap Pay, it asks for their card. If they tap Cancel,
+            you go back to the cart.
+          </p>
+          <p className="animate-pulse text-sm text-neutral-500" role="status">
+            Waiting for the customer to tap Pay…
+          </p>
         </>
       ) : (
         <>

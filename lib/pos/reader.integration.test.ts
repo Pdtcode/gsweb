@@ -50,6 +50,9 @@ function fakeReader(initial: Partial<ReaderPaymentState> = {}) {
     collect: vi.fn(async (_args: Parameters<ReaderGateway["collect"]>[0]) => {
       state = { status: "waiting", failureMessage: null };
     }),
+    review: vi.fn(async (_args: Parameters<ReaderGateway["review"]>[0]) => {
+      state = { status: "reviewing", failureMessage: null };
+    }),
     get: vi.fn(async (_args: Parameters<ReaderGateway["get"]>[0]) => state),
     showCart: vi.fn(async (_args: Parameters<ReaderGateway["showCart"]>[0]) => "shown" as const),
     clearCart: vi.fn(async (_readerId: string) => {}),
@@ -376,6 +379,113 @@ describe("trying a declined reader sale again", () => {
 
     await expect(retryReaderSale(deps(reader), sale.orderId)).rejects.toMatchObject({ code: "reader_unavailable" });
     expect((await getSale(db, sale.orderId)).status).toBe("PENDING");
+  });
+});
+
+describe("the customer reviewing the order on the reader", () => {
+  const reviewed = (reader = fakeReader()) => createReaderSale(deps(reader), { ...hoodieAndSticker(), review: true });
+
+  it("shows the order with a Pay button instead of asking for the card", async () => {
+    const reader = fakeReader();
+    const sale = await reviewed(reader);
+
+    expect(reader.collect).not.toHaveBeenCalled();
+    expect(reader.review).toHaveBeenCalledTimes(1);
+    const screen = reader.review.mock.calls[0][0];
+
+    expect(screen).toMatchObject({ readerId, paymentIntentId: "pi_reader_1", orderId: sale.orderId, payLabel: "Pay $89.25" });
+    expect(screen.description).toContain("Total  $89.25");
+    expect(screen.description.split("\n")).toHaveLength(5); // 2 items, fee, blank, total
+    // Linked and holding stock like any reader sale
+    expect(await db.order.findUniqueOrThrow({ where: { id: sale.orderId } })).toMatchObject({
+      status: "PENDING",
+      posReaderId: readerId,
+      posReaderPaymentIntentId: "pi_reader_1",
+    });
+    expect(await db.stockHold.count()).toBe(2);
+  });
+
+  it("waits while the customer reads it", async () => {
+    const reader = fakeReader();
+    const sale = await reviewed(reader);
+
+    expect(await checkReaderSale(deps(reader), sale.orderId)).toEqual({ status: "reviewing" });
+  });
+
+  it("asks for the card as soon as the customer taps Pay", async () => {
+    const reader = fakeReader();
+    const sale = await reviewed(reader);
+
+    reader.set({ status: "approved" });
+
+    expect(await checkReaderSale(deps(reader), sale.orderId)).toEqual({ status: "waiting" });
+    expect(reader.collect).toHaveBeenCalledWith({ readerId, paymentIntentId: "pi_reader_1" });
+    // The next check just waits for the card
+    expect(await checkReaderSale(deps(reader), sale.orderId)).toEqual({ status: "waiting" });
+    expect(reader.collect).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't fail when two screens both see Pay and the reader is already asking for the card", async () => {
+    const reader = fakeReader();
+    const sale = await reviewed(reader);
+
+    reader.set({ status: "approved" });
+    reader.collect.mockImplementationOnce(async () => {
+      reader.set({ status: "waiting" });
+      throw new ReaderUnavailableError("The reader is busy with another payment.");
+    });
+
+    expect(await checkReaderSale(deps(reader), sale.orderId)).toEqual({ status: "waiting" });
+  });
+
+  it("cancels the sale and frees the stock when the customer taps Cancel", async () => {
+    const reader = fakeReader();
+    const sale = await reviewed(reader);
+
+    reader.set({ status: "declined" });
+
+    expect(await checkReaderSale(deps(reader), sale.orderId)).toEqual({
+      status: "declined",
+      message: "The customer tapped Cancel on the reader. Change the order if needed and review again.",
+    });
+    expect(reader.cancel).toHaveBeenCalledWith({ readerId, paymentIntentId: "pi_reader_1" });
+    expect((await getSale(db, sale.orderId)).status).toBe("CANCELLED");
+    expect(await db.stockHold.count()).toBe(0);
+    expect((await availableStock(db, [ids["HOODIE-M"]], now())).get(ids["HOODIE-M"])).toBe(1);
+  });
+
+  it("offers to show the review again when the customer didn't answer, keeping the sale", async () => {
+    const reader = fakeReader();
+    const sale = await reviewed(reader);
+
+    reader.set({ status: "failed", stage: "review", failureMessage: "The customer didn't tap Pay within 2 minutes." });
+
+    expect(await checkReaderSale(deps(reader), sale.orderId)).toEqual({
+      status: "failed",
+      stage: "review",
+      message: "The customer didn't tap Pay within 2 minutes.",
+    });
+
+    later(5);
+    expect(await retryReaderSale(deps(reader), sale.orderId)).toEqual({ status: "reviewing" });
+    expect(reader.review).toHaveBeenCalledTimes(2);
+    expect(reader.collect).not.toHaveBeenCalled();
+    // The same order, rebuilt from the saved sale
+    expect(reader.review.mock.calls[1][0]).toEqual(reader.review.mock.calls[0][0]);
+    const hold = await db.stockHold.findFirstOrThrow();
+
+    expect(hold.expiresAt.getTime()).toBe(clock.getTime() + READER_HOLD_MINUTES * 60_000);
+  });
+
+  it("a declined card after Pay is retried with the card prompt, not the review", async () => {
+    const reader = fakeReader();
+    const sale = await reviewed(reader);
+
+    reader.set({ status: "failed", failureMessage: "Your card was declined." });
+
+    expect(await retryReaderSale(deps(reader), sale.orderId)).toEqual({ status: "waiting" });
+    expect(reader.collect).toHaveBeenCalledTimes(1);
+    expect(reader.review).toHaveBeenCalledTimes(1);
   });
 });
 

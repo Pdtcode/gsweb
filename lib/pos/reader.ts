@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@/lib/generated/prisma";
 import { completeQrSale, type PaidVia } from "@/lib/pos/qr";
 import { posLog, posLogError } from "@/lib/pos/log";
+import { reviewScreen } from "@/lib/pos/review";
 import { cancelSale, createPosSale, PosSaleError, quotePosSale, type CreateSaleDeps, type SaleInput } from "@/lib/pos/sales";
 
 /**
@@ -8,7 +9,10 @@ import { cancelSale, createPosSale, PosSaleError, quotePosSale, type CreateSaleD
  * server, so the POS page works in any browser (docs/system/pos.md):
  *
  *   1. createReaderSale  PENDING order + stock holds + a card_present
- *                        PaymentIntent, sent to the chosen reader with the cart
+ *                        PaymentIntent, sent to the chosen reader. With
+ *                        `review`, the reader first shows the order with Pay /
+ *                        Cancel buttons; checkReaderSale asks for the card once
+ *                        the customer taps Pay, or cancels on Cancel
  *   2. the customer taps, inserts or swipes on the reader
  *   3. checkReaderSale   from the POS screen polling, or the Stripe webhook via
  *                        handlePosPaymentIntent: takes the stock, releases the holds
@@ -24,10 +28,13 @@ export const READER_HOLD_MINUTES = 15;
 export interface ReaderPaymentState {
   /**
    * waiting: the reader is asking for a card (or the payment is being approved)
+   * reviewing: the customer is looking at the order; approved / declined: they tapped Pay / Cancel
    * failed: declined, timed out or the reader stopped; can be tried again
    */
-  status: "waiting" | "succeeded" | "failed" | "canceled";
+  status: "waiting" | "reviewing" | "approved" | "declined" | "succeeded" | "failed" | "canceled";
   failureMessage: string | null;
+  /** For a failure: "review" if the customer never answered the review (try again shows it again) */
+  stage?: "review";
 }
 
 /** The reader can't take a payment right now (offline, busy, not found). The message is shown to staff. */
@@ -43,6 +50,15 @@ export interface ReaderGateway {
     applicationFeeCents: number;
     destination?: string;
   }): Promise<{ id: string }>;
+  /** Shows the order with Pay and Cancel buttons; the answer comes back through get(). */
+  review(args: {
+    readerId: string;
+    paymentIntentId: string;
+    orderId: string;
+    title: string;
+    description: string;
+    payLabel: string;
+  }): Promise<void>;
   /** Asks the reader to collect the payment (it shows the amount and waits for a card). */
   collect(args: { readerId: string; paymentIntentId: string }): Promise<void>;
   /** Shows the sale being rung up; "busy" if the reader is taking a payment, which is never covered. */
@@ -71,7 +87,9 @@ interface ReaderDeps {
 export type ReaderCheckResult =
   | { status: "paid" }
   | { status: "waiting" }
-  | { status: "failed"; message: string }
+  | { status: "reviewing" }
+  | { status: "declined"; message: string }
+  | { status: "failed"; message: string; stage?: "review" }
   | { status: "expired" }
   | { status: "cancelled" };
 
@@ -81,7 +99,7 @@ export type ReaderCheckResult =
 
 export async function createReaderSale(
   deps: CreateSaleDeps & ReaderDeps,
-  input: SaleInput & { readerId: string },
+  input: SaleInput & { readerId: string; review?: boolean },
 ) {
   const readerId = typeof input?.readerId === "string" ? input.readerId.trim() : "";
 
@@ -105,13 +123,15 @@ export async function createReaderSale(
     const paymentReady = Date.now();
     const intentId = paymentIntentId;
 
+    const link = { readerId, paymentIntentId: intentId };
+
     // The screen only learns the sale once both are done, so it can't cancel before the link is saved
     await Promise.all([
       deps.db.order.update({
         where: { id: sale.orderId },
         data: { posReaderId: readerId, posReaderPaymentIntentId: intentId },
       }),
-      deps.reader.collect({ readerId, paymentIntentId: intentId }),
+      input.review ? showReview(deps, sale.orderId, link) : deps.reader.collect(link),
     ]);
     const done = Date.now();
 
@@ -123,9 +143,10 @@ export async function createReaderSale(
       "ms-sale": saleReady - started,
       "ms-payment": paymentReady - saleReady,
       "ms-reader": done - paymentReady,
+      ...(input.review ? { review: true } : {}),
     });
 
-    return { ...sale, readerId, paymentIntentId };
+    return { ...sale, readerId, paymentIntentId, review: Boolean(input.review) };
   } catch (error) {
     // Nothing to pay on the reader: cancel the payment and free the stock straight away
     if (paymentIntentId) await deps.reader.cancel({ readerId, paymentIntentId }).catch(() => {});
@@ -170,6 +191,49 @@ export async function showSaleOnReader(
   });
 }
 
+/** The order, as saved, on the reader's review screen. */
+async function showReview(
+  deps: Pick<ReaderDeps, "db" | "reader">,
+  orderId: string,
+  link: { readerId: string; paymentIntentId: string },
+) {
+  const order = await deps.db.order.findUniqueOrThrow({
+    where: { id: orderId },
+    select: {
+      total: true,
+      platformFeeAmount: true,
+      campaignDiscount: true,
+      campaignName: true,
+      OrderItem: {
+        select: {
+          quantity: true,
+          price: true,
+          Product: { select: { name: true } },
+          ProductVariant: { select: { size: true, color: true } },
+        },
+      },
+    },
+  });
+  const cents = (value: unknown) => Math.round(Number(value ?? 0) * 100);
+  const items = order.OrderItem.map((item) => ({
+    name: itemName(item.Product.name, item.ProductVariant),
+    unitAmountCents: cents(item.price),
+    quantity: item.quantity,
+  })).sort((a, b) => a.name.localeCompare(b.name) || a.unitAmountCents - b.unitAmountCents);
+  const discountCents = cents(order.campaignDiscount);
+
+  await deps.reader.review({
+    ...link,
+    orderId,
+    ...reviewScreen({
+      items,
+      discount: discountCents > 0 ? { name: order.campaignName || "Discount", amountCents: discountCents } : null,
+      serviceFeeCents: cents(order.platformFeeAmount),
+      totalCents: cents(order.total),
+    }),
+  });
+}
+
 function itemName(product: string, variant: { size: string | null; color: string | null } | null) {
   const label = [variant?.color, variant?.size && variant.size !== "Default" ? variant.size : null].filter(Boolean);
 
@@ -193,8 +257,55 @@ export async function checkReaderSale(deps: ReaderDeps, orderId: string): Promis
   if (state.status === "canceled") return cancelled(deps, orderId);
   if (holdExpired(deps, order)) return expire(deps, orderId, link);
   if (state.status === "waiting") return { status: "waiting" };
+  if (state.status === "reviewing") return { status: "reviewing" };
+  if (state.status === "approved") return askForCard(deps, order.orderNumber, link);
+  if (state.status === "declined") return customerCancelled(deps, orderId, order.orderNumber, link);
 
-  return { status: "failed", message: failureText(state) };
+  return { status: "failed", message: failureText(state), ...(state.stage ? { stage: state.stage } : {}) };
+}
+
+// The customer tapped Pay on the review: the reader asks for the card
+async function askForCard(
+  deps: ReaderDeps,
+  orderNumber: string,
+  link: { readerId: string; paymentIntentId: string },
+): Promise<ReaderCheckResult> {
+  posLog("reader.review-pay", { order: orderNumber, reader: link.readerId });
+
+  try {
+    await deps.reader.collect(link);
+  } catch (error) {
+    // Another screen's check got there first and the reader is already asking for this card
+    const state = await deps.reader.get(link).catch(() => null);
+
+    if (state?.status === "waiting") return { status: "waiting" };
+    posLogError("reader.send-failed", { order: orderNumber, reader: link.readerId }, error);
+    if (error instanceof ReaderUnavailableError) throw new PosSaleError("reader_unavailable", error.message);
+    throw new PosSaleError("reader_failed", "Couldn't send the sale to the reader. Try again.");
+  }
+
+  return { status: "waiting" };
+}
+
+// The customer tapped Cancel on the review: nothing to pay, so free the stock
+async function customerCancelled(
+  deps: ReaderDeps,
+  orderId: string,
+  orderNumber: string,
+  link: { readerId: string; paymentIntentId: string },
+): Promise<ReaderCheckResult> {
+  const state = await deps.reader.cancel(link);
+
+  if (state.status === "succeeded") return paid(deps, orderId, link.paymentIntentId);
+  if (state.status !== "canceled") return { status: "waiting" };
+
+  await cancelSale({ db: deps.db }, orderId, "customer");
+  posLog("reader.review-cancel", { order: orderNumber, reader: link.readerId });
+
+  return {
+    status: "declined",
+    message: "The customer tapped Cancel on the reader. Change the order if needed and review again.",
+  };
 }
 
 /** After a decline or timeout: the same payment, collected again, with the hold extended. */
@@ -210,13 +321,17 @@ export async function retryReaderSale(deps: ReaderDeps, orderId: string): Promis
   if (state.status === "succeeded") return paid(deps, orderId, link.paymentIntentId);
   if (state.status === "canceled") return cancelled(deps, orderId);
   if (holdExpired(deps, order)) return expire(deps, orderId, link);
-  if (state.status === "waiting") return { status: "waiting" };
+  if (state.status === "waiting" || state.status === "reviewing" || state.status === "approved" || state.status === "declined") {
+    return checkReaderSale(deps, orderId);
+  }
 
   // Logged here rather than on every poll of the declined sale
   posLog("reader.retry", { order: order.orderNumber, reader: link.readerId, after: failureText(state) });
 
   try {
-    await deps.reader.collect(link);
+    // A review nobody answered is shown again; a declined card is asked for again
+    if (state.stage === "review") await showReview(deps, orderId, link);
+    else await deps.reader.collect(link);
   } catch (error) {
     posLogError("reader.send-failed", { order: order.orderNumber, reader: link.readerId }, error);
     if (error instanceof ReaderUnavailableError) throw new PosSaleError("reader_unavailable", error.message);
@@ -230,7 +345,7 @@ export async function retryReaderSale(deps: ReaderDeps, orderId: string): Promis
     data: { expiresAt: new Date(now.getTime() + READER_HOLD_MINUTES * 60_000) },
   });
 
-  return { status: "waiting" };
+  return { status: state.stage === "review" ? "reviewing" : "waiting" };
 }
 
 export async function cancelReaderSale(deps: ReaderDeps, orderId: string) {

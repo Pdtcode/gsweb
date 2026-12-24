@@ -12,8 +12,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * Starts a card-reader sale: server-priced PENDING order + stock holds + a
- * card payment sent to the chosen Stripe reader, which shows the cart.
- * Body: { readerId, lines: [{ variantId, quantity }] }
+ * card payment sent to the chosen Stripe reader. With `review: true` the reader
+ * first shows the order with Pay / Cancel buttons for the customer.
+ * Body: { readerId, lines: [{ variantId, quantity }], discountId?, review? }
  */
 export async function POST(request: Request) {
   const { person, denied } = await requirePosPerson();
@@ -31,7 +32,13 @@ export async function POST(request: Request) {
         reader: stripeReaderGateway(posStripe()),
       },
       // Recorded on the sale: who was signed in, not anything the page sends
-      { lines: body?.lines, readerId: body?.readerId, soldBy: person.name, discountId: body?.discountId },
+      {
+        lines: body?.lines,
+        readerId: body?.readerId,
+        soldBy: person.name,
+        discountId: body?.discountId,
+        review: body?.review === true,
+      },
     );
 
     return NextResponse.json(sale, { status: 201 });

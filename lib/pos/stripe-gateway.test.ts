@@ -253,6 +253,7 @@ describe("Stripe smart readers for reader sales", () => {
           retrieve: vi.fn(async () => reader),
           setReaderDisplay: vi.fn(async () => reader),
           processPaymentIntent: vi.fn(async () => reader),
+          collectInputs: vi.fn(async () => reader),
           cancelAction: vi.fn(async () => reader),
         },
       },
@@ -312,7 +313,7 @@ describe("Stripe smart readers for reader sales", () => {
       totalCents: 15900,
     };
 
-    it("shows the items, the discount and the fee, adding up to the total", async () => {
+    it("shows only the products (no \"1 Service fee\" line), with the total including the discount and fee", async () => {
       const stripe = fakeStripe({ reader: { action: null } });
 
       expect(await stripeReaderGateway(stripe as any).showCart(cart)).toBe("shown");
@@ -322,8 +323,6 @@ describe("Stripe smart readers for reader sales", () => {
           currency: "usd",
           line_items: [
             { description: "Hoodie (M)", amount: 8000, quantity: 2 },
-            { description: "Pop-up $5 off", amount: -500, quantity: 1 },
-            { description: "Service fee", amount: 400, quantity: 1 },
           ],
           total: 15900,
         },
@@ -391,6 +390,92 @@ describe("Stripe smart readers for reader sales", () => {
     ).toEqual({ status: "failed", failureMessage: "Your card was declined." });
     // The reader moved on to something else
     expect(await state({ reader: { action: null } })).toMatchObject({ status: "failed" });
+  });
+
+  const reviewAction = (status: string, extra: object = {}) => ({
+    type: "collect_inputs",
+    status,
+    collect_inputs: { metadata: { pos_order_id: "o1", pos_payment_intent: "pi_r" }, inputs: [{ type: "selection", selection: { id: null } }] },
+    ...extra,
+  });
+
+  it("shows the review with Pay and Cancel buttons the customer must answer, tagged with the sale", async () => {
+    const stripe = fakeStripe();
+
+    await stripeReaderGateway(stripe as any).review({
+      ...link,
+      orderId: "o1",
+      title: "Review your order",
+      description: "1 × Tee  $45.00",
+      payLabel: "Pay $47.00",
+    });
+
+    expect(stripe.terminal.readers.collectInputs).toHaveBeenCalledWith("tmr_1", {
+      inputs: [
+        {
+          type: "selection",
+          required: true,
+          custom_text: { title: "Review your order", description: "1 × Tee  $45.00" },
+          selection: {
+            choices: [
+              { id: "pay", text: "Pay $47.00", style: "primary" },
+              { id: "cancel", text: "Cancel", style: "secondary" },
+            ],
+          },
+        },
+      ],
+      metadata: { pos_order_id: "o1", pos_payment_intent: "pi_r" },
+    });
+    expect(stripe.terminal.readers.processPaymentIntent).not.toHaveBeenCalled();
+  });
+
+  it("explains a reader that can't show the review (offline, busy)", async () => {
+    const stripe = fakeStripe();
+
+    stripe.terminal.readers.collectInputs.mockRejectedValueOnce(Object.assign(new Error("offline"), { code: "terminal_reader_offline" }));
+
+    await expect(
+      stripeReaderGateway(stripe as any).review({ ...link, orderId: "o1", title: "t", description: "d", payLabel: "Pay $1.00" }),
+    ).rejects.toThrow(ReaderUnavailableError);
+  });
+
+  it("reads the customer's answer on the review", async () => {
+    const state = (action: object) => stripeReaderGateway(fakeStripe({ reader: { action } }) as any).get(link);
+    const answered = (id: string) =>
+      reviewAction("succeeded", {
+        collect_inputs: { metadata: { pos_payment_intent: "pi_r" }, inputs: [{ type: "selection", selection: { id } }] },
+      });
+
+    expect(await state(reviewAction("in_progress"))).toEqual({ status: "reviewing", failureMessage: null });
+    expect(await state(answered("pay"))).toEqual({ status: "approved", failureMessage: null });
+    expect(await state(answered("cancel"))).toEqual({ status: "declined", failureMessage: null });
+    expect(await state(reviewAction("failed", { failure_code: "collect_inputs_timeout" }))).toEqual({
+      status: "failed",
+      stage: "review",
+      failureMessage: "The customer didn't tap Pay within 2 minutes.",
+    });
+    // A review for another sale isn't ours
+    expect(
+      await state(reviewAction("in_progress", { collect_inputs: { metadata: { pos_payment_intent: "pi_other" }, inputs: [] } })),
+    ).toMatchObject({ status: "failed", failureMessage: "The reader isn't asking for this payment any more." });
+  });
+
+  it("never covers a review with the live cart", async () => {
+    const stripe = fakeStripe({ reader: { action: reviewAction("in_progress") } });
+
+    expect(
+      await stripeReaderGateway(stripe as any).showCart({ readerId: "tmr_1", lines: [], serviceFeeCents: 0, totalCents: 100 }),
+    ).toBe("busy");
+    expect(stripe.terminal.readers.setReaderDisplay).not.toHaveBeenCalled();
+  });
+
+  it("cancelling during the review takes it off the reader", async () => {
+    const stripe = fakeStripe({ reader: { action: reviewAction("in_progress") } });
+
+    await stripeReaderGateway(stripe as any).cancel(link);
+
+    expect(stripe.terminal.readers.cancelAction).toHaveBeenCalledWith("tmr_1");
+    expect(stripe.paymentIntents.cancel).toHaveBeenCalledWith("pi_r");
   });
 
   it("cancels: stops the reader, then the payment", async () => {

@@ -432,7 +432,7 @@ function toSaleView(order: SaleRow) {
 }
 
 /** Why a sale was cancelled, for the step log. */
-export type CancelReason = "staff" | "expired" | "failed" | "payment-cancelled";
+export type CancelReason = "staff" | "customer" | "expired" | "failed" | "payment-cancelled";
 
 export async function cancelSale({ db }: { db: PrismaClient }, orderId: string, reason: CancelReason = "staff") {
   const cancelled = await db.$transaction(async (tx) => {

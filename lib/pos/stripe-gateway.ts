@@ -199,9 +199,15 @@ const READER_ERRORS: Record<string, string> = {
  * checkout, which the reader collects.
  */
 export function stripeReaderGateway(stripe: Stripe): ReaderGateway & { listReaders(): Promise<PosReader[]> } {
+  // What the reader is doing for this payment: asking for the card, or showing its review
   const readerAction = async (readerId: string, paymentIntentId: string) => {
     const reader = await stripe.terminal.readers.retrieve(readerId);
     const action = "action" in reader ? reader.action : null;
+
+    if (action?.type === "collect_inputs") {
+      return action.collect_inputs?.metadata?.pos_payment_intent === paymentIntentId ? action : null;
+    }
+
     const target = action?.process_payment_intent?.payment_intent;
     const targetId = typeof target === "string" ? target : target?.id;
 
@@ -217,6 +223,24 @@ export function stripeReaderGateway(stripe: Stripe): ReaderGateway & { listReade
     if (intent.status === "processing" || intent.status === "requires_capture") return { status: "waiting", failureMessage: null };
 
     const action = await readerAction(readerId, paymentIntentId).catch(() => null);
+
+    if (action?.type === "collect_inputs") {
+      if (action.status === "in_progress") return { status: "reviewing", failureMessage: null };
+      if (action.status === "succeeded") {
+        const answer = action.collect_inputs?.inputs?.[0]?.selection?.id;
+
+        return { status: answer === "pay" ? "approved" : "declined", failureMessage: null };
+      }
+
+      return {
+        status: "failed",
+        stage: "review",
+        failureMessage:
+          action.failure_code === "collect_inputs_timeout"
+            ? "The customer didn't tap Pay within 2 minutes."
+            : action.failure_message || "The reader stopped showing the review.",
+      };
+    }
 
     if (action?.status === "in_progress" || action?.status === "succeeded") return { status: "waiting", failureMessage: null };
     if (action?.status === "failed") return { status: "failed", failureMessage: action.failure_message ?? null };
@@ -259,22 +283,22 @@ export function stripeReaderGateway(stripe: Stripe): ReaderGateway & { listReade
       return { id: intent.id };
     },
 
-    async showCart({ readerId, lines, serviceFeeCents, discount, totalCents }) {
+    async showCart({ readerId, lines, totalCents }) {
       const reader = await stripe.terminal.readers.retrieve(readerId);
       const action = "action" in reader ? reader.action : null;
 
-      // A payment in progress is never covered by a cart
-      if (action?.type === "process_payment_intent" && action.status === "in_progress") return "busy";
+      // A payment or a review in progress is never covered by a cart
+      if ((action?.type === "process_payment_intent" || action?.type === "collect_inputs") && action.status === "in_progress") {
+        return "busy";
+      }
 
       await stripe.terminal.readers.setReaderDisplay(readerId, {
         type: "cart",
         cart: {
           currency: "usd",
-          line_items: [
-            ...lines.map((line) => ({ description: line.name, amount: line.unitAmountCents, quantity: line.quantity })),
-            ...(discount ? [{ description: discount.name, amount: -discount.amountCents, quantity: 1 }] : []),
-            ...(serviceFeeCents > 0 ? [{ description: "Service fee", amount: serviceFeeCents, quantity: 1 }] : []),
-          ],
+          // Products only: Stripe puts a quantity on every line, so a fee or discount
+          // would read "1 Service fee". The total includes them, and the review lists them.
+          line_items: lines.map((line) => ({ description: line.name, amount: line.unitAmountCents, quantity: line.quantity })),
           total: totalCents,
         },
       });
@@ -288,6 +312,34 @@ export function stripeReaderGateway(stripe: Stripe): ReaderGateway & { listReade
 
       // cancelAction would also stop a payment: only ever clear a cart
       if (action?.type === "set_reader_display") await stripe.terminal.readers.cancelAction(readerId);
+    },
+
+    async review({ readerId, paymentIntentId, orderId, title, description, payLabel }) {
+      try {
+        await stripe.terminal.readers.collectInputs(readerId, {
+          inputs: [
+            {
+              type: "selection",
+              // No Skip button: the customer answers Pay or Cancel
+              required: true,
+              custom_text: { title, description },
+              selection: {
+                choices: [
+                  { id: "pay", text: payLabel, style: "primary" },
+                  { id: "cancel", text: "Cancel", style: "secondary" },
+                ],
+              },
+            },
+          ],
+          // How get() tells this sale's review from any other
+          metadata: { pos_order_id: orderId, pos_payment_intent: paymentIntentId },
+        });
+      } catch (error) {
+        const message = READER_ERRORS[(error as { code?: string })?.code ?? ""];
+
+        if (message) throw new ReaderUnavailableError(message);
+        throw error;
+      }
     },
 
     async collect({ readerId, paymentIntentId }) {
