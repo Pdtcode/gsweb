@@ -103,6 +103,13 @@ export function posThumbnail(url: string | null): string | null {
 
     if (parsed.hostname !== "cdn.sanity.io" || parsed.search) return url;
 
+    // Sanity names files "<id>-<width>x<height>.<ext>". A photo that isn't square is
+    // fitted whole onto a white square with a margin, like the square product shots,
+    // rather than cropped (which cut the sleeves off a landscape shirt photo).
+    const size = parsed.pathname.match(/-(\d+)x(\d+)\.\w+$/);
+
+    if (size && size[1] !== size[2]) return `${url}?w=320&h=320&fit=fill&bg=ffffff&pad=28&auto=format&q=70`;
+
     return `${url}?w=320&h=320&fit=crop&auto=format&q=70`;
   } catch {
     return url;

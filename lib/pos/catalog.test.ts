@@ -11,6 +11,20 @@ describe("POS product thumbnails", () => {
     );
   });
 
+  it("fits a photo that isn't square whole onto a white square with a margin, instead of cropping its edges", () => {
+    // The GS x Han Jan shirt: landscape, so a square crop cut off the sleeves and it filled the tile
+    const landscape = "https://cdn.sanity.io/images/arbp7h2s/production/2e8ef2cac990df7ffebaa8a1ffd33d25b586c012-1065x833.jpg";
+
+    expect(posThumbnail(landscape)).toBe(`${landscape}?w=320&h=320&fit=fill&bg=ffffff&pad=28&auto=format&q=70`);
+    expect(posThumbnail("https://cdn.sanity.io/images/p/d/tall-800x1200.png")).toContain("fit=fill&bg=ffffff&pad=28");
+  });
+
+  it("keeps cropping when the photo's size isn't in its name", () => {
+    expect(posThumbnail("https://cdn.sanity.io/images/p/d/black.jpg")).toBe(
+      "https://cdn.sanity.io/images/p/d/black.jpg?w=320&h=320&fit=crop&auto=format&q=70",
+    );
+  });
+
   it("keeps an image that already has size settings, or isn't on Sanity, as it is", () => {
     expect(posThumbnail("https://cdn.sanity.io/images/p/d/a-1x1.jpg?w=100")).toBe("https://cdn.sanity.io/images/p/d/a-1x1.jpg?w=100");
     expect(posThumbnail("https://cdn.example/hoodie.jpg")).toBe("https://cdn.example/hoodie.jpg");
