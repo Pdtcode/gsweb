@@ -2,21 +2,23 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 
-import { posLog } from "@/lib/pos/log";
+import { prismaWrite } from "@/lib/prismaClient";
+import { posLog, posLogError } from "@/lib/pos/log";
+import { passkeyIsActive } from "@/lib/pos/passkeys";
 import { PosSaleError } from "@/lib/pos/sales";
 import { POS_SESSION_COOKIE, verifySessionToken, type PosPerson } from "@/lib/pos/session";
 import { getPosSettings } from "@/lib/pos/settings";
 
-/** Signs POS session cookies. Falls back to the Sanity token, like the site password gate. */
+/** Signs POS session and challenge cookies. Falls back to the Sanity token, like the site password gate. */
 export function posSessionSecret(): string {
   return process.env.POS_SESSION_SECRET || process.env.SANITY_API_TOKEN || "";
 }
 
-type PosAuth = { person: PosPerson; denied: null } | { person: null; denied: NextResponse };
+type PosAuth = { person: PosPerson; passkeyId: string; denied: null } | { person: null; passkeyId?: undefined; denied: NextResponse };
 
 /**
  * Who is signed in to the POS, or the response to send if nobody is. Every
- * /api/pos route except login calls this (or requirePosOwner) first.
+ * /api/pos route except passkey sign-in/setup calls this (or requirePosOwner) first.
  */
 export async function requirePosPerson(): Promise<PosAuth> {
   const deny = (denied: NextResponse): PosAuth => ({ person: null, denied });
@@ -33,13 +35,20 @@ export async function requirePosPerson(): Promise<PosAuth> {
   }
 
   const token = (await cookies()).get(POS_SESSION_COOKIE)?.value;
-  const person = verifySessionToken(token, settings.people, secret, new Date());
+  const session = verifySessionToken(token, settings.people, secret, new Date());
+  const signedOut = () => deny(NextResponse.json({ error: "Please sign in", code: "signed_out" }, { status: 401 }));
 
-  if (!person) {
-    return deny(NextResponse.json({ error: "Please sign in", code: "signed_out" }, { status: 401 }));
-  }
+  if (!session) return signedOut();
 
-  return { person, denied: null };
+  // A device removed in Admin is signed out at once. Fails closed: no database, no POS.
+  const active = await passkeyIsActive(prismaWrite, session.passkeyId, session.person.key).catch((error) => {
+    posLogError("session.passkey-check-failed", {}, error);
+    return false;
+  });
+
+  if (!active) return signedOut();
+
+  return { person: session.person, passkeyId: session.passkeyId, denied: null };
 }
 
 /** Null if anyone is signed in; otherwise the response to send. */

@@ -1,16 +1,20 @@
 import crypto from "crypto";
 
 /**
- * POS sign-in, with PINs set in Studio → Store Setup → POS: the owner's PIN
- * (can refund) and one PIN per staff member (can sell, can't refund).
+ * POS sign-in is by passkey only (lib/pos/passkeys.ts): no PINs anywhere.
+ * Who may sign in comes from Studio → Store Setup → POS: the owner (can
+ * refund) and the staff list (can sell, can't refund), each switchable off.
  *
- * The cookie holds an expiry, who signed in and a signature over those plus a
- * fingerprint of that person's PIN and the owner PIN. So changing someone's
- * PIN, switching them off or removing them signs only them out; changing the
- * owner PIN signs everyone out. PINs never leave the server.
+ * The cookie holds an expiry, who signed in, which passkey they used and a
+ * signature over those. lib/pos/http.ts also checks the passkey hasn't been
+ * removed, so removing a device in Admin signs that phone out, and switching
+ * someone off in the Studio signs them out everywhere.
  */
 export const POS_SESSION_COOKIE = "pos_session";
 export const POS_SESSION_HOURS = 12;
+/** Holds the passkey sign-in challenge between "options" and "verify" */
+export const POS_CHALLENGE_COOKIE = "pos_passkey_challenge";
+export const POS_CHALLENGE_MINUTES = 5;
 
 export type PosRole = "owner" | "staff";
 
@@ -24,90 +28,78 @@ export interface PosPerson {
 export interface PosStaffMember {
   key: string;
   name: string;
-  pin: string;
   active: boolean;
 }
 
 export interface PosPeople {
-  ownerPin: string;
   ownerName: string;
   staff: PosStaffMember[];
 }
 
-const OWNER_KEY = "owner";
+export const OWNER_KEY = "owner";
 const STAFF_PREFIX = "staff-";
 
 const hmac = (secret: string, value: string) => crypto.createHmac("sha256", secret).update(value).digest("hex");
 
-interface Account extends PosPerson {
-  pin: string;
-}
-
 /** Everyone who can sign in right now. */
-function accounts(people: PosPeople): Account[] {
-  const list: Account[] = [];
-
-  if (people.ownerPin) list.push({ key: OWNER_KEY, name: people.ownerName || "Owner", role: "owner", pin: people.ownerPin });
-  for (const member of people.staff) {
-    if (member.active && member.pin && member.key) {
-      list.push({ key: `${STAFF_PREFIX}${member.key}`, name: member.name || "Staff", role: "staff", pin: member.pin });
-    }
-  }
-
-  return list;
+export function posAccounts(people: PosPeople): PosPerson[] {
+  return [
+    { key: OWNER_KEY, name: people.ownerName || "Owner", role: "owner" },
+    ...people.staff
+      .filter((member) => member.active && member.key)
+      .map((member) => ({ key: `${STAFF_PREFIX}${member.key}`, name: member.name || "Staff", role: "staff" as const })),
+  ];
 }
 
-const person = ({ key, name, role }: Account): PosPerson => ({ key, name, role });
-
-/** Who this PIN signs in, or "shared_pin" if two people have it (nobody gets in until one changes). */
-export function findPersonByPin(given: unknown, people: PosPeople): PosPerson | "shared_pin" | null {
-  const matches = accounts(people).filter((account) => pinMatches(given, account.pin));
-
-  if (matches.length > 1) return "shared_pin";
-
-  return matches[0] ? person(matches[0]) : null;
+/** The person with this key, if they can sign in now. */
+export function personByKey(key: string, people: PosPeople): PosPerson | null {
+  return (key && posAccounts(people).find((person) => person.key === key)) || null;
 }
 
-function signature(secret: string, exp: string, account: Account, ownerPin: string) {
-  const fingerprint = hmac(secret, `pos-pin:${ownerPin}:${account.pin}`);
+const sessionSignature = (secret: string, exp: string, key: string, passkeyId: string) =>
+  hmac(secret, `pos-session:v2:${exp}:${key}:${passkeyId}`);
 
-  return hmac(secret, `pos-session:${exp}:${account.key}:${fingerprint}`);
-}
-
-export function createSessionToken(who: PosPerson, people: PosPeople, secret: string, expiresAt: Date): string {
-  const account = accounts(people).find((a) => a.key === who.key);
-
-  if (!account) throw new Error("That person can't sign in");
+export function createSessionToken(who: PosPerson, passkeyId: string, secret: string, expiresAt: Date): string {
+  if (!passkeyId || passkeyId.includes(".") || who.key.includes(".")) throw new Error("Bad session");
   const exp = String(expiresAt.getTime());
 
-  return `${exp}.${account.key}.${signature(secret, exp, account, people.ownerPin)}`;
+  return `${exp}.${who.key}.${passkeyId}.${sessionSignature(secret, exp, who.key, passkeyId)}`;
 }
 
-/** Who is signed in with this cookie, as the Studio has them now; null if nobody. */
+/** Who is signed in with this cookie (as the Studio has them now) and with which passkey; null if nobody. */
 export function verifySessionToken(
   token: string | undefined,
   people: PosPeople,
   secret: string,
   now: Date,
-): PosPerson | null {
+): { person: PosPerson; passkeyId: string } | null {
   if (!token) return null;
 
-  const [exp, key, sig, ...rest] = token.split(".");
+  const [exp, key, passkeyId, sig, ...rest] = token.split(".");
 
-  if (!exp || !key || !sig || rest.length > 0 || !/^\d+$/.test(exp)) return null;
+  if (!exp || !key || !passkeyId || !sig || rest.length > 0 || !/^\d+$/.test(exp)) return null;
   if (Number(exp) <= now.getTime()) return null;
+  if (!safeEqual(sig, sessionSignature(secret, exp, key, passkeyId))) return null;
 
-  const account = accounts(people).find((a) => a.key === key);
+  const person = personByKey(key, people);
 
-  if (!account || !safeEqual(sig, signature(secret, exp, account, people.ownerPin))) return null;
-
-  return person(account);
+  return person ? { person, passkeyId } : null;
 }
 
-export function pinMatches(given: unknown, actual: string): boolean {
-  if (typeof given !== "string" || given.length === 0 || !actual) return false;
+export function signChallengeCookie(challenge: string, secret: string, expiresAt: Date): string {
+  const exp = String(expiresAt.getTime());
 
-  return safeEqual(hmac("pin-compare", given), hmac("pin-compare", actual));
+  return `${exp}.${challenge}.${hmac(secret, `pos-challenge:${exp}:${challenge}`)}`;
+}
+
+export function readChallengeCookie(cookie: string | undefined, secret: string, now: Date): string | null {
+  if (!cookie) return null;
+
+  const [exp, challenge, sig, ...rest] = cookie.split(".");
+
+  if (!exp || !challenge || !sig || rest.length > 0 || !/^\d+$/.test(exp) || Number(exp) <= now.getTime()) return null;
+
+  return safeEqual(sig, hmac(secret, `pos-challenge:${exp}:${challenge}`)) ? challenge : null;
 }
 
 function safeEqual(a: string, b: string): boolean {

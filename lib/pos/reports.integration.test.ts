@@ -12,11 +12,10 @@ const now = () => clock;
 const getPrices = async () => new Map([["hoodie", 80]]);
 
 const people: PosPeople = {
-  ownerPin: "1111",
   ownerName: "Peter",
   staff: [
-    { key: "a", name: "Sam", pin: "2222", active: true },
-    { key: "b", name: "Alex", pin: "3333", active: false },
+    { key: "a", name: "Sam", active: true },
+    { key: "b", name: "Alex", active: false },
   ],
 };
 

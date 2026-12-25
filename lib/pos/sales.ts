@@ -28,6 +28,9 @@ export const WALK_IN_EMAIL = "walkin@pos.local";
 export type PosErrorCode =
   | "bad_request"
   | "cash_failed"
+  | "invite_invalid"
+  | "passkey_failed"
+  | "passkey_unknown"
   | "unknown_item"
   | "unpriced_item"
   | "insufficient_stock"
@@ -52,6 +55,9 @@ export type PosErrorCode =
 const STATUS: Record<PosErrorCode, number> = {
   bad_request: 400,
   cash_failed: 502,
+  invite_invalid: 410,
+  passkey_failed: 400,
+  passkey_unknown: 401,
   unknown_item: 400,
   unpriced_item: 400,
   insufficient_stock: 409,

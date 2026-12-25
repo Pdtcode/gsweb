@@ -203,3 +203,37 @@ model PosLoginGuard {
   windowStart DateTime
   lockedUntil DateTime?
 }
+
+/// A device's passkey for POS sign-in (lib/pos/passkeys.ts). Only the public
+/// key is stored. personKey is "owner" or "staff-<Studio key>".
+model PosPasskey {
+  id           String    @id @default(uuid())
+  credentialId String    @unique
+  publicKey    Bytes
+  counter      Int       @default(0)
+  transports   String[]
+  personKey    String
+  personName   String
+  deviceLabel  String?
+  createdAt    DateTime  @default(now())
+  createdBy    String?
+  lastUsedAt   DateTime?
+  revokedAt    DateTime?
+  revokedBy    String?
+
+  @@index([personKey])
+}
+
+/// A one-time invite to add a passkey, made by the owner (POS Admin) or from
+/// the Studio (owner recovery). Only a SHA-256 of the link's code is stored.
+model PosPasskeyInvite {
+  id         String    @id @default(uuid())
+  tokenHash  String    @unique
+  personKey  String
+  personName String
+  createdBy  String?
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  challenge  String?
+  usedAt     DateTime?
+}

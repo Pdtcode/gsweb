@@ -1,11 +1,13 @@
 "use client";
 
+import { startAuthentication } from "@simplewebauthn/browser";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { chooseDiscount, type PosDiscount } from "@/lib/pos/discounts";
 
 /**
- * The POS screen (/pos): sign in with the POS PIN, build a sale, charge it on
+ * The POS screen (/pos): sign in with a passkey (set up from an owner invite
+ * at /pos/setup), build a sale, charge it on
  * a Stripe card reader (WisePOS E / S700) or show a QR code the customer scans
  * to pay on their own phone (paid is detected by itself for both), or in the
  * Stripe Dashboard app (then Mark paid or Cancel; hidden for now). Stock is held on the
@@ -194,15 +196,36 @@ export function PosApp() {
     })();
   }, [loadCatalog]);
 
-  const login = async (pin: string) => {
+  const login = async () => {
     setBusy(true);
     setError(null);
-    const res = await api<{ person: PosPerson }>("/api/pos/login", { method: "POST", body: JSON.stringify({ pin }) });
+    try {
+      const start = await api<{ options: Parameters<typeof startAuthentication>[0]["optionsJSON"] }>(
+        "/api/pos/passkey/signin/options",
+        { method: "POST" },
+      );
 
-    setBusy(false);
-    if (!res.ok) return setError(res.body.error || "Couldn't sign in");
-    setMe(res.body.person);
-    if ((await loadCatalog()) === true) setScreen({ name: "sell" });
+      if (!start.ok) return setError(start.body.error || "Couldn't sign in");
+      // The phone asks for Face ID or a fingerprint and offers its POS passkey
+      const answer = await startAuthentication({ optionsJSON: start.body.options });
+      const res = await api<{ person: PosPerson }>("/api/pos/passkey/signin/verify", {
+        method: "POST",
+        body: JSON.stringify({ response: answer }),
+      });
+
+      if (!res.ok) return setError(res.body.error || "Couldn't sign in");
+      setMe(res.body.person);
+      if ((await loadCatalog()) === true) setScreen({ name: "sell" });
+    } catch (err) {
+      // Cancelled at the Face ID prompt, or no POS passkey on this phone
+      setError(
+        err instanceof Error && err.name === "NotAllowedError"
+          ? "Sign-in was cancelled, or this phone has no POS passkey. New phone? Ask the owner for an invite."
+          : "Couldn't use a passkey on this device. Try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
   };
 
   const logout = async () => {
@@ -307,7 +330,7 @@ export function PosApp() {
                 <AdminIcon />
               </IconButton>
             )}
-            {/* Hand the device to someone else: they sign in with their own PIN */}
+            {/* Hand the device to someone else: they sign in with their own passkey */}
             <IconButton label="Switch person" onClick={logout}>
               <SwitchPersonIcon />
             </IconButton>
@@ -403,37 +426,21 @@ export function PosApp() {
   );
 }
 
-function LoginScreen({ busy, onSubmit }: { busy: boolean; onSubmit: (pin: string) => void }) {
-  const [pin, setPin] = useState("");
-
+function LoginScreen({ busy, onSubmit }: { busy: boolean; onSubmit: () => void }) {
   return (
-    <form
-      className="mx-auto mt-16 flex max-w-xs flex-col gap-4 px-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit(pin);
-      }}
-    >
-      <label className="flex flex-col gap-2 text-sm font-medium" htmlFor="pos-pin">
-        POS PIN
-        <input
-          autoComplete="off"
-          className="rounded-lg border border-neutral-300 bg-white px-4 py-3 text-center text-2xl tracking-widest dark:border-neutral-700 dark:bg-neutral-900"
-          id="pos-pin"
-          inputMode="numeric"
-          type="password"
-          value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-        />
-      </label>
+    <div className="mx-auto mt-16 flex max-w-xs flex-col gap-4 px-4 text-center">
       <button
         className="rounded-lg bg-neutral-900 py-3 font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-neutral-900"
-        disabled={busy || pin.length < 4}
-        type="submit"
+        disabled={busy}
+        type="button"
+        onClick={onSubmit}
       >
-        {busy ? "Checking…" : "Sign in"}
+        {busy ? "Checking…" : "Sign in with passkey"}
       </button>
-    </form>
+      <p className="text-sm text-neutral-500">
+        Uses Face ID or your fingerprint. New phone? Ask the owner to invite it from Admin → Devices.
+      </p>
+    </div>
   );
 }
 
@@ -1896,7 +1903,7 @@ function ReceiptForm({
 // ---------------------------------------------------------------------------
 
 function AdminScreen({ onError, onSignedOut }: { onError: (message: string | null) => void; onSignedOut: () => void }) {
-  const [tab, setTab] = useState<"sales" | "products" | "discounts">("sales");
+  const [tab, setTab] = useState<"sales" | "devices" | "products" | "discounts">("sales");
 
   return (
     <div className="mx-auto max-w-3xl p-4">
@@ -1904,6 +1911,7 @@ function AdminScreen({ onError, onSignedOut }: { onError: (message: string | nul
         {(
           [
             ["sales", "Sales & staff"],
+            ["devices", "Devices"],
             ["products", "Products"],
             ["discounts", "Discounts"],
           ] as const
@@ -1926,6 +1934,7 @@ function AdminScreen({ onError, onSignedOut }: { onError: (message: string | nul
         ))}
       </div>
       {tab === "sales" && <ReportsPanel onError={onError} onSignedOut={onSignedOut} />}
+      {tab === "devices" && <DevicesPanel onError={onError} onSignedOut={onSignedOut} />}
       {tab === "products" && <ProductsPanel onError={onError} onSignedOut={onSignedOut} />}
       {tab === "discounts" && <DiscountsPanel onError={onError} onSignedOut={onSignedOut} />}
     </div>
@@ -2103,7 +2112,7 @@ function ReportsPanel({ onError, onSignedOut }: { onError: (message: string | nu
               </table>
             </div>
             <p className="mt-2 text-xs text-neutral-500">
-              Each sale is in History (filter by who sold it). Add staff, change PINs or switch someone off in the Studio →
+              Each sale is in History (filter by who sold it). Add staff or switch someone off in the Studio →
               Store Setup → POS.
             </p>
           </section>
@@ -2686,6 +2695,163 @@ const NEW_DISCOUNT: PosDiscount = {
   minSpendCents: null,
   productSlugs: [],
 };
+
+interface DevicePerson {
+  person: PosPerson;
+  devices: Array<{ id: string; label: string | null; addedAt: string; lastUsedAt: string | null }>;
+}
+
+interface DeviceInvite {
+  url: string;
+  qr: string;
+  expiresAt: string;
+  person: PosPerson;
+}
+
+const shortDate = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+
+/** Owner only: who can sign in, on which phones; invite a phone, take one away. */
+function DevicesPanel({ onError, onSignedOut }: { onError: (message: string | null) => void; onSignedOut: () => void }) {
+  const [people, setPeople] = useState<DevicePerson[] | null>(null);
+  const [thisDevice, setThisDevice] = useState<string | null>(null);
+  const [invite, setInvite] = useState<DeviceInvite | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const res = await api<{ people: DevicePerson[]; thisDevice: string }>("/api/pos/passkey/devices");
+
+    if (res.status === 401) return onSignedOut();
+    if (!res.ok) return onError(res.body.error || "Couldn't load devices");
+    setPeople(res.body.people);
+    setThisDevice(res.body.thisDevice);
+  }, [onError, onSignedOut]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const post = async (body: Record<string, string>) => {
+    setBusy(true);
+    onError(null);
+    const res = await api<DeviceInvite>("/api/pos/passkey/devices", { method: "POST", body: JSON.stringify(body) });
+
+    setBusy(false);
+    if (res.status === 401) return onSignedOut();
+    if (!res.ok) return onError(res.body.error || "Something went wrong");
+
+    return res.body;
+  };
+
+  if (invite) {
+    return (
+      <section className="flex flex-col items-center gap-3 text-center">
+        <h2 className="text-lg font-semibold">Set up {invite.person.name}&apos;s phone</h2>
+        <p className="max-w-sm text-sm text-neutral-500">
+          On their phone, scan this or open the link, then tap Create passkey. It works once, until{" "}
+          {new Date(invite.expiresAt).toLocaleTimeString([], { timeStyle: "short" })}.
+        </p>
+        {/* eslint-disable-next-line @next/next/no-img-element -- a data: URL made on the server */}
+        <img alt={`Setup QR code for ${invite.person.name}`} className="h-56 w-56 rounded-lg bg-white p-2" src={invite.qr} />
+        <button
+          className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold dark:border-neutral-700"
+          type="button"
+          onClick={() => navigator.clipboard?.writeText(invite.url)}
+        >
+          Copy link
+        </button>
+        <p className="max-w-sm text-xs text-neutral-500">Only send the link to them directly: whoever opens it first gets the passkey.</p>
+        <button
+          className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white dark:bg-white dark:text-neutral-900"
+          type="button"
+          onClick={async () => {
+            setInvite(null);
+            await load();
+          }}
+        >
+          Done
+        </button>
+      </section>
+    );
+  }
+
+  if (!people) return <p className="text-sm text-neutral-500">Loading…</p>;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {people.map(({ person, devices }) => (
+        <section key={person.key} className="rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-semibold">
+              {person.name} <span className="text-sm font-normal text-neutral-500">· {person.role === "owner" ? "Owner" : "Staff"}</span>
+            </h2>
+            <button
+              className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-semibold disabled:opacity-50 dark:border-neutral-700"
+              disabled={busy}
+              type="button"
+              onClick={async () => {
+                const made = await post({ invite: person.key });
+
+                if (made) setInvite(made);
+              }}
+            >
+              Invite device
+            </button>
+          </div>
+          {devices.length === 0 ? (
+            <p className="mt-2 text-sm text-neutral-500">No devices yet.</p>
+          ) : (
+            <ul className="mt-2 flex flex-col gap-2">
+              {devices.map((device) => (
+                <li key={device.id} className="flex items-center justify-between gap-2 text-sm">
+                  <span>
+                    {device.label || "Phone"}
+                    {device.id === thisDevice && <span className="ml-1 text-neutral-500">(this one)</span>}
+                    <span className="block text-xs text-neutral-500">
+                      Added {shortDate(device.addedAt)}
+                      {device.lastUsedAt ? ` · last used ${shortDate(device.lastUsedAt)}` : ""}
+                    </span>
+                  </span>
+                  {device.id !== thisDevice &&
+                    (confirming === device.id ? (
+                      <span className="flex gap-2">
+                        <button
+                          className="rounded-lg bg-red-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50"
+                          disabled={busy}
+                          type="button"
+                          onClick={async () => {
+                            setConfirming(null);
+                            if (await post({ remove: device.id })) await load();
+                          }}
+                        >
+                          Remove
+                        </button>
+                        <button className="px-2 py-1.5 text-neutral-500" type="button" onClick={() => setConfirming(null)}>
+                          Keep
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        className="rounded-lg border border-neutral-300 px-3 py-1.5 font-semibold dark:border-neutral-700"
+                        type="button"
+                        onClick={() => setConfirming(device.id)}
+                      >
+                        Remove…
+                      </button>
+                    ))}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+      <p className="text-xs text-neutral-500">
+        A removed phone is signed out at once. Switching someone off in the Studio → Store Setup → POS blocks all their phones. Lost
+        your own phone? Use &quot;Invite a new owner device&quot; in the Studio.
+      </p>
+    </div>
+  );
+}
 
 function DiscountsPanel({ onError, onSignedOut }: { onError: (message: string | null) => void; onSignedOut: () => void }) {
   const [discounts, setDiscounts] = useState<PosDiscount[] | null>(null);

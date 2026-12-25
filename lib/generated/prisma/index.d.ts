@@ -64,6 +64,18 @@ export type ProductArchive = $Result.DefaultSelection<Prisma.$ProductArchivePayl
  * every server (lib/pos/login-guard.ts). Key: "address:<ip>" or "everyone".
  */
 export type PosLoginGuard = $Result.DefaultSelection<Prisma.$PosLoginGuardPayload>
+/**
+ * Model PosPasskey
+ * A device's passkey for POS sign-in (lib/pos/passkeys.ts). Only the public
+ * key is stored. personKey is "owner" or "staff-<Studio key>".
+ */
+export type PosPasskey = $Result.DefaultSelection<Prisma.$PosPasskeyPayload>
+/**
+ * Model PosPasskeyInvite
+ * A one-time invite to add a passkey, made by the owner (POS Admin) or from
+ * the Studio (owner recovery). Only a SHA-256 of the link's code is stored.
+ */
+export type PosPasskeyInvite = $Result.DefaultSelection<Prisma.$PosPasskeyInvitePayload>
 
 /**
  * Enums
@@ -309,6 +321,26 @@ export class PrismaClient<
     * ```
     */
   get posLoginGuard(): Prisma.PosLoginGuardDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.posPasskey`: Exposes CRUD operations for the **PosPasskey** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PosPasskeys
+    * const posPasskeys = await prisma.posPasskey.findMany()
+    * ```
+    */
+  get posPasskey(): Prisma.PosPasskeyDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.posPasskeyInvite`: Exposes CRUD operations for the **PosPasskeyInvite** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PosPasskeyInvites
+    * const posPasskeyInvites = await prisma.posPasskeyInvite.findMany()
+    * ```
+    */
+  get posPasskeyInvite(): Prisma.PosPasskeyInviteDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -758,7 +790,9 @@ export namespace Prisma {
     User: 'User',
     WebhookLog: 'WebhookLog',
     ProductArchive: 'ProductArchive',
-    PosLoginGuard: 'PosLoginGuard'
+    PosLoginGuard: 'PosLoginGuard',
+    PosPasskey: 'PosPasskey',
+    PosPasskeyInvite: 'PosPasskeyInvite'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -777,7 +811,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "drop" | "order" | "orderItem" | "product" | "productVariant" | "stockHold" | "user" | "webhookLog" | "productArchive" | "posLoginGuard"
+      modelProps: "drop" | "order" | "orderItem" | "product" | "productVariant" | "stockHold" | "user" | "webhookLog" | "productArchive" | "posLoginGuard" | "posPasskey" | "posPasskeyInvite"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1521,6 +1555,154 @@ export namespace Prisma {
           }
         }
       }
+      PosPasskey: {
+        payload: Prisma.$PosPasskeyPayload<ExtArgs>
+        fields: Prisma.PosPasskeyFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PosPasskeyFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PosPasskeyFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyPayload>
+          }
+          findFirst: {
+            args: Prisma.PosPasskeyFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PosPasskeyFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyPayload>
+          }
+          findMany: {
+            args: Prisma.PosPasskeyFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyPayload>[]
+          }
+          create: {
+            args: Prisma.PosPasskeyCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyPayload>
+          }
+          createMany: {
+            args: Prisma.PosPasskeyCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PosPasskeyCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyPayload>[]
+          }
+          delete: {
+            args: Prisma.PosPasskeyDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyPayload>
+          }
+          update: {
+            args: Prisma.PosPasskeyUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyPayload>
+          }
+          deleteMany: {
+            args: Prisma.PosPasskeyDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PosPasskeyUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PosPasskeyUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyPayload>[]
+          }
+          upsert: {
+            args: Prisma.PosPasskeyUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyPayload>
+          }
+          aggregate: {
+            args: Prisma.PosPasskeyAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePosPasskey>
+          }
+          groupBy: {
+            args: Prisma.PosPasskeyGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PosPasskeyGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PosPasskeyCountArgs<ExtArgs>
+            result: $Utils.Optional<PosPasskeyCountAggregateOutputType> | number
+          }
+        }
+      }
+      PosPasskeyInvite: {
+        payload: Prisma.$PosPasskeyInvitePayload<ExtArgs>
+        fields: Prisma.PosPasskeyInviteFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PosPasskeyInviteFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyInvitePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PosPasskeyInviteFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyInvitePayload>
+          }
+          findFirst: {
+            args: Prisma.PosPasskeyInviteFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyInvitePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PosPasskeyInviteFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyInvitePayload>
+          }
+          findMany: {
+            args: Prisma.PosPasskeyInviteFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyInvitePayload>[]
+          }
+          create: {
+            args: Prisma.PosPasskeyInviteCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyInvitePayload>
+          }
+          createMany: {
+            args: Prisma.PosPasskeyInviteCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PosPasskeyInviteCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyInvitePayload>[]
+          }
+          delete: {
+            args: Prisma.PosPasskeyInviteDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyInvitePayload>
+          }
+          update: {
+            args: Prisma.PosPasskeyInviteUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyInvitePayload>
+          }
+          deleteMany: {
+            args: Prisma.PosPasskeyInviteDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PosPasskeyInviteUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PosPasskeyInviteUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyInvitePayload>[]
+          }
+          upsert: {
+            args: Prisma.PosPasskeyInviteUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PosPasskeyInvitePayload>
+          }
+          aggregate: {
+            args: Prisma.PosPasskeyInviteAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePosPasskeyInvite>
+          }
+          groupBy: {
+            args: Prisma.PosPasskeyInviteGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PosPasskeyInviteGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PosPasskeyInviteCountArgs<ExtArgs>
+            result: $Utils.Optional<PosPasskeyInviteCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -1615,6 +1797,8 @@ export namespace Prisma {
     webhookLog?: WebhookLogOmit
     productArchive?: ProductArchiveOmit
     posLoginGuard?: PosLoginGuardOmit
+    posPasskey?: PosPasskeyOmit
+    posPasskeyInvite?: PosPasskeyInviteOmit
   }
 
   /* Types for Logging */
@@ -13625,6 +13809,2182 @@ export namespace Prisma {
 
 
   /**
+   * Model PosPasskey
+   */
+
+  export type AggregatePosPasskey = {
+    _count: PosPasskeyCountAggregateOutputType | null
+    _avg: PosPasskeyAvgAggregateOutputType | null
+    _sum: PosPasskeySumAggregateOutputType | null
+    _min: PosPasskeyMinAggregateOutputType | null
+    _max: PosPasskeyMaxAggregateOutputType | null
+  }
+
+  export type PosPasskeyAvgAggregateOutputType = {
+    counter: number | null
+  }
+
+  export type PosPasskeySumAggregateOutputType = {
+    counter: number | null
+  }
+
+  export type PosPasskeyMinAggregateOutputType = {
+    id: string | null
+    credentialId: string | null
+    publicKey: Uint8Array | null
+    counter: number | null
+    personKey: string | null
+    personName: string | null
+    deviceLabel: string | null
+    createdAt: Date | null
+    createdBy: string | null
+    lastUsedAt: Date | null
+    revokedAt: Date | null
+    revokedBy: string | null
+  }
+
+  export type PosPasskeyMaxAggregateOutputType = {
+    id: string | null
+    credentialId: string | null
+    publicKey: Uint8Array | null
+    counter: number | null
+    personKey: string | null
+    personName: string | null
+    deviceLabel: string | null
+    createdAt: Date | null
+    createdBy: string | null
+    lastUsedAt: Date | null
+    revokedAt: Date | null
+    revokedBy: string | null
+  }
+
+  export type PosPasskeyCountAggregateOutputType = {
+    id: number
+    credentialId: number
+    publicKey: number
+    counter: number
+    transports: number
+    personKey: number
+    personName: number
+    deviceLabel: number
+    createdAt: number
+    createdBy: number
+    lastUsedAt: number
+    revokedAt: number
+    revokedBy: number
+    _all: number
+  }
+
+
+  export type PosPasskeyAvgAggregateInputType = {
+    counter?: true
+  }
+
+  export type PosPasskeySumAggregateInputType = {
+    counter?: true
+  }
+
+  export type PosPasskeyMinAggregateInputType = {
+    id?: true
+    credentialId?: true
+    publicKey?: true
+    counter?: true
+    personKey?: true
+    personName?: true
+    deviceLabel?: true
+    createdAt?: true
+    createdBy?: true
+    lastUsedAt?: true
+    revokedAt?: true
+    revokedBy?: true
+  }
+
+  export type PosPasskeyMaxAggregateInputType = {
+    id?: true
+    credentialId?: true
+    publicKey?: true
+    counter?: true
+    personKey?: true
+    personName?: true
+    deviceLabel?: true
+    createdAt?: true
+    createdBy?: true
+    lastUsedAt?: true
+    revokedAt?: true
+    revokedBy?: true
+  }
+
+  export type PosPasskeyCountAggregateInputType = {
+    id?: true
+    credentialId?: true
+    publicKey?: true
+    counter?: true
+    transports?: true
+    personKey?: true
+    personName?: true
+    deviceLabel?: true
+    createdAt?: true
+    createdBy?: true
+    lastUsedAt?: true
+    revokedAt?: true
+    revokedBy?: true
+    _all?: true
+  }
+
+  export type PosPasskeyAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PosPasskey to aggregate.
+     */
+    where?: PosPasskeyWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PosPasskeys to fetch.
+     */
+    orderBy?: PosPasskeyOrderByWithRelationInput | PosPasskeyOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PosPasskeyWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PosPasskeys from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PosPasskeys.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PosPasskeys
+    **/
+    _count?: true | PosPasskeyCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: PosPasskeyAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: PosPasskeySumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PosPasskeyMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PosPasskeyMaxAggregateInputType
+  }
+
+  export type GetPosPasskeyAggregateType<T extends PosPasskeyAggregateArgs> = {
+        [P in keyof T & keyof AggregatePosPasskey]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePosPasskey[P]>
+      : GetScalarType<T[P], AggregatePosPasskey[P]>
+  }
+
+
+
+
+  export type PosPasskeyGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PosPasskeyWhereInput
+    orderBy?: PosPasskeyOrderByWithAggregationInput | PosPasskeyOrderByWithAggregationInput[]
+    by: PosPasskeyScalarFieldEnum[] | PosPasskeyScalarFieldEnum
+    having?: PosPasskeyScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PosPasskeyCountAggregateInputType | true
+    _avg?: PosPasskeyAvgAggregateInputType
+    _sum?: PosPasskeySumAggregateInputType
+    _min?: PosPasskeyMinAggregateInputType
+    _max?: PosPasskeyMaxAggregateInputType
+  }
+
+  export type PosPasskeyGroupByOutputType = {
+    id: string
+    credentialId: string
+    publicKey: Uint8Array
+    counter: number
+    transports: string[]
+    personKey: string
+    personName: string
+    deviceLabel: string | null
+    createdAt: Date
+    createdBy: string | null
+    lastUsedAt: Date | null
+    revokedAt: Date | null
+    revokedBy: string | null
+    _count: PosPasskeyCountAggregateOutputType | null
+    _avg: PosPasskeyAvgAggregateOutputType | null
+    _sum: PosPasskeySumAggregateOutputType | null
+    _min: PosPasskeyMinAggregateOutputType | null
+    _max: PosPasskeyMaxAggregateOutputType | null
+  }
+
+  type GetPosPasskeyGroupByPayload<T extends PosPasskeyGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PosPasskeyGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PosPasskeyGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PosPasskeyGroupByOutputType[P]>
+            : GetScalarType<T[P], PosPasskeyGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PosPasskeySelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    credentialId?: boolean
+    publicKey?: boolean
+    counter?: boolean
+    transports?: boolean
+    personKey?: boolean
+    personName?: boolean
+    deviceLabel?: boolean
+    createdAt?: boolean
+    createdBy?: boolean
+    lastUsedAt?: boolean
+    revokedAt?: boolean
+    revokedBy?: boolean
+  }, ExtArgs["result"]["posPasskey"]>
+
+  export type PosPasskeySelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    credentialId?: boolean
+    publicKey?: boolean
+    counter?: boolean
+    transports?: boolean
+    personKey?: boolean
+    personName?: boolean
+    deviceLabel?: boolean
+    createdAt?: boolean
+    createdBy?: boolean
+    lastUsedAt?: boolean
+    revokedAt?: boolean
+    revokedBy?: boolean
+  }, ExtArgs["result"]["posPasskey"]>
+
+  export type PosPasskeySelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    credentialId?: boolean
+    publicKey?: boolean
+    counter?: boolean
+    transports?: boolean
+    personKey?: boolean
+    personName?: boolean
+    deviceLabel?: boolean
+    createdAt?: boolean
+    createdBy?: boolean
+    lastUsedAt?: boolean
+    revokedAt?: boolean
+    revokedBy?: boolean
+  }, ExtArgs["result"]["posPasskey"]>
+
+  export type PosPasskeySelectScalar = {
+    id?: boolean
+    credentialId?: boolean
+    publicKey?: boolean
+    counter?: boolean
+    transports?: boolean
+    personKey?: boolean
+    personName?: boolean
+    deviceLabel?: boolean
+    createdAt?: boolean
+    createdBy?: boolean
+    lastUsedAt?: boolean
+    revokedAt?: boolean
+    revokedBy?: boolean
+  }
+
+  export type PosPasskeyOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "credentialId" | "publicKey" | "counter" | "transports" | "personKey" | "personName" | "deviceLabel" | "createdAt" | "createdBy" | "lastUsedAt" | "revokedAt" | "revokedBy", ExtArgs["result"]["posPasskey"]>
+
+  export type $PosPasskeyPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PosPasskey"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      credentialId: string
+      publicKey: Uint8Array
+      counter: number
+      transports: string[]
+      personKey: string
+      personName: string
+      deviceLabel: string | null
+      createdAt: Date
+      createdBy: string | null
+      lastUsedAt: Date | null
+      revokedAt: Date | null
+      revokedBy: string | null
+    }, ExtArgs["result"]["posPasskey"]>
+    composites: {}
+  }
+
+  type PosPasskeyGetPayload<S extends boolean | null | undefined | PosPasskeyDefaultArgs> = $Result.GetResult<Prisma.$PosPasskeyPayload, S>
+
+  type PosPasskeyCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PosPasskeyFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PosPasskeyCountAggregateInputType | true
+    }
+
+  export interface PosPasskeyDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PosPasskey'], meta: { name: 'PosPasskey' } }
+    /**
+     * Find zero or one PosPasskey that matches the filter.
+     * @param {PosPasskeyFindUniqueArgs} args - Arguments to find a PosPasskey
+     * @example
+     * // Get one PosPasskey
+     * const posPasskey = await prisma.posPasskey.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PosPasskeyFindUniqueArgs>(args: SelectSubset<T, PosPasskeyFindUniqueArgs<ExtArgs>>): Prisma__PosPasskeyClient<$Result.GetResult<Prisma.$PosPasskeyPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one PosPasskey that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PosPasskeyFindUniqueOrThrowArgs} args - Arguments to find a PosPasskey
+     * @example
+     * // Get one PosPasskey
+     * const posPasskey = await prisma.posPasskey.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PosPasskeyFindUniqueOrThrowArgs>(args: SelectSubset<T, PosPasskeyFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PosPasskeyClient<$Result.GetResult<Prisma.$PosPasskeyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PosPasskey that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosPasskeyFindFirstArgs} args - Arguments to find a PosPasskey
+     * @example
+     * // Get one PosPasskey
+     * const posPasskey = await prisma.posPasskey.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PosPasskeyFindFirstArgs>(args?: SelectSubset<T, PosPasskeyFindFirstArgs<ExtArgs>>): Prisma__PosPasskeyClient<$Result.GetResult<Prisma.$PosPasskeyPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PosPasskey that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosPasskeyFindFirstOrThrowArgs} args - Arguments to find a PosPasskey
+     * @example
+     * // Get one PosPasskey
+     * const posPasskey = await prisma.posPasskey.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PosPasskeyFindFirstOrThrowArgs>(args?: SelectSubset<T, PosPasskeyFindFirstOrThrowArgs<ExtArgs>>): Prisma__PosPasskeyClient<$Result.GetResult<Prisma.$PosPasskeyPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more PosPasskeys that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosPasskeyFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PosPasskeys
+     * const posPasskeys = await prisma.posPasskey.findMany()
+     * 
+     * // Get first 10 PosPasskeys
+     * const posPasskeys = await prisma.posPasskey.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const posPasskeyWithIdOnly = await prisma.posPasskey.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends PosPasskeyFindManyArgs>(args?: SelectSubset<T, PosPasskeyFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PosPasskeyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a PosPasskey.
+     * @param {PosPasskeyCreateArgs} args - Arguments to create a PosPasskey.
+     * @example
+     * // Create one PosPasskey
+     * const PosPasskey = await prisma.posPasskey.create({
+     *   data: {
+     *     // ... data to create a PosPasskey
+     *   }
+     * })
+     * 
+     */
+    create<T extends PosPasskeyCreateArgs>(args: SelectSubset<T, PosPasskeyCreateArgs<ExtArgs>>): Prisma__PosPasskeyClient<$Result.GetResult<Prisma.$PosPasskeyPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many PosPasskeys.
+     * @param {PosPasskeyCreateManyArgs} args - Arguments to create many PosPasskeys.
+     * @example
+     * // Create many PosPasskeys
+     * const posPasskey = await prisma.posPasskey.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PosPasskeyCreateManyArgs>(args?: SelectSubset<T, PosPasskeyCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PosPasskeys and returns the data saved in the database.
+     * @param {PosPasskeyCreateManyAndReturnArgs} args - Arguments to create many PosPasskeys.
+     * @example
+     * // Create many PosPasskeys
+     * const posPasskey = await prisma.posPasskey.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PosPasskeys and only return the `id`
+     * const posPasskeyWithIdOnly = await prisma.posPasskey.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PosPasskeyCreateManyAndReturnArgs>(args?: SelectSubset<T, PosPasskeyCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PosPasskeyPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a PosPasskey.
+     * @param {PosPasskeyDeleteArgs} args - Arguments to delete one PosPasskey.
+     * @example
+     * // Delete one PosPasskey
+     * const PosPasskey = await prisma.posPasskey.delete({
+     *   where: {
+     *     // ... filter to delete one PosPasskey
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PosPasskeyDeleteArgs>(args: SelectSubset<T, PosPasskeyDeleteArgs<ExtArgs>>): Prisma__PosPasskeyClient<$Result.GetResult<Prisma.$PosPasskeyPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one PosPasskey.
+     * @param {PosPasskeyUpdateArgs} args - Arguments to update one PosPasskey.
+     * @example
+     * // Update one PosPasskey
+     * const posPasskey = await prisma.posPasskey.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PosPasskeyUpdateArgs>(args: SelectSubset<T, PosPasskeyUpdateArgs<ExtArgs>>): Prisma__PosPasskeyClient<$Result.GetResult<Prisma.$PosPasskeyPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more PosPasskeys.
+     * @param {PosPasskeyDeleteManyArgs} args - Arguments to filter PosPasskeys to delete.
+     * @example
+     * // Delete a few PosPasskeys
+     * const { count } = await prisma.posPasskey.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PosPasskeyDeleteManyArgs>(args?: SelectSubset<T, PosPasskeyDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PosPasskeys.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosPasskeyUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PosPasskeys
+     * const posPasskey = await prisma.posPasskey.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PosPasskeyUpdateManyArgs>(args: SelectSubset<T, PosPasskeyUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PosPasskeys and returns the data updated in the database.
+     * @param {PosPasskeyUpdateManyAndReturnArgs} args - Arguments to update many PosPasskeys.
+     * @example
+     * // Update many PosPasskeys
+     * const posPasskey = await prisma.posPasskey.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more PosPasskeys and only return the `id`
+     * const posPasskeyWithIdOnly = await prisma.posPasskey.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PosPasskeyUpdateManyAndReturnArgs>(args: SelectSubset<T, PosPasskeyUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PosPasskeyPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one PosPasskey.
+     * @param {PosPasskeyUpsertArgs} args - Arguments to update or create a PosPasskey.
+     * @example
+     * // Update or create a PosPasskey
+     * const posPasskey = await prisma.posPasskey.upsert({
+     *   create: {
+     *     // ... data to create a PosPasskey
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PosPasskey we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PosPasskeyUpsertArgs>(args: SelectSubset<T, PosPasskeyUpsertArgs<ExtArgs>>): Prisma__PosPasskeyClient<$Result.GetResult<Prisma.$PosPasskeyPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of PosPasskeys.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosPasskeyCountArgs} args - Arguments to filter PosPasskeys to count.
+     * @example
+     * // Count the number of PosPasskeys
+     * const count = await prisma.posPasskey.count({
+     *   where: {
+     *     // ... the filter for the PosPasskeys we want to count
+     *   }
+     * })
+    **/
+    count<T extends PosPasskeyCountArgs>(
+      args?: Subset<T, PosPasskeyCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PosPasskeyCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PosPasskey.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosPasskeyAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PosPasskeyAggregateArgs>(args: Subset<T, PosPasskeyAggregateArgs>): Prisma.PrismaPromise<GetPosPasskeyAggregateType<T>>
+
+    /**
+     * Group by PosPasskey.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosPasskeyGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PosPasskeyGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PosPasskeyGroupByArgs['orderBy'] }
+        : { orderBy?: PosPasskeyGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PosPasskeyGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPosPasskeyGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PosPasskey model
+   */
+  readonly fields: PosPasskeyFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PosPasskey.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PosPasskeyClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PosPasskey model
+   */
+  interface PosPasskeyFieldRefs {
+    readonly id: FieldRef<"PosPasskey", 'String'>
+    readonly credentialId: FieldRef<"PosPasskey", 'String'>
+    readonly publicKey: FieldRef<"PosPasskey", 'Bytes'>
+    readonly counter: FieldRef<"PosPasskey", 'Int'>
+    readonly transports: FieldRef<"PosPasskey", 'String[]'>
+    readonly personKey: FieldRef<"PosPasskey", 'String'>
+    readonly personName: FieldRef<"PosPasskey", 'String'>
+    readonly deviceLabel: FieldRef<"PosPasskey", 'String'>
+    readonly createdAt: FieldRef<"PosPasskey", 'DateTime'>
+    readonly createdBy: FieldRef<"PosPasskey", 'String'>
+    readonly lastUsedAt: FieldRef<"PosPasskey", 'DateTime'>
+    readonly revokedAt: FieldRef<"PosPasskey", 'DateTime'>
+    readonly revokedBy: FieldRef<"PosPasskey", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PosPasskey findUnique
+   */
+  export type PosPasskeyFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskey
+     */
+    select?: PosPasskeySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskey
+     */
+    omit?: PosPasskeyOmit<ExtArgs> | null
+    /**
+     * Filter, which PosPasskey to fetch.
+     */
+    where: PosPasskeyWhereUniqueInput
+  }
+
+  /**
+   * PosPasskey findUniqueOrThrow
+   */
+  export type PosPasskeyFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskey
+     */
+    select?: PosPasskeySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskey
+     */
+    omit?: PosPasskeyOmit<ExtArgs> | null
+    /**
+     * Filter, which PosPasskey to fetch.
+     */
+    where: PosPasskeyWhereUniqueInput
+  }
+
+  /**
+   * PosPasskey findFirst
+   */
+  export type PosPasskeyFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskey
+     */
+    select?: PosPasskeySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskey
+     */
+    omit?: PosPasskeyOmit<ExtArgs> | null
+    /**
+     * Filter, which PosPasskey to fetch.
+     */
+    where?: PosPasskeyWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PosPasskeys to fetch.
+     */
+    orderBy?: PosPasskeyOrderByWithRelationInput | PosPasskeyOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PosPasskeys.
+     */
+    cursor?: PosPasskeyWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PosPasskeys from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PosPasskeys.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PosPasskeys.
+     */
+    distinct?: PosPasskeyScalarFieldEnum | PosPasskeyScalarFieldEnum[]
+  }
+
+  /**
+   * PosPasskey findFirstOrThrow
+   */
+  export type PosPasskeyFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskey
+     */
+    select?: PosPasskeySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskey
+     */
+    omit?: PosPasskeyOmit<ExtArgs> | null
+    /**
+     * Filter, which PosPasskey to fetch.
+     */
+    where?: PosPasskeyWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PosPasskeys to fetch.
+     */
+    orderBy?: PosPasskeyOrderByWithRelationInput | PosPasskeyOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PosPasskeys.
+     */
+    cursor?: PosPasskeyWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PosPasskeys from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PosPasskeys.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PosPasskeys.
+     */
+    distinct?: PosPasskeyScalarFieldEnum | PosPasskeyScalarFieldEnum[]
+  }
+
+  /**
+   * PosPasskey findMany
+   */
+  export type PosPasskeyFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskey
+     */
+    select?: PosPasskeySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskey
+     */
+    omit?: PosPasskeyOmit<ExtArgs> | null
+    /**
+     * Filter, which PosPasskeys to fetch.
+     */
+    where?: PosPasskeyWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PosPasskeys to fetch.
+     */
+    orderBy?: PosPasskeyOrderByWithRelationInput | PosPasskeyOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PosPasskeys.
+     */
+    cursor?: PosPasskeyWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PosPasskeys from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PosPasskeys.
+     */
+    skip?: number
+    distinct?: PosPasskeyScalarFieldEnum | PosPasskeyScalarFieldEnum[]
+  }
+
+  /**
+   * PosPasskey create
+   */
+  export type PosPasskeyCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskey
+     */
+    select?: PosPasskeySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskey
+     */
+    omit?: PosPasskeyOmit<ExtArgs> | null
+    /**
+     * The data needed to create a PosPasskey.
+     */
+    data: XOR<PosPasskeyCreateInput, PosPasskeyUncheckedCreateInput>
+  }
+
+  /**
+   * PosPasskey createMany
+   */
+  export type PosPasskeyCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PosPasskeys.
+     */
+    data: PosPasskeyCreateManyInput | PosPasskeyCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PosPasskey createManyAndReturn
+   */
+  export type PosPasskeyCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskey
+     */
+    select?: PosPasskeySelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskey
+     */
+    omit?: PosPasskeyOmit<ExtArgs> | null
+    /**
+     * The data used to create many PosPasskeys.
+     */
+    data: PosPasskeyCreateManyInput | PosPasskeyCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PosPasskey update
+   */
+  export type PosPasskeyUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskey
+     */
+    select?: PosPasskeySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskey
+     */
+    omit?: PosPasskeyOmit<ExtArgs> | null
+    /**
+     * The data needed to update a PosPasskey.
+     */
+    data: XOR<PosPasskeyUpdateInput, PosPasskeyUncheckedUpdateInput>
+    /**
+     * Choose, which PosPasskey to update.
+     */
+    where: PosPasskeyWhereUniqueInput
+  }
+
+  /**
+   * PosPasskey updateMany
+   */
+  export type PosPasskeyUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PosPasskeys.
+     */
+    data: XOR<PosPasskeyUpdateManyMutationInput, PosPasskeyUncheckedUpdateManyInput>
+    /**
+     * Filter which PosPasskeys to update
+     */
+    where?: PosPasskeyWhereInput
+    /**
+     * Limit how many PosPasskeys to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PosPasskey updateManyAndReturn
+   */
+  export type PosPasskeyUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskey
+     */
+    select?: PosPasskeySelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskey
+     */
+    omit?: PosPasskeyOmit<ExtArgs> | null
+    /**
+     * The data used to update PosPasskeys.
+     */
+    data: XOR<PosPasskeyUpdateManyMutationInput, PosPasskeyUncheckedUpdateManyInput>
+    /**
+     * Filter which PosPasskeys to update
+     */
+    where?: PosPasskeyWhereInput
+    /**
+     * Limit how many PosPasskeys to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PosPasskey upsert
+   */
+  export type PosPasskeyUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskey
+     */
+    select?: PosPasskeySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskey
+     */
+    omit?: PosPasskeyOmit<ExtArgs> | null
+    /**
+     * The filter to search for the PosPasskey to update in case it exists.
+     */
+    where: PosPasskeyWhereUniqueInput
+    /**
+     * In case the PosPasskey found by the `where` argument doesn't exist, create a new PosPasskey with this data.
+     */
+    create: XOR<PosPasskeyCreateInput, PosPasskeyUncheckedCreateInput>
+    /**
+     * In case the PosPasskey was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PosPasskeyUpdateInput, PosPasskeyUncheckedUpdateInput>
+  }
+
+  /**
+   * PosPasskey delete
+   */
+  export type PosPasskeyDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskey
+     */
+    select?: PosPasskeySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskey
+     */
+    omit?: PosPasskeyOmit<ExtArgs> | null
+    /**
+     * Filter which PosPasskey to delete.
+     */
+    where: PosPasskeyWhereUniqueInput
+  }
+
+  /**
+   * PosPasskey deleteMany
+   */
+  export type PosPasskeyDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PosPasskeys to delete
+     */
+    where?: PosPasskeyWhereInput
+    /**
+     * Limit how many PosPasskeys to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * PosPasskey without action
+   */
+  export type PosPasskeyDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskey
+     */
+    select?: PosPasskeySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskey
+     */
+    omit?: PosPasskeyOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model PosPasskeyInvite
+   */
+
+  export type AggregatePosPasskeyInvite = {
+    _count: PosPasskeyInviteCountAggregateOutputType | null
+    _min: PosPasskeyInviteMinAggregateOutputType | null
+    _max: PosPasskeyInviteMaxAggregateOutputType | null
+  }
+
+  export type PosPasskeyInviteMinAggregateOutputType = {
+    id: string | null
+    tokenHash: string | null
+    personKey: string | null
+    personName: string | null
+    createdBy: string | null
+    createdAt: Date | null
+    expiresAt: Date | null
+    challenge: string | null
+    usedAt: Date | null
+  }
+
+  export type PosPasskeyInviteMaxAggregateOutputType = {
+    id: string | null
+    tokenHash: string | null
+    personKey: string | null
+    personName: string | null
+    createdBy: string | null
+    createdAt: Date | null
+    expiresAt: Date | null
+    challenge: string | null
+    usedAt: Date | null
+  }
+
+  export type PosPasskeyInviteCountAggregateOutputType = {
+    id: number
+    tokenHash: number
+    personKey: number
+    personName: number
+    createdBy: number
+    createdAt: number
+    expiresAt: number
+    challenge: number
+    usedAt: number
+    _all: number
+  }
+
+
+  export type PosPasskeyInviteMinAggregateInputType = {
+    id?: true
+    tokenHash?: true
+    personKey?: true
+    personName?: true
+    createdBy?: true
+    createdAt?: true
+    expiresAt?: true
+    challenge?: true
+    usedAt?: true
+  }
+
+  export type PosPasskeyInviteMaxAggregateInputType = {
+    id?: true
+    tokenHash?: true
+    personKey?: true
+    personName?: true
+    createdBy?: true
+    createdAt?: true
+    expiresAt?: true
+    challenge?: true
+    usedAt?: true
+  }
+
+  export type PosPasskeyInviteCountAggregateInputType = {
+    id?: true
+    tokenHash?: true
+    personKey?: true
+    personName?: true
+    createdBy?: true
+    createdAt?: true
+    expiresAt?: true
+    challenge?: true
+    usedAt?: true
+    _all?: true
+  }
+
+  export type PosPasskeyInviteAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PosPasskeyInvite to aggregate.
+     */
+    where?: PosPasskeyInviteWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PosPasskeyInvites to fetch.
+     */
+    orderBy?: PosPasskeyInviteOrderByWithRelationInput | PosPasskeyInviteOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PosPasskeyInviteWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PosPasskeyInvites from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PosPasskeyInvites.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PosPasskeyInvites
+    **/
+    _count?: true | PosPasskeyInviteCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PosPasskeyInviteMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PosPasskeyInviteMaxAggregateInputType
+  }
+
+  export type GetPosPasskeyInviteAggregateType<T extends PosPasskeyInviteAggregateArgs> = {
+        [P in keyof T & keyof AggregatePosPasskeyInvite]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePosPasskeyInvite[P]>
+      : GetScalarType<T[P], AggregatePosPasskeyInvite[P]>
+  }
+
+
+
+
+  export type PosPasskeyInviteGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PosPasskeyInviteWhereInput
+    orderBy?: PosPasskeyInviteOrderByWithAggregationInput | PosPasskeyInviteOrderByWithAggregationInput[]
+    by: PosPasskeyInviteScalarFieldEnum[] | PosPasskeyInviteScalarFieldEnum
+    having?: PosPasskeyInviteScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PosPasskeyInviteCountAggregateInputType | true
+    _min?: PosPasskeyInviteMinAggregateInputType
+    _max?: PosPasskeyInviteMaxAggregateInputType
+  }
+
+  export type PosPasskeyInviteGroupByOutputType = {
+    id: string
+    tokenHash: string
+    personKey: string
+    personName: string
+    createdBy: string | null
+    createdAt: Date
+    expiresAt: Date
+    challenge: string | null
+    usedAt: Date | null
+    _count: PosPasskeyInviteCountAggregateOutputType | null
+    _min: PosPasskeyInviteMinAggregateOutputType | null
+    _max: PosPasskeyInviteMaxAggregateOutputType | null
+  }
+
+  type GetPosPasskeyInviteGroupByPayload<T extends PosPasskeyInviteGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PosPasskeyInviteGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PosPasskeyInviteGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PosPasskeyInviteGroupByOutputType[P]>
+            : GetScalarType<T[P], PosPasskeyInviteGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PosPasskeyInviteSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    tokenHash?: boolean
+    personKey?: boolean
+    personName?: boolean
+    createdBy?: boolean
+    createdAt?: boolean
+    expiresAt?: boolean
+    challenge?: boolean
+    usedAt?: boolean
+  }, ExtArgs["result"]["posPasskeyInvite"]>
+
+  export type PosPasskeyInviteSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    tokenHash?: boolean
+    personKey?: boolean
+    personName?: boolean
+    createdBy?: boolean
+    createdAt?: boolean
+    expiresAt?: boolean
+    challenge?: boolean
+    usedAt?: boolean
+  }, ExtArgs["result"]["posPasskeyInvite"]>
+
+  export type PosPasskeyInviteSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    tokenHash?: boolean
+    personKey?: boolean
+    personName?: boolean
+    createdBy?: boolean
+    createdAt?: boolean
+    expiresAt?: boolean
+    challenge?: boolean
+    usedAt?: boolean
+  }, ExtArgs["result"]["posPasskeyInvite"]>
+
+  export type PosPasskeyInviteSelectScalar = {
+    id?: boolean
+    tokenHash?: boolean
+    personKey?: boolean
+    personName?: boolean
+    createdBy?: boolean
+    createdAt?: boolean
+    expiresAt?: boolean
+    challenge?: boolean
+    usedAt?: boolean
+  }
+
+  export type PosPasskeyInviteOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tokenHash" | "personKey" | "personName" | "createdBy" | "createdAt" | "expiresAt" | "challenge" | "usedAt", ExtArgs["result"]["posPasskeyInvite"]>
+
+  export type $PosPasskeyInvitePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PosPasskeyInvite"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      tokenHash: string
+      personKey: string
+      personName: string
+      createdBy: string | null
+      createdAt: Date
+      expiresAt: Date
+      challenge: string | null
+      usedAt: Date | null
+    }, ExtArgs["result"]["posPasskeyInvite"]>
+    composites: {}
+  }
+
+  type PosPasskeyInviteGetPayload<S extends boolean | null | undefined | PosPasskeyInviteDefaultArgs> = $Result.GetResult<Prisma.$PosPasskeyInvitePayload, S>
+
+  type PosPasskeyInviteCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PosPasskeyInviteFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PosPasskeyInviteCountAggregateInputType | true
+    }
+
+  export interface PosPasskeyInviteDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PosPasskeyInvite'], meta: { name: 'PosPasskeyInvite' } }
+    /**
+     * Find zero or one PosPasskeyInvite that matches the filter.
+     * @param {PosPasskeyInviteFindUniqueArgs} args - Arguments to find a PosPasskeyInvite
+     * @example
+     * // Get one PosPasskeyInvite
+     * const posPasskeyInvite = await prisma.posPasskeyInvite.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PosPasskeyInviteFindUniqueArgs>(args: SelectSubset<T, PosPasskeyInviteFindUniqueArgs<ExtArgs>>): Prisma__PosPasskeyInviteClient<$Result.GetResult<Prisma.$PosPasskeyInvitePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one PosPasskeyInvite that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PosPasskeyInviteFindUniqueOrThrowArgs} args - Arguments to find a PosPasskeyInvite
+     * @example
+     * // Get one PosPasskeyInvite
+     * const posPasskeyInvite = await prisma.posPasskeyInvite.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PosPasskeyInviteFindUniqueOrThrowArgs>(args: SelectSubset<T, PosPasskeyInviteFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PosPasskeyInviteClient<$Result.GetResult<Prisma.$PosPasskeyInvitePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PosPasskeyInvite that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosPasskeyInviteFindFirstArgs} args - Arguments to find a PosPasskeyInvite
+     * @example
+     * // Get one PosPasskeyInvite
+     * const posPasskeyInvite = await prisma.posPasskeyInvite.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PosPasskeyInviteFindFirstArgs>(args?: SelectSubset<T, PosPasskeyInviteFindFirstArgs<ExtArgs>>): Prisma__PosPasskeyInviteClient<$Result.GetResult<Prisma.$PosPasskeyInvitePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PosPasskeyInvite that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosPasskeyInviteFindFirstOrThrowArgs} args - Arguments to find a PosPasskeyInvite
+     * @example
+     * // Get one PosPasskeyInvite
+     * const posPasskeyInvite = await prisma.posPasskeyInvite.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PosPasskeyInviteFindFirstOrThrowArgs>(args?: SelectSubset<T, PosPasskeyInviteFindFirstOrThrowArgs<ExtArgs>>): Prisma__PosPasskeyInviteClient<$Result.GetResult<Prisma.$PosPasskeyInvitePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more PosPasskeyInvites that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosPasskeyInviteFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PosPasskeyInvites
+     * const posPasskeyInvites = await prisma.posPasskeyInvite.findMany()
+     * 
+     * // Get first 10 PosPasskeyInvites
+     * const posPasskeyInvites = await prisma.posPasskeyInvite.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const posPasskeyInviteWithIdOnly = await prisma.posPasskeyInvite.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends PosPasskeyInviteFindManyArgs>(args?: SelectSubset<T, PosPasskeyInviteFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PosPasskeyInvitePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a PosPasskeyInvite.
+     * @param {PosPasskeyInviteCreateArgs} args - Arguments to create a PosPasskeyInvite.
+     * @example
+     * // Create one PosPasskeyInvite
+     * const PosPasskeyInvite = await prisma.posPasskeyInvite.create({
+     *   data: {
+     *     // ... data to create a PosPasskeyInvite
+     *   }
+     * })
+     * 
+     */
+    create<T extends PosPasskeyInviteCreateArgs>(args: SelectSubset<T, PosPasskeyInviteCreateArgs<ExtArgs>>): Prisma__PosPasskeyInviteClient<$Result.GetResult<Prisma.$PosPasskeyInvitePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many PosPasskeyInvites.
+     * @param {PosPasskeyInviteCreateManyArgs} args - Arguments to create many PosPasskeyInvites.
+     * @example
+     * // Create many PosPasskeyInvites
+     * const posPasskeyInvite = await prisma.posPasskeyInvite.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PosPasskeyInviteCreateManyArgs>(args?: SelectSubset<T, PosPasskeyInviteCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PosPasskeyInvites and returns the data saved in the database.
+     * @param {PosPasskeyInviteCreateManyAndReturnArgs} args - Arguments to create many PosPasskeyInvites.
+     * @example
+     * // Create many PosPasskeyInvites
+     * const posPasskeyInvite = await prisma.posPasskeyInvite.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PosPasskeyInvites and only return the `id`
+     * const posPasskeyInviteWithIdOnly = await prisma.posPasskeyInvite.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PosPasskeyInviteCreateManyAndReturnArgs>(args?: SelectSubset<T, PosPasskeyInviteCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PosPasskeyInvitePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a PosPasskeyInvite.
+     * @param {PosPasskeyInviteDeleteArgs} args - Arguments to delete one PosPasskeyInvite.
+     * @example
+     * // Delete one PosPasskeyInvite
+     * const PosPasskeyInvite = await prisma.posPasskeyInvite.delete({
+     *   where: {
+     *     // ... filter to delete one PosPasskeyInvite
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PosPasskeyInviteDeleteArgs>(args: SelectSubset<T, PosPasskeyInviteDeleteArgs<ExtArgs>>): Prisma__PosPasskeyInviteClient<$Result.GetResult<Prisma.$PosPasskeyInvitePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one PosPasskeyInvite.
+     * @param {PosPasskeyInviteUpdateArgs} args - Arguments to update one PosPasskeyInvite.
+     * @example
+     * // Update one PosPasskeyInvite
+     * const posPasskeyInvite = await prisma.posPasskeyInvite.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PosPasskeyInviteUpdateArgs>(args: SelectSubset<T, PosPasskeyInviteUpdateArgs<ExtArgs>>): Prisma__PosPasskeyInviteClient<$Result.GetResult<Prisma.$PosPasskeyInvitePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more PosPasskeyInvites.
+     * @param {PosPasskeyInviteDeleteManyArgs} args - Arguments to filter PosPasskeyInvites to delete.
+     * @example
+     * // Delete a few PosPasskeyInvites
+     * const { count } = await prisma.posPasskeyInvite.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PosPasskeyInviteDeleteManyArgs>(args?: SelectSubset<T, PosPasskeyInviteDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PosPasskeyInvites.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosPasskeyInviteUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PosPasskeyInvites
+     * const posPasskeyInvite = await prisma.posPasskeyInvite.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PosPasskeyInviteUpdateManyArgs>(args: SelectSubset<T, PosPasskeyInviteUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PosPasskeyInvites and returns the data updated in the database.
+     * @param {PosPasskeyInviteUpdateManyAndReturnArgs} args - Arguments to update many PosPasskeyInvites.
+     * @example
+     * // Update many PosPasskeyInvites
+     * const posPasskeyInvite = await prisma.posPasskeyInvite.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more PosPasskeyInvites and only return the `id`
+     * const posPasskeyInviteWithIdOnly = await prisma.posPasskeyInvite.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PosPasskeyInviteUpdateManyAndReturnArgs>(args: SelectSubset<T, PosPasskeyInviteUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PosPasskeyInvitePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one PosPasskeyInvite.
+     * @param {PosPasskeyInviteUpsertArgs} args - Arguments to update or create a PosPasskeyInvite.
+     * @example
+     * // Update or create a PosPasskeyInvite
+     * const posPasskeyInvite = await prisma.posPasskeyInvite.upsert({
+     *   create: {
+     *     // ... data to create a PosPasskeyInvite
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PosPasskeyInvite we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PosPasskeyInviteUpsertArgs>(args: SelectSubset<T, PosPasskeyInviteUpsertArgs<ExtArgs>>): Prisma__PosPasskeyInviteClient<$Result.GetResult<Prisma.$PosPasskeyInvitePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of PosPasskeyInvites.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosPasskeyInviteCountArgs} args - Arguments to filter PosPasskeyInvites to count.
+     * @example
+     * // Count the number of PosPasskeyInvites
+     * const count = await prisma.posPasskeyInvite.count({
+     *   where: {
+     *     // ... the filter for the PosPasskeyInvites we want to count
+     *   }
+     * })
+    **/
+    count<T extends PosPasskeyInviteCountArgs>(
+      args?: Subset<T, PosPasskeyInviteCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PosPasskeyInviteCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PosPasskeyInvite.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosPasskeyInviteAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PosPasskeyInviteAggregateArgs>(args: Subset<T, PosPasskeyInviteAggregateArgs>): Prisma.PrismaPromise<GetPosPasskeyInviteAggregateType<T>>
+
+    /**
+     * Group by PosPasskeyInvite.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PosPasskeyInviteGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PosPasskeyInviteGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PosPasskeyInviteGroupByArgs['orderBy'] }
+        : { orderBy?: PosPasskeyInviteGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PosPasskeyInviteGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPosPasskeyInviteGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PosPasskeyInvite model
+   */
+  readonly fields: PosPasskeyInviteFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PosPasskeyInvite.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PosPasskeyInviteClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PosPasskeyInvite model
+   */
+  interface PosPasskeyInviteFieldRefs {
+    readonly id: FieldRef<"PosPasskeyInvite", 'String'>
+    readonly tokenHash: FieldRef<"PosPasskeyInvite", 'String'>
+    readonly personKey: FieldRef<"PosPasskeyInvite", 'String'>
+    readonly personName: FieldRef<"PosPasskeyInvite", 'String'>
+    readonly createdBy: FieldRef<"PosPasskeyInvite", 'String'>
+    readonly createdAt: FieldRef<"PosPasskeyInvite", 'DateTime'>
+    readonly expiresAt: FieldRef<"PosPasskeyInvite", 'DateTime'>
+    readonly challenge: FieldRef<"PosPasskeyInvite", 'String'>
+    readonly usedAt: FieldRef<"PosPasskeyInvite", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PosPasskeyInvite findUnique
+   */
+  export type PosPasskeyInviteFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskeyInvite
+     */
+    select?: PosPasskeyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskeyInvite
+     */
+    omit?: PosPasskeyInviteOmit<ExtArgs> | null
+    /**
+     * Filter, which PosPasskeyInvite to fetch.
+     */
+    where: PosPasskeyInviteWhereUniqueInput
+  }
+
+  /**
+   * PosPasskeyInvite findUniqueOrThrow
+   */
+  export type PosPasskeyInviteFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskeyInvite
+     */
+    select?: PosPasskeyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskeyInvite
+     */
+    omit?: PosPasskeyInviteOmit<ExtArgs> | null
+    /**
+     * Filter, which PosPasskeyInvite to fetch.
+     */
+    where: PosPasskeyInviteWhereUniqueInput
+  }
+
+  /**
+   * PosPasskeyInvite findFirst
+   */
+  export type PosPasskeyInviteFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskeyInvite
+     */
+    select?: PosPasskeyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskeyInvite
+     */
+    omit?: PosPasskeyInviteOmit<ExtArgs> | null
+    /**
+     * Filter, which PosPasskeyInvite to fetch.
+     */
+    where?: PosPasskeyInviteWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PosPasskeyInvites to fetch.
+     */
+    orderBy?: PosPasskeyInviteOrderByWithRelationInput | PosPasskeyInviteOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PosPasskeyInvites.
+     */
+    cursor?: PosPasskeyInviteWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PosPasskeyInvites from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PosPasskeyInvites.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PosPasskeyInvites.
+     */
+    distinct?: PosPasskeyInviteScalarFieldEnum | PosPasskeyInviteScalarFieldEnum[]
+  }
+
+  /**
+   * PosPasskeyInvite findFirstOrThrow
+   */
+  export type PosPasskeyInviteFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskeyInvite
+     */
+    select?: PosPasskeyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskeyInvite
+     */
+    omit?: PosPasskeyInviteOmit<ExtArgs> | null
+    /**
+     * Filter, which PosPasskeyInvite to fetch.
+     */
+    where?: PosPasskeyInviteWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PosPasskeyInvites to fetch.
+     */
+    orderBy?: PosPasskeyInviteOrderByWithRelationInput | PosPasskeyInviteOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PosPasskeyInvites.
+     */
+    cursor?: PosPasskeyInviteWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PosPasskeyInvites from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PosPasskeyInvites.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PosPasskeyInvites.
+     */
+    distinct?: PosPasskeyInviteScalarFieldEnum | PosPasskeyInviteScalarFieldEnum[]
+  }
+
+  /**
+   * PosPasskeyInvite findMany
+   */
+  export type PosPasskeyInviteFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskeyInvite
+     */
+    select?: PosPasskeyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskeyInvite
+     */
+    omit?: PosPasskeyInviteOmit<ExtArgs> | null
+    /**
+     * Filter, which PosPasskeyInvites to fetch.
+     */
+    where?: PosPasskeyInviteWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PosPasskeyInvites to fetch.
+     */
+    orderBy?: PosPasskeyInviteOrderByWithRelationInput | PosPasskeyInviteOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PosPasskeyInvites.
+     */
+    cursor?: PosPasskeyInviteWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PosPasskeyInvites from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PosPasskeyInvites.
+     */
+    skip?: number
+    distinct?: PosPasskeyInviteScalarFieldEnum | PosPasskeyInviteScalarFieldEnum[]
+  }
+
+  /**
+   * PosPasskeyInvite create
+   */
+  export type PosPasskeyInviteCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskeyInvite
+     */
+    select?: PosPasskeyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskeyInvite
+     */
+    omit?: PosPasskeyInviteOmit<ExtArgs> | null
+    /**
+     * The data needed to create a PosPasskeyInvite.
+     */
+    data: XOR<PosPasskeyInviteCreateInput, PosPasskeyInviteUncheckedCreateInput>
+  }
+
+  /**
+   * PosPasskeyInvite createMany
+   */
+  export type PosPasskeyInviteCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PosPasskeyInvites.
+     */
+    data: PosPasskeyInviteCreateManyInput | PosPasskeyInviteCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PosPasskeyInvite createManyAndReturn
+   */
+  export type PosPasskeyInviteCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskeyInvite
+     */
+    select?: PosPasskeyInviteSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskeyInvite
+     */
+    omit?: PosPasskeyInviteOmit<ExtArgs> | null
+    /**
+     * The data used to create many PosPasskeyInvites.
+     */
+    data: PosPasskeyInviteCreateManyInput | PosPasskeyInviteCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PosPasskeyInvite update
+   */
+  export type PosPasskeyInviteUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskeyInvite
+     */
+    select?: PosPasskeyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskeyInvite
+     */
+    omit?: PosPasskeyInviteOmit<ExtArgs> | null
+    /**
+     * The data needed to update a PosPasskeyInvite.
+     */
+    data: XOR<PosPasskeyInviteUpdateInput, PosPasskeyInviteUncheckedUpdateInput>
+    /**
+     * Choose, which PosPasskeyInvite to update.
+     */
+    where: PosPasskeyInviteWhereUniqueInput
+  }
+
+  /**
+   * PosPasskeyInvite updateMany
+   */
+  export type PosPasskeyInviteUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PosPasskeyInvites.
+     */
+    data: XOR<PosPasskeyInviteUpdateManyMutationInput, PosPasskeyInviteUncheckedUpdateManyInput>
+    /**
+     * Filter which PosPasskeyInvites to update
+     */
+    where?: PosPasskeyInviteWhereInput
+    /**
+     * Limit how many PosPasskeyInvites to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PosPasskeyInvite updateManyAndReturn
+   */
+  export type PosPasskeyInviteUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskeyInvite
+     */
+    select?: PosPasskeyInviteSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskeyInvite
+     */
+    omit?: PosPasskeyInviteOmit<ExtArgs> | null
+    /**
+     * The data used to update PosPasskeyInvites.
+     */
+    data: XOR<PosPasskeyInviteUpdateManyMutationInput, PosPasskeyInviteUncheckedUpdateManyInput>
+    /**
+     * Filter which PosPasskeyInvites to update
+     */
+    where?: PosPasskeyInviteWhereInput
+    /**
+     * Limit how many PosPasskeyInvites to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PosPasskeyInvite upsert
+   */
+  export type PosPasskeyInviteUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskeyInvite
+     */
+    select?: PosPasskeyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskeyInvite
+     */
+    omit?: PosPasskeyInviteOmit<ExtArgs> | null
+    /**
+     * The filter to search for the PosPasskeyInvite to update in case it exists.
+     */
+    where: PosPasskeyInviteWhereUniqueInput
+    /**
+     * In case the PosPasskeyInvite found by the `where` argument doesn't exist, create a new PosPasskeyInvite with this data.
+     */
+    create: XOR<PosPasskeyInviteCreateInput, PosPasskeyInviteUncheckedCreateInput>
+    /**
+     * In case the PosPasskeyInvite was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PosPasskeyInviteUpdateInput, PosPasskeyInviteUncheckedUpdateInput>
+  }
+
+  /**
+   * PosPasskeyInvite delete
+   */
+  export type PosPasskeyInviteDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskeyInvite
+     */
+    select?: PosPasskeyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskeyInvite
+     */
+    omit?: PosPasskeyInviteOmit<ExtArgs> | null
+    /**
+     * Filter which PosPasskeyInvite to delete.
+     */
+    where: PosPasskeyInviteWhereUniqueInput
+  }
+
+  /**
+   * PosPasskeyInvite deleteMany
+   */
+  export type PosPasskeyInviteDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PosPasskeyInvites to delete
+     */
+    where?: PosPasskeyInviteWhereInput
+    /**
+     * Limit how many PosPasskeyInvites to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * PosPasskeyInvite without action
+   */
+  export type PosPasskeyInviteDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PosPasskeyInvite
+     */
+    select?: PosPasskeyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PosPasskeyInvite
+     */
+    omit?: PosPasskeyInviteOmit<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -13798,6 +16158,40 @@ export namespace Prisma {
   export type PosLoginGuardScalarFieldEnum = (typeof PosLoginGuardScalarFieldEnum)[keyof typeof PosLoginGuardScalarFieldEnum]
 
 
+  export const PosPasskeyScalarFieldEnum: {
+    id: 'id',
+    credentialId: 'credentialId',
+    publicKey: 'publicKey',
+    counter: 'counter',
+    transports: 'transports',
+    personKey: 'personKey',
+    personName: 'personName',
+    deviceLabel: 'deviceLabel',
+    createdAt: 'createdAt',
+    createdBy: 'createdBy',
+    lastUsedAt: 'lastUsedAt',
+    revokedAt: 'revokedAt',
+    revokedBy: 'revokedBy'
+  };
+
+  export type PosPasskeyScalarFieldEnum = (typeof PosPasskeyScalarFieldEnum)[keyof typeof PosPasskeyScalarFieldEnum]
+
+
+  export const PosPasskeyInviteScalarFieldEnum: {
+    id: 'id',
+    tokenHash: 'tokenHash',
+    personKey: 'personKey',
+    personName: 'personName',
+    createdBy: 'createdBy',
+    createdAt: 'createdAt',
+    expiresAt: 'expiresAt',
+    challenge: 'challenge',
+    usedAt: 'usedAt'
+  };
+
+  export type PosPasskeyInviteScalarFieldEnum = (typeof PosPasskeyInviteScalarFieldEnum)[keyof typeof PosPasskeyInviteScalarFieldEnum]
+
+
   export const SortOrder: {
     asc: 'asc',
     desc: 'desc'
@@ -13931,6 +16325,20 @@ export namespace Prisma {
    * Reference to a field of type 'QueryMode'
    */
   export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+  /**
+   * Reference to a field of type 'Bytes'
+   */
+  export type BytesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Bytes'>
+    
+
+
+  /**
+   * Reference to a field of type 'Bytes[]'
+   */
+  export type ListBytesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Bytes[]'>
     
 
 
@@ -14791,6 +17199,172 @@ export namespace Prisma {
     failures?: IntWithAggregatesFilter<"PosLoginGuard"> | number
     windowStart?: DateTimeWithAggregatesFilter<"PosLoginGuard"> | Date | string
     lockedUntil?: DateTimeNullableWithAggregatesFilter<"PosLoginGuard"> | Date | string | null
+  }
+
+  export type PosPasskeyWhereInput = {
+    AND?: PosPasskeyWhereInput | PosPasskeyWhereInput[]
+    OR?: PosPasskeyWhereInput[]
+    NOT?: PosPasskeyWhereInput | PosPasskeyWhereInput[]
+    id?: StringFilter<"PosPasskey"> | string
+    credentialId?: StringFilter<"PosPasskey"> | string
+    publicKey?: BytesFilter<"PosPasskey"> | Uint8Array
+    counter?: IntFilter<"PosPasskey"> | number
+    transports?: StringNullableListFilter<"PosPasskey">
+    personKey?: StringFilter<"PosPasskey"> | string
+    personName?: StringFilter<"PosPasskey"> | string
+    deviceLabel?: StringNullableFilter<"PosPasskey"> | string | null
+    createdAt?: DateTimeFilter<"PosPasskey"> | Date | string
+    createdBy?: StringNullableFilter<"PosPasskey"> | string | null
+    lastUsedAt?: DateTimeNullableFilter<"PosPasskey"> | Date | string | null
+    revokedAt?: DateTimeNullableFilter<"PosPasskey"> | Date | string | null
+    revokedBy?: StringNullableFilter<"PosPasskey"> | string | null
+  }
+
+  export type PosPasskeyOrderByWithRelationInput = {
+    id?: SortOrder
+    credentialId?: SortOrder
+    publicKey?: SortOrder
+    counter?: SortOrder
+    transports?: SortOrder
+    personKey?: SortOrder
+    personName?: SortOrder
+    deviceLabel?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    createdBy?: SortOrderInput | SortOrder
+    lastUsedAt?: SortOrderInput | SortOrder
+    revokedAt?: SortOrderInput | SortOrder
+    revokedBy?: SortOrderInput | SortOrder
+  }
+
+  export type PosPasskeyWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    credentialId?: string
+    AND?: PosPasskeyWhereInput | PosPasskeyWhereInput[]
+    OR?: PosPasskeyWhereInput[]
+    NOT?: PosPasskeyWhereInput | PosPasskeyWhereInput[]
+    publicKey?: BytesFilter<"PosPasskey"> | Uint8Array
+    counter?: IntFilter<"PosPasskey"> | number
+    transports?: StringNullableListFilter<"PosPasskey">
+    personKey?: StringFilter<"PosPasskey"> | string
+    personName?: StringFilter<"PosPasskey"> | string
+    deviceLabel?: StringNullableFilter<"PosPasskey"> | string | null
+    createdAt?: DateTimeFilter<"PosPasskey"> | Date | string
+    createdBy?: StringNullableFilter<"PosPasskey"> | string | null
+    lastUsedAt?: DateTimeNullableFilter<"PosPasskey"> | Date | string | null
+    revokedAt?: DateTimeNullableFilter<"PosPasskey"> | Date | string | null
+    revokedBy?: StringNullableFilter<"PosPasskey"> | string | null
+  }, "id" | "credentialId">
+
+  export type PosPasskeyOrderByWithAggregationInput = {
+    id?: SortOrder
+    credentialId?: SortOrder
+    publicKey?: SortOrder
+    counter?: SortOrder
+    transports?: SortOrder
+    personKey?: SortOrder
+    personName?: SortOrder
+    deviceLabel?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    createdBy?: SortOrderInput | SortOrder
+    lastUsedAt?: SortOrderInput | SortOrder
+    revokedAt?: SortOrderInput | SortOrder
+    revokedBy?: SortOrderInput | SortOrder
+    _count?: PosPasskeyCountOrderByAggregateInput
+    _avg?: PosPasskeyAvgOrderByAggregateInput
+    _max?: PosPasskeyMaxOrderByAggregateInput
+    _min?: PosPasskeyMinOrderByAggregateInput
+    _sum?: PosPasskeySumOrderByAggregateInput
+  }
+
+  export type PosPasskeyScalarWhereWithAggregatesInput = {
+    AND?: PosPasskeyScalarWhereWithAggregatesInput | PosPasskeyScalarWhereWithAggregatesInput[]
+    OR?: PosPasskeyScalarWhereWithAggregatesInput[]
+    NOT?: PosPasskeyScalarWhereWithAggregatesInput | PosPasskeyScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"PosPasskey"> | string
+    credentialId?: StringWithAggregatesFilter<"PosPasskey"> | string
+    publicKey?: BytesWithAggregatesFilter<"PosPasskey"> | Uint8Array
+    counter?: IntWithAggregatesFilter<"PosPasskey"> | number
+    transports?: StringNullableListFilter<"PosPasskey">
+    personKey?: StringWithAggregatesFilter<"PosPasskey"> | string
+    personName?: StringWithAggregatesFilter<"PosPasskey"> | string
+    deviceLabel?: StringNullableWithAggregatesFilter<"PosPasskey"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"PosPasskey"> | Date | string
+    createdBy?: StringNullableWithAggregatesFilter<"PosPasskey"> | string | null
+    lastUsedAt?: DateTimeNullableWithAggregatesFilter<"PosPasskey"> | Date | string | null
+    revokedAt?: DateTimeNullableWithAggregatesFilter<"PosPasskey"> | Date | string | null
+    revokedBy?: StringNullableWithAggregatesFilter<"PosPasskey"> | string | null
+  }
+
+  export type PosPasskeyInviteWhereInput = {
+    AND?: PosPasskeyInviteWhereInput | PosPasskeyInviteWhereInput[]
+    OR?: PosPasskeyInviteWhereInput[]
+    NOT?: PosPasskeyInviteWhereInput | PosPasskeyInviteWhereInput[]
+    id?: StringFilter<"PosPasskeyInvite"> | string
+    tokenHash?: StringFilter<"PosPasskeyInvite"> | string
+    personKey?: StringFilter<"PosPasskeyInvite"> | string
+    personName?: StringFilter<"PosPasskeyInvite"> | string
+    createdBy?: StringNullableFilter<"PosPasskeyInvite"> | string | null
+    createdAt?: DateTimeFilter<"PosPasskeyInvite"> | Date | string
+    expiresAt?: DateTimeFilter<"PosPasskeyInvite"> | Date | string
+    challenge?: StringNullableFilter<"PosPasskeyInvite"> | string | null
+    usedAt?: DateTimeNullableFilter<"PosPasskeyInvite"> | Date | string | null
+  }
+
+  export type PosPasskeyInviteOrderByWithRelationInput = {
+    id?: SortOrder
+    tokenHash?: SortOrder
+    personKey?: SortOrder
+    personName?: SortOrder
+    createdBy?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    expiresAt?: SortOrder
+    challenge?: SortOrderInput | SortOrder
+    usedAt?: SortOrderInput | SortOrder
+  }
+
+  export type PosPasskeyInviteWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    tokenHash?: string
+    AND?: PosPasskeyInviteWhereInput | PosPasskeyInviteWhereInput[]
+    OR?: PosPasskeyInviteWhereInput[]
+    NOT?: PosPasskeyInviteWhereInput | PosPasskeyInviteWhereInput[]
+    personKey?: StringFilter<"PosPasskeyInvite"> | string
+    personName?: StringFilter<"PosPasskeyInvite"> | string
+    createdBy?: StringNullableFilter<"PosPasskeyInvite"> | string | null
+    createdAt?: DateTimeFilter<"PosPasskeyInvite"> | Date | string
+    expiresAt?: DateTimeFilter<"PosPasskeyInvite"> | Date | string
+    challenge?: StringNullableFilter<"PosPasskeyInvite"> | string | null
+    usedAt?: DateTimeNullableFilter<"PosPasskeyInvite"> | Date | string | null
+  }, "id" | "tokenHash">
+
+  export type PosPasskeyInviteOrderByWithAggregationInput = {
+    id?: SortOrder
+    tokenHash?: SortOrder
+    personKey?: SortOrder
+    personName?: SortOrder
+    createdBy?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    expiresAt?: SortOrder
+    challenge?: SortOrderInput | SortOrder
+    usedAt?: SortOrderInput | SortOrder
+    _count?: PosPasskeyInviteCountOrderByAggregateInput
+    _max?: PosPasskeyInviteMaxOrderByAggregateInput
+    _min?: PosPasskeyInviteMinOrderByAggregateInput
+  }
+
+  export type PosPasskeyInviteScalarWhereWithAggregatesInput = {
+    AND?: PosPasskeyInviteScalarWhereWithAggregatesInput | PosPasskeyInviteScalarWhereWithAggregatesInput[]
+    OR?: PosPasskeyInviteScalarWhereWithAggregatesInput[]
+    NOT?: PosPasskeyInviteScalarWhereWithAggregatesInput | PosPasskeyInviteScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"PosPasskeyInvite"> | string
+    tokenHash?: StringWithAggregatesFilter<"PosPasskeyInvite"> | string
+    personKey?: StringWithAggregatesFilter<"PosPasskeyInvite"> | string
+    personName?: StringWithAggregatesFilter<"PosPasskeyInvite"> | string
+    createdBy?: StringNullableWithAggregatesFilter<"PosPasskeyInvite"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"PosPasskeyInvite"> | Date | string
+    expiresAt?: DateTimeWithAggregatesFilter<"PosPasskeyInvite"> | Date | string
+    challenge?: StringNullableWithAggregatesFilter<"PosPasskeyInvite"> | string | null
+    usedAt?: DateTimeNullableWithAggregatesFilter<"PosPasskeyInvite"> | Date | string | null
   }
 
   export type DropCreateInput = {
@@ -15733,6 +18307,202 @@ export namespace Prisma {
     lockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
+  export type PosPasskeyCreateInput = {
+    id?: string
+    credentialId: string
+    publicKey: Uint8Array
+    counter?: number
+    transports?: PosPasskeyCreatetransportsInput | string[]
+    personKey: string
+    personName: string
+    deviceLabel?: string | null
+    createdAt?: Date | string
+    createdBy?: string | null
+    lastUsedAt?: Date | string | null
+    revokedAt?: Date | string | null
+    revokedBy?: string | null
+  }
+
+  export type PosPasskeyUncheckedCreateInput = {
+    id?: string
+    credentialId: string
+    publicKey: Uint8Array
+    counter?: number
+    transports?: PosPasskeyCreatetransportsInput | string[]
+    personKey: string
+    personName: string
+    deviceLabel?: string | null
+    createdAt?: Date | string
+    createdBy?: string | null
+    lastUsedAt?: Date | string | null
+    revokedAt?: Date | string | null
+    revokedBy?: string | null
+  }
+
+  export type PosPasskeyUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    credentialId?: StringFieldUpdateOperationsInput | string
+    publicKey?: BytesFieldUpdateOperationsInput | Uint8Array
+    counter?: IntFieldUpdateOperationsInput | number
+    transports?: PosPasskeyUpdatetransportsInput | string[]
+    personKey?: StringFieldUpdateOperationsInput | string
+    personName?: StringFieldUpdateOperationsInput | string
+    deviceLabel?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUsedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    revokedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type PosPasskeyUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    credentialId?: StringFieldUpdateOperationsInput | string
+    publicKey?: BytesFieldUpdateOperationsInput | Uint8Array
+    counter?: IntFieldUpdateOperationsInput | number
+    transports?: PosPasskeyUpdatetransportsInput | string[]
+    personKey?: StringFieldUpdateOperationsInput | string
+    personName?: StringFieldUpdateOperationsInput | string
+    deviceLabel?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUsedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    revokedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type PosPasskeyCreateManyInput = {
+    id?: string
+    credentialId: string
+    publicKey: Uint8Array
+    counter?: number
+    transports?: PosPasskeyCreatetransportsInput | string[]
+    personKey: string
+    personName: string
+    deviceLabel?: string | null
+    createdAt?: Date | string
+    createdBy?: string | null
+    lastUsedAt?: Date | string | null
+    revokedAt?: Date | string | null
+    revokedBy?: string | null
+  }
+
+  export type PosPasskeyUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    credentialId?: StringFieldUpdateOperationsInput | string
+    publicKey?: BytesFieldUpdateOperationsInput | Uint8Array
+    counter?: IntFieldUpdateOperationsInput | number
+    transports?: PosPasskeyUpdatetransportsInput | string[]
+    personKey?: StringFieldUpdateOperationsInput | string
+    personName?: StringFieldUpdateOperationsInput | string
+    deviceLabel?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUsedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    revokedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type PosPasskeyUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    credentialId?: StringFieldUpdateOperationsInput | string
+    publicKey?: BytesFieldUpdateOperationsInput | Uint8Array
+    counter?: IntFieldUpdateOperationsInput | number
+    transports?: PosPasskeyUpdatetransportsInput | string[]
+    personKey?: StringFieldUpdateOperationsInput | string
+    personName?: StringFieldUpdateOperationsInput | string
+    deviceLabel?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUsedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    revokedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type PosPasskeyInviteCreateInput = {
+    id?: string
+    tokenHash: string
+    personKey: string
+    personName: string
+    createdBy?: string | null
+    createdAt?: Date | string
+    expiresAt: Date | string
+    challenge?: string | null
+    usedAt?: Date | string | null
+  }
+
+  export type PosPasskeyInviteUncheckedCreateInput = {
+    id?: string
+    tokenHash: string
+    personKey: string
+    personName: string
+    createdBy?: string | null
+    createdAt?: Date | string
+    expiresAt: Date | string
+    challenge?: string | null
+    usedAt?: Date | string | null
+  }
+
+  export type PosPasskeyInviteUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    personKey?: StringFieldUpdateOperationsInput | string
+    personName?: StringFieldUpdateOperationsInput | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    challenge?: NullableStringFieldUpdateOperationsInput | string | null
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type PosPasskeyInviteUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    personKey?: StringFieldUpdateOperationsInput | string
+    personName?: StringFieldUpdateOperationsInput | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    challenge?: NullableStringFieldUpdateOperationsInput | string | null
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type PosPasskeyInviteCreateManyInput = {
+    id?: string
+    tokenHash: string
+    personKey: string
+    personName: string
+    createdBy?: string | null
+    createdAt?: Date | string
+    expiresAt: Date | string
+    challenge?: string | null
+    usedAt?: Date | string | null
+  }
+
+  export type PosPasskeyInviteUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    personKey?: StringFieldUpdateOperationsInput | string
+    personName?: StringFieldUpdateOperationsInput | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    challenge?: NullableStringFieldUpdateOperationsInput | string | null
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type PosPasskeyInviteUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tokenHash?: StringFieldUpdateOperationsInput | string
+    personKey?: StringFieldUpdateOperationsInput | string
+    personName?: StringFieldUpdateOperationsInput | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    challenge?: NullableStringFieldUpdateOperationsInput | string | null
+    usedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -16567,6 +19337,113 @@ export namespace Prisma {
     failures?: SortOrder
   }
 
+  export type BytesFilter<$PrismaModel = never> = {
+    equals?: Uint8Array | BytesFieldRefInput<$PrismaModel>
+    in?: Uint8Array[] | ListBytesFieldRefInput<$PrismaModel>
+    notIn?: Uint8Array[] | ListBytesFieldRefInput<$PrismaModel>
+    not?: NestedBytesFilter<$PrismaModel> | Uint8Array
+  }
+
+  export type PosPasskeyCountOrderByAggregateInput = {
+    id?: SortOrder
+    credentialId?: SortOrder
+    publicKey?: SortOrder
+    counter?: SortOrder
+    transports?: SortOrder
+    personKey?: SortOrder
+    personName?: SortOrder
+    deviceLabel?: SortOrder
+    createdAt?: SortOrder
+    createdBy?: SortOrder
+    lastUsedAt?: SortOrder
+    revokedAt?: SortOrder
+    revokedBy?: SortOrder
+  }
+
+  export type PosPasskeyAvgOrderByAggregateInput = {
+    counter?: SortOrder
+  }
+
+  export type PosPasskeyMaxOrderByAggregateInput = {
+    id?: SortOrder
+    credentialId?: SortOrder
+    publicKey?: SortOrder
+    counter?: SortOrder
+    personKey?: SortOrder
+    personName?: SortOrder
+    deviceLabel?: SortOrder
+    createdAt?: SortOrder
+    createdBy?: SortOrder
+    lastUsedAt?: SortOrder
+    revokedAt?: SortOrder
+    revokedBy?: SortOrder
+  }
+
+  export type PosPasskeyMinOrderByAggregateInput = {
+    id?: SortOrder
+    credentialId?: SortOrder
+    publicKey?: SortOrder
+    counter?: SortOrder
+    personKey?: SortOrder
+    personName?: SortOrder
+    deviceLabel?: SortOrder
+    createdAt?: SortOrder
+    createdBy?: SortOrder
+    lastUsedAt?: SortOrder
+    revokedAt?: SortOrder
+    revokedBy?: SortOrder
+  }
+
+  export type PosPasskeySumOrderByAggregateInput = {
+    counter?: SortOrder
+  }
+
+  export type BytesWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Uint8Array | BytesFieldRefInput<$PrismaModel>
+    in?: Uint8Array[] | ListBytesFieldRefInput<$PrismaModel>
+    notIn?: Uint8Array[] | ListBytesFieldRefInput<$PrismaModel>
+    not?: NestedBytesWithAggregatesFilter<$PrismaModel> | Uint8Array
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBytesFilter<$PrismaModel>
+    _max?: NestedBytesFilter<$PrismaModel>
+  }
+
+  export type PosPasskeyInviteCountOrderByAggregateInput = {
+    id?: SortOrder
+    tokenHash?: SortOrder
+    personKey?: SortOrder
+    personName?: SortOrder
+    createdBy?: SortOrder
+    createdAt?: SortOrder
+    expiresAt?: SortOrder
+    challenge?: SortOrder
+    usedAt?: SortOrder
+  }
+
+  export type PosPasskeyInviteMaxOrderByAggregateInput = {
+    id?: SortOrder
+    tokenHash?: SortOrder
+    personKey?: SortOrder
+    personName?: SortOrder
+    createdBy?: SortOrder
+    createdAt?: SortOrder
+    expiresAt?: SortOrder
+    challenge?: SortOrder
+    usedAt?: SortOrder
+  }
+
+  export type PosPasskeyInviteMinOrderByAggregateInput = {
+    id?: SortOrder
+    tokenHash?: SortOrder
+    personKey?: SortOrder
+    personName?: SortOrder
+    createdBy?: SortOrder
+    createdAt?: SortOrder
+    expiresAt?: SortOrder
+    challenge?: SortOrder
+    usedAt?: SortOrder
+  }
+
   export type ProductCreateNestedManyWithoutDropInput = {
     create?: XOR<ProductCreateWithoutDropInput, ProductUncheckedCreateWithoutDropInput> | ProductCreateWithoutDropInput[] | ProductUncheckedCreateWithoutDropInput[]
     connectOrCreate?: ProductCreateOrConnectWithoutDropInput | ProductCreateOrConnectWithoutDropInput[]
@@ -17190,6 +20067,19 @@ export namespace Prisma {
     update?: XOR<XOR<ProductUpdateToOneWithWhereWithoutProductArchiveInput, ProductUpdateWithoutProductArchiveInput>, ProductUncheckedUpdateWithoutProductArchiveInput>
   }
 
+  export type PosPasskeyCreatetransportsInput = {
+    set: string[]
+  }
+
+  export type BytesFieldUpdateOperationsInput = {
+    set?: Uint8Array
+  }
+
+  export type PosPasskeyUpdatetransportsInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
   export type NestedStringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -17456,6 +20346,23 @@ export namespace Prisma {
     gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
+
+  export type NestedBytesFilter<$PrismaModel = never> = {
+    equals?: Uint8Array | BytesFieldRefInput<$PrismaModel>
+    in?: Uint8Array[] | ListBytesFieldRefInput<$PrismaModel>
+    notIn?: Uint8Array[] | ListBytesFieldRefInput<$PrismaModel>
+    not?: NestedBytesFilter<$PrismaModel> | Uint8Array
+  }
+
+  export type NestedBytesWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Uint8Array | BytesFieldRefInput<$PrismaModel>
+    in?: Uint8Array[] | ListBytesFieldRefInput<$PrismaModel>
+    notIn?: Uint8Array[] | ListBytesFieldRefInput<$PrismaModel>
+    not?: NestedBytesWithAggregatesFilter<$PrismaModel> | Uint8Array
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBytesFilter<$PrismaModel>
+    _max?: NestedBytesFilter<$PrismaModel>
   }
 
   export type ProductCreateWithoutDropInput = {

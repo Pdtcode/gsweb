@@ -7,7 +7,7 @@ import type { PosPeople } from "@/lib/pos/session";
  *
  * The production dataset is publicly readable, so the settings live in a
  * document whose id contains a dot ("settings.pos"): Sanity only serves those
- * with a token, so the PINs never appear in the public API.
+ * with a token, so the staff list never appears in the public API.
  */
 export const POS_SETTINGS_DOC_ID = "settings.pos";
 
@@ -24,32 +24,26 @@ const sanityClient = createClient({
 
 export interface PosSettings {
   enabled: boolean;
-  /** Who can sign in: the owner PIN ("pin" in the Studio) and the staff list */
+  /** Who can sign in (each with their own passkeys): the owner and the staff list */
   people: PosPeople;
 }
 
 interface SettingsDoc {
   enabled?: boolean;
-  pin?: string;
   ownerName?: string;
-  staff?: Array<{ _key?: string; name?: string; pin?: string; active?: boolean }>;
+  staff?: Array<{ _key?: string; name?: string; active?: boolean }>;
 }
 
-const OFF: PosSettings = { enabled: false, people: { ownerPin: "", ownerName: "", staff: [] } };
+const OFF: PosSettings = { enabled: false, people: { ownerName: "", staff: [] } };
 
 function toSettings(doc: SettingsDoc | null): PosSettings {
-  const ownerPin = doc?.pin?.trim() || "";
-
   return {
-    // The owner PIN is required: without it nobody can refund, so the POS stays closed
-    enabled: doc?.enabled === true && ownerPin !== "",
+    enabled: doc?.enabled === true,
     people: {
-      ownerPin,
       ownerName: doc?.ownerName?.trim() || "Owner",
       staff: (doc?.staff ?? []).map((member) => ({
         key: member._key ?? "",
         name: member.name?.trim() || "Staff",
-        pin: member.pin?.trim() || "",
         // On unless switched off in the Studio
         active: member.active !== false,
       })),
@@ -59,22 +53,16 @@ function toSettings(doc: SettingsDoc | null): PosSettings {
 
 /** Fails closed: if the doc is missing or Sanity errors, the POS is off. */
 export async function getPosSettings(): Promise<PosSettings> {
-  // Local development only: `POS_DEV_PIN=1234 npm run dev` opens the POS
-  // without a Studio doc. NODE_ENV is fixed at build time, so Netlify never
-  // takes this path.
-  if (process.env.NODE_ENV === "development" && process.env.POS_DEV_PIN) {
-    // POS_DEV_STAFF_PIN adds a staff member, to try what staff can't do
-    return toSettings({
-      enabled: true,
-      pin: process.env.POS_DEV_PIN,
-      ownerName: "Dev owner",
-      staff: process.env.POS_DEV_STAFF_PIN ? [{ _key: "dev", name: "Dev staff", pin: process.env.POS_DEV_STAFF_PIN }] : [],
-    });
+  // Local development only: `POS_DEV=1 npm run dev` opens the POS without a
+  // Studio doc (owner "Dev owner", staff "Dev staff"). NODE_ENV is fixed at
+  // build time, so Netlify never takes this path.
+  if (process.env.NODE_ENV === "development" && process.env.POS_DEV) {
+    return toSettings({ enabled: true, ownerName: "Dev owner", staff: [{ _key: "dev", name: "Dev staff" }] });
   }
 
   try {
     const doc = await sanityClient.fetch<SettingsDoc | null>(
-      `*[_id == $id][0]{ enabled, pin, ownerName, staff[]{ _key, name, pin, active } }`,
+      `*[_id == $id][0]{ enabled, ownerName, staff[]{ _key, name, active } }`,
       { id: POS_SETTINGS_DOC_ID },
       { next: { revalidate: SETTINGS_REVALIDATE_SECONDS } },
     );

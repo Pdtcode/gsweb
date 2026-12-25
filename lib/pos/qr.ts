@@ -121,7 +121,7 @@ const siteOrigin = (siteUrl: string) => siteUrl.replace(/\/$/, "");
 /** The link in the QR code: short, on our site, forwarded to Stripe by openQrPayment. */
 export const payUrl = (siteUrl: string, orderId: string) => `${siteOrigin(siteUrl)}/pos/pay/${orderId}`;
 
-async function qrDataUrl(url: string) {
+export async function qrDataUrl(url: string) {
   const svg = await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
 
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
