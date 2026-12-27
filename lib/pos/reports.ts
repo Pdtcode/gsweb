@@ -1,7 +1,7 @@
 import type { PrismaClient } from "@/lib/generated/prisma";
 import { toCents } from "@/lib/pos/pricing";
 import { PosSaleError } from "@/lib/pos/sales";
-import type { PosPeople } from "@/lib/pos/session";
+import type { PosPeople, PosRole } from "@/lib/pos/session";
 
 /**
  * The owner's sales and staff report for a period: totals, each person's
@@ -13,7 +13,7 @@ const MAX_DAYS = 366;
 
 export interface PersonReport {
   name: string;
-  role: "owner" | "admin" | "staff" | "former";
+  role: PosRole | "former";
   canSignIn: boolean;
   sales: number;
   items: number;
@@ -64,7 +64,7 @@ export async function posReport(db: PrismaClient, { from, to, people }: { from: 
   byPerson.set(people.ownerName, blank(people.ownerName, "owner", true));
   for (const member of people.staff) {
     if (!byPerson.has(member.name)) {
-      byPerson.set(member.name, blank(member.name, member.role === "admin" ? "admin" : "staff", member.active));
+      byPerson.set(member.name, blank(member.name, member.role ?? "staff", member.active));
     }
   }
 

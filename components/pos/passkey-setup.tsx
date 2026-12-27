@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
  */
 type State =
   | { name: "checking" }
-  | { name: "ready"; who: string; role: "owner" | "admin" | "staff"; creating: boolean }
+  | { name: "ready"; who: string; role: "owner" | "admin" | "manager" | "staff"; creating: boolean }
   | { name: "invalid"; message: string };
 
 const post = async (path: string, body: unknown) => {

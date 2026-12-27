@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * Refunds a paid POS sale in full: takes back the client's share, refunds the
  * card and puts the items back in stock. Body (optional): { restock: false }
  * to leave the items out of stock, e.g. when they come back damaged.
- * Only the owner or an admin can refund; staff get 403 owner_only.
+ * Only the owner, an admin or a manager can refund; staff get 403 owner_only.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { denied } = await requirePosManager();

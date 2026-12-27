@@ -70,7 +70,7 @@ interface Reader {
 interface PosPerson {
   key: string;
   name: string;
-  role: "owner" | "admin" | "staff";
+  role: "owner" | "admin" | "manager" | "staff";
 }
 
 interface SaleRecord extends Sale {
@@ -220,7 +220,7 @@ export function PosApp() {
       // Cancelled at the Face ID prompt, or no POS passkey on this phone
       setError(
         err instanceof Error && err.name === "NotAllowedError"
-          ? "Sign-in was cancelled, or this phone has no POS passkey. New phone? Ask the owner or an admin for an invite."
+          ? "Sign-in was cancelled, or this phone has no POS passkey. New phone? Ask the owner or a manager for an invite."
           : "Couldn't use a passkey on this device. Try again.",
       );
     } finally {
@@ -438,7 +438,7 @@ function LoginScreen({ busy, onSubmit }: { busy: boolean; onSubmit: () => void }
         {busy ? "Checking…" : "Sign in with passkey"}
       </button>
       <p className="text-sm text-neutral-500">
-        Uses Face ID or your fingerprint. New phone? Ask the owner or an admin to invite it from Admin → Devices.
+        Uses Face ID or your fingerprint. New phone? Ask the owner or a manager to invite it from Admin → Devices.
       </p>
     </div>
   );
@@ -1531,7 +1531,7 @@ function SaleDetail({
         </div>
       )}
 
-      {isPaid(sale) && !canRefund && <p className="text-neutral-500">Only the owner or an admin can refund a sale.</p>}
+      {isPaid(sale) && !canRefund && <p className="text-neutral-500">Only the owner, an admin or a manager can refund a sale.</p>}
 
       {isPaid(sale) && canRefund && !confirming && (
         <button
@@ -1985,7 +1985,7 @@ interface Report {
   };
   people: Array<{
     name: string;
-    role: "owner" | "admin" | "staff" | "former";
+    role: PosPerson["role"] | "former";
     canSignIn: boolean;
     sales: number;
     items: number;
@@ -2090,15 +2090,9 @@ function ReportsPanel({ onError, onSignedOut }: { onError: (message: string | nu
                         <span className="block text-xs text-neutral-500">
                           {person.role === "owner"
                             ? "Owner"
-                            : person.role === "admin"
-                              ? person.canSignIn
-                                ? "Admin · can sign in"
-                                : "Admin · switched off"
-                              : person.role === "former"
+                            : person.role === "former"
                               ? "No longer on the staff list"
-                              : person.canSignIn
-                                ? "Staff · can sign in"
-                                : "Staff · switched off"}
+                              : `${ROLE_NAMES[person.role]} · ${person.canSignIn ? "can sign in" : "switched off"}`}
                         </span>
                       </td>
                       <td className="py-2 pr-3">{person.sales}</td>
@@ -2704,6 +2698,8 @@ interface DevicePerson {
   person: PosPerson;
   /** False: switched off or removed in the Studio; their phones can't sign in */
   active: boolean;
+  /** Whether you may invite or remove their phones (a manager: staff and their own only) */
+  manageable: boolean;
   devices: Array<{ id: string; label: string | null; addedAt: string; lastUsedAt: string | null }>;
 }
 
@@ -2714,8 +2710,8 @@ interface DeviceInvite {
   person: PosPerson;
 }
 
-const ROLE_NAMES = { owner: "Owner", admin: "Admin", staff: "Staff" } as const;
-const canManage = (role: PosPerson["role"] | undefined) => role === "owner" || role === "admin";
+const ROLE_NAMES = { owner: "Owner", admin: "Admin", manager: "Manager", staff: "Staff" } as const;
+const canManage = (role: PosPerson["role"] | undefined) => role === "owner" || role === "admin" || role === "manager";
 
 const shortDate = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
@@ -2788,7 +2784,7 @@ function DevicesPanel({ onError, onSignedOut }: { onError: (message: string | nu
 
   return (
     <div className="flex flex-col gap-4">
-      {people.map(({ person, active, devices }) => (
+      {people.map(({ person, active, manageable, devices }) => (
         <section key={person.key} className="rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-semibold">
@@ -2798,7 +2794,7 @@ function DevicesPanel({ onError, onSignedOut }: { onError: (message: string | nu
                 {active ? "" : " · switched off"}
               </span>
             </h2>
-            {active && (
+            {active && manageable && (
               <button
                 className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-semibold disabled:opacity-50 dark:border-neutral-700"
                 disabled={busy}
@@ -2827,7 +2823,8 @@ function DevicesPanel({ onError, onSignedOut }: { onError: (message: string | nu
                       {device.lastUsedAt ? ` · last used ${shortDate(device.lastUsedAt)}` : ""}
                     </span>
                   </span>
-                  {device.id !== thisDevice &&
+                  {manageable &&
+                    device.id !== thisDevice &&
                     (confirming === device.id ? (
                       <span className="flex gap-2">
                         <button
@@ -2861,8 +2858,9 @@ function DevicesPanel({ onError, onSignedOut }: { onError: (message: string | nu
         </section>
       ))}
       <p className="text-xs text-neutral-500">
-        A removed phone is signed out at once. Switching someone off in the Studio → Store Setup → POS blocks all their phones. Lost
-        your own phone? Use &quot;Invite a new owner device&quot; in the Studio.
+        A removed phone is signed out at once. Switching someone off in the Studio → Store Setup → POS blocks all their phones. Managers
+        can change staff phones and their own; the rest are changed by the owner or an admin, or in the Studio → Store Setup →
+        POS → Devices (also the way back in if every phone is lost).
       </p>
     </div>
   );

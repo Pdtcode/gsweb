@@ -3,8 +3,9 @@ import crypto from "crypto";
 /**
  * POS sign-in is by passkey only (lib/pos/passkeys.ts): no PINs anywhere.
  * Who may sign in comes from Studio → Store Setup → POS: the owner and the
- * staff list, each switchable off. Staff entries are "staff" (sell only) or
- * "admin" (like the owner: refunds, Admin screen, devices).
+ * staff list, each switchable off. Staff entries are "staff" (sell only),
+ * "manager" (refunds, Admin screen, staff phones and their own) or "admin"
+ * (the same as the owner under another title).
  *
  * The cookie holds an expiry, who signed in, which passkey they used and a
  * signature over those. lib/pos/http.ts also checks the passkey hasn't been
@@ -17,10 +18,14 @@ export const POS_SESSION_HOURS = 12;
 export const POS_CHALLENGE_COOKIE = "pos_passkey_challenge";
 export const POS_CHALLENGE_MINUTES = 5;
 
-/** owner and admin can refund and use Admin; staff can only sell */
-export type PosRole = "owner" | "admin" | "staff";
+/** owner, admin and manager can refund and use Admin; staff can only sell */
+export type PosRole = "owner" | "admin" | "manager" | "staff";
+export type PosStaffRole = "staff" | "manager" | "admin";
 
-export const canManage = (role: PosRole | undefined) => role === "owner" || role === "admin";
+export const canManage = (role: PosRole | undefined) => role === "owner" || role === "admin" || role === "manager";
+
+/** A role as stored in the Studio; anything unknown is staff */
+export const staffRole = (role: string | undefined): PosStaffRole => (role === "admin" || role === "manager" ? role : "staff");
 
 export interface PosPerson {
   /** "owner", or "staff-<Studio key>" */
@@ -33,8 +38,8 @@ export interface PosStaffMember {
   key: string;
   name: string;
   active: boolean;
-  /** "admin": same powers as the owner, under their own name. Default staff. */
-  role?: "staff" | "admin";
+  /** "admin": same powers as the owner; "manager": refunds, Admin, staff phones. Default staff. */
+  role?: PosStaffRole;
 }
 
 export interface PosPeople {
@@ -44,6 +49,28 @@ export interface PosPeople {
 
 export const OWNER_KEY = "owner";
 const STAFF_PREFIX = "staff-";
+
+/** The role behind a person key, whether they're switched on or not (a key no longer in the Studio counts as staff). */
+export function roleOfKey(key: string, people: PosPeople): PosRole {
+  if (key === OWNER_KEY) return "owner";
+  const member = key.startsWith(STAFF_PREFIX) ? people.staff.find((m) => `${STAFF_PREFIX}${m.key}` === key) : undefined;
+
+  return staffRole(member?.role);
+}
+
+/**
+ * Whose phones someone may invite or remove in POS Admin → Devices. The owner
+ * and admins: everyone's. A manager: staff phones and their own, never the
+ * owner's, an admin's or another manager's (else they could invite a phone as
+ * someone above them and sign in as them). The Studio's Devices list is not
+ * limited by this.
+ */
+export function canManageDevicesOf(actor: PosPerson, targetKey: string, people: PosPeople): boolean {
+  if (actor.role === "owner" || actor.role === "admin") return true;
+  if (actor.role !== "manager") return false;
+
+  return targetKey === actor.key || roleOfKey(targetKey, people) === "staff";
+}
 
 const hmac = (secret: string, value: string) => crypto.createHmac("sha256", secret).update(value).digest("hex");
 
@@ -56,7 +83,7 @@ export function posAccounts(people: PosPeople): PosPerson[] {
       .map((member) => ({
         key: `${STAFF_PREFIX}${member.key}`,
         name: member.name || "Staff",
-        role: member.role === "admin" ? ("admin" as const) : ("staff" as const),
+        role: staffRole(member.role),
       })),
   ];
 }

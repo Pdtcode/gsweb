@@ -56,14 +56,14 @@ export async function requirePosSession(): Promise<NextResponse | null> {
   return (await requirePosPerson()).denied;
 }
 
-/** Like requirePosPerson, but only the owner or an admin (refunds, Admin screen, devices). */
+/** Like requirePosPerson, but only the owner, an admin or a manager (refunds, Admin screen, devices). */
 export async function requirePosManager(): Promise<PosAuth> {
   const auth = await requirePosPerson();
 
   if (auth.person && !canManage(auth.person.role)) {
     return {
       person: null,
-      denied: NextResponse.json({ error: "Only the owner or an admin can do this", code: "owner_only" }, { status: 403 }),
+      denied: NextResponse.json({ error: "Only the owner, an admin or a manager can do this", code: "owner_only" }, { status: 403 }),
     };
   }
 

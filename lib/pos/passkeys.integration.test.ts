@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, resetDb } from "@/test/db";
 import {
   createInvite,
+  devicePersonKey,
   finishRegistration,
   finishSignIn,
   INVITE_MINUTES,
@@ -263,6 +264,15 @@ describe("signing in with a passkey", () => {
 });
 
 describe("devices in Admin", () => {
+  it("knows whose device it is, removed or not, so an admin can't touch the owner's", async () => {
+    const { passkeyId } = await setUp(owner, "cred-owner");
+
+    expect(await devicePersonKey(db, passkeyId)).toBe("owner");
+    await removeDevice(db, passkeyId, "Peter", clock);
+    expect(await devicePersonKey(db, passkeyId)).toBe("owner");
+    expect(await devicePersonKey(db, "00000000-0000-0000-0000-000000000000")).toBeNull();
+  });
+
   it("lists each person's devices, newest first, without removed ones", async () => {
     await setUp(owner, "cred-owner");
     later(1);

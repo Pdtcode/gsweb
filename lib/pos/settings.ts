@@ -1,6 +1,6 @@
 import { createClient } from "@sanity/client";
 
-import type { PosPeople } from "@/lib/pos/session";
+import { staffRole, type PosPeople } from "@/lib/pos/session";
 
 /**
  * POS settings, edited in Studio → Store Setup → POS.
@@ -46,7 +46,7 @@ function toSettings(doc: SettingsDoc | null): PosSettings {
         name: member.name?.trim() || "Staff",
         // On unless switched off in the Studio
         active: member.active !== false,
-        role: member.role === "admin" ? ("admin" as const) : ("staff" as const),
+        role: staffRole(member.role),
       })),
     },
   };

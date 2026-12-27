@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   canManage,
+  canManageDevicesOf,
+  roleOfKey,
   createSessionToken,
   personByKey,
   readChallengeCookie,
@@ -101,5 +103,55 @@ describe("the sign-in challenge cookie", () => {
     expect(readChallengeCookie([exp, "chal-999", sig].join("."), secret, now)).toBeNull();
     expect(readChallengeCookie(cookie, "other-secret", now)).toBeNull();
     expect(readChallengeCookie(undefined, secret, now)).toBeNull();
+  });
+});
+
+describe("whose phones someone may invite or remove in the POS", () => {
+  const team = people({
+    staff: [
+      { key: "a1", name: "Jamie", active: true },
+      { key: "c3", name: "Pat", active: true, role: "manager" },
+      { key: "d4", name: "Lee", active: false, role: "manager" },
+      { key: "e5", name: "Ana", active: true, role: "admin" },
+    ],
+  });
+  const pat = { key: "staff-c3", name: "Pat", role: "manager" as const };
+  const ana = { key: "staff-e5", name: "Ana", role: "admin" as const };
+
+  it("knows each key's role, switched off or not", () => {
+    expect(roleOfKey("owner", team)).toBe("owner");
+    expect(roleOfKey("staff-a1", team)).toBe("staff");
+    expect(roleOfKey("staff-c3", team)).toBe("manager");
+    expect(roleOfKey("staff-d4", team)).toBe("manager");
+    expect(roleOfKey("staff-e5", team)).toBe("admin");
+    expect(roleOfKey("staff-gone", team)).toBe("staff");
+  });
+
+  it("the owner and admins manage everyone's", () => {
+    for (const who of [owner, ana]) {
+      for (const key of ["owner", "staff-a1", "staff-c3", "staff-d4", "staff-e5"]) expect(canManageDevicesOf(who, key, team)).toBe(true);
+    }
+  });
+
+  it("a manager manages staff and their own phones, never the owner's, an admin's or another manager's", () => {
+    expect(canManageDevicesOf(pat, "staff-a1", team)).toBe(true);
+    expect(canManageDevicesOf(pat, "staff-c3", team)).toBe(true);
+    expect(canManageDevicesOf(pat, "staff-gone", team)).toBe(true);
+    expect(canManageDevicesOf(pat, "owner", team)).toBe(false);
+    expect(canManageDevicesOf(pat, "staff-d4", team)).toBe(false);
+    expect(canManageDevicesOf(pat, "staff-e5", team)).toBe(false);
+  });
+
+  it("staff manage nobody's", () => {
+    expect(canManageDevicesOf(jamie, "staff-a1", team)).toBe(false);
+  });
+});
+
+describe("managers", () => {
+  it("sign in as managers and can refund and use Admin", () => {
+    const withManager = people({ staff: [{ key: "c3", name: "Pat", active: true, role: "manager" }] });
+
+    expect(personByKey("staff-c3", withManager)).toEqual({ key: "staff-c3", name: "Pat", role: "manager" });
+    expect(canManage("manager")).toBe(true);
   });
 });

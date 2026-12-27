@@ -71,7 +71,7 @@ const lib = (deps: PasskeyDeps) => deps.webauthn ?? simpleWebAuthn;
 const clock = (deps: { now?: () => Date }) => (deps.now ?? (() => new Date()))();
 const hash = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
 const invalidInvite = () =>
-  new PosSaleError("invite_invalid", "This invite has expired or was already used. Ask the owner or an admin for a new one.");
+  new PosSaleError("invite_invalid", "This invite has expired or was already used. Ask the owner or a manager for a new one.");
 
 // ---------------------------------------------------------------------------
 // Invites
@@ -222,7 +222,7 @@ export async function finishSignIn(
 ) {
   const now = clock(deps);
   const unknown = () =>
-    new PosSaleError("passkey_unknown", "This passkey can't sign in to the POS. Ask the owner or an admin for a new invite.");
+    new PosSaleError("passkey_unknown", "This passkey can't sign in to the POS. Ask the owner or a manager for a new invite.");
   const credentialId = typeof response?.id === "string" ? response.id : "";
   const passkey = credentialId
     ? await deps.db.posPasskey.findUnique({ where: { credentialId } })
@@ -308,6 +308,13 @@ export async function removeDevice(db: PrismaClient, id: string, by: string, now
 
   if (count === 0) throw new PosSaleError("sale_not_found", "That device was already removed");
   posLog("passkey.removed", { device: id, by });
+}
+
+/** Whose device this is (removed or not), or null if there's no such device. */
+export async function devicePersonKey(db: PrismaClient, id: string): Promise<string | null> {
+  const passkey = await db.posPasskey.findUnique({ where: { id }, select: { personKey: true } });
+
+  return passkey?.personKey ?? null;
 }
 
 /** For every POS request: is the passkey this session was signed in with still theirs and not removed? */
