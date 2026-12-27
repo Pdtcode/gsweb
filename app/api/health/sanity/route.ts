@@ -1,7 +1,7 @@
 import { createClient } from "@sanity/client";
 import { NextResponse } from "next/server";
 
-import { requirePosOwner } from "@/lib/pos/http";
+import { requirePosManager } from "@/lib/pos/http";
 import { checkSanityPrivacy } from "@/lib/sanity-health";
 import { readTokenSource, sanityReadConfig, sanityLiveReadClient } from "@/lib/sanity-read";
 
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  * site can still see its products, without drafts. See docs/system/sanity-privacy.md.
  */
 export async function GET() {
-  const { denied } = await requirePosOwner();
+  const { denied } = await requirePosManager();
 
   if (denied) return denied;
 

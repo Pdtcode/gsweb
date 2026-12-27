@@ -14,7 +14,7 @@ const getPrices = async () => new Map([["hoodie", 80]]);
 const people: PosPeople = {
   ownerName: "Peter",
   staff: [
-    { key: "a", name: "Sam", active: true },
+    { key: "a", name: "Sam", active: true, role: "admin" as const },
     { key: "b", name: "Alex", active: false },
   ],
 };
@@ -119,7 +119,7 @@ describe("POS sales report", () => {
 
     expect(report.people).toEqual([
       { name: "Peter", role: "owner", canSignIn: true, sales: 1, items: 1, takenCents: 8400, refunds: 0, lastSaleAt: clock },
-      { name: "Sam", role: "staff", canSignIn: true, sales: 2, items: 3, takenCents: 25200, refunds: 0, lastSaleAt: clock },
+      { name: "Sam", role: "admin", canSignIn: true, sales: 2, items: 3, takenCents: 25200, refunds: 0, lastSaleAt: clock },
       { name: "Alex", role: "staff", canSignIn: false, sales: 0, items: 0, takenCents: 0, refunds: 0, lastSaleAt: null },
     ]);
   });

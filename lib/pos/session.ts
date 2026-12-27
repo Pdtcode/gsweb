@@ -2,8 +2,9 @@ import crypto from "crypto";
 
 /**
  * POS sign-in is by passkey only (lib/pos/passkeys.ts): no PINs anywhere.
- * Who may sign in comes from Studio → Store Setup → POS: the owner (can
- * refund) and the staff list (can sell, can't refund), each switchable off.
+ * Who may sign in comes from Studio → Store Setup → POS: the owner and the
+ * staff list, each switchable off. Staff entries are "staff" (sell only) or
+ * "admin" (like the owner: refunds, Admin screen, devices).
  *
  * The cookie holds an expiry, who signed in, which passkey they used and a
  * signature over those. lib/pos/http.ts also checks the passkey hasn't been
@@ -16,7 +17,10 @@ export const POS_SESSION_HOURS = 12;
 export const POS_CHALLENGE_COOKIE = "pos_passkey_challenge";
 export const POS_CHALLENGE_MINUTES = 5;
 
-export type PosRole = "owner" | "staff";
+/** owner and admin can refund and use Admin; staff can only sell */
+export type PosRole = "owner" | "admin" | "staff";
+
+export const canManage = (role: PosRole | undefined) => role === "owner" || role === "admin";
 
 export interface PosPerson {
   /** "owner", or "staff-<Studio key>" */
@@ -29,6 +33,8 @@ export interface PosStaffMember {
   key: string;
   name: string;
   active: boolean;
+  /** "admin": same powers as the owner, under their own name. Default staff. */
+  role?: "staff" | "admin";
 }
 
 export interface PosPeople {
@@ -47,7 +53,11 @@ export function posAccounts(people: PosPeople): PosPerson[] {
     { key: OWNER_KEY, name: people.ownerName || "Owner", role: "owner" },
     ...people.staff
       .filter((member) => member.active && member.key)
-      .map((member) => ({ key: `${STAFF_PREFIX}${member.key}`, name: member.name || "Staff", role: "staff" as const })),
+      .map((member) => ({
+        key: `${STAFF_PREFIX}${member.key}`,
+        name: member.name || "Staff",
+        role: member.role === "admin" ? ("admin" as const) : ("staff" as const),
+      })),
   ];
 }
 

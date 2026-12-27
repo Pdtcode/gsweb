@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  canManage,
   createSessionToken,
   personByKey,
   readChallengeCookie,
@@ -33,6 +34,21 @@ describe("who can sign in", () => {
     expect(personByKey("staff-a1", people({ staff: [{ key: "a1", name: "Jamie", active: false }] }))).toBeNull();
     expect(personByKey("staff-zz", people())).toBeNull();
     expect(personByKey("", people())).toBeNull();
+  });
+});
+
+describe("admins", () => {
+  it("sign in under their own name with the admin role, and can do what the owner can", () => {
+    const withAdmin = people({ staff: [{ key: "c3", name: "Peter T", active: true, role: "admin" }] });
+
+    expect(personByKey("staff-c3", withAdmin)).toEqual({ key: "staff-c3", name: "Peter T", role: "admin" });
+    expect(canManage("owner")).toBe(true);
+    expect(canManage("admin")).toBe(true);
+    expect(canManage("staff")).toBe(false);
+  });
+
+  it("anyone without a role is staff", () => {
+    expect(personByKey("staff-a1", people())?.role).toBe("staff");
   });
 });
 

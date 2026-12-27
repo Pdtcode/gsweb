@@ -13,7 +13,7 @@ const MAX_DAYS = 366;
 
 export interface PersonReport {
   name: string;
-  role: "owner" | "staff" | "former";
+  role: "owner" | "admin" | "staff" | "former";
   canSignIn: boolean;
   sales: number;
   items: number;
@@ -63,7 +63,9 @@ export async function posReport(db: PrismaClient, { from, to, people }: { from: 
 
   byPerson.set(people.ownerName, blank(people.ownerName, "owner", true));
   for (const member of people.staff) {
-    if (!byPerson.has(member.name)) byPerson.set(member.name, blank(member.name, "staff", member.active));
+    if (!byPerson.has(member.name)) {
+      byPerson.set(member.name, blank(member.name, member.role === "admin" ? "admin" : "staff", member.active));
+    }
   }
 
   const totals = {

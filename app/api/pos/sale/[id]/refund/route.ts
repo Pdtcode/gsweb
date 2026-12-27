@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { DualSyncService } from "@/lib/dualSyncService";
 import { prismaWrite } from "@/lib/prismaClient";
-import { posErrorResponse, posStripe, requirePosOwner } from "@/lib/pos/http";
+import { posErrorResponse, posStripe, requirePosManager } from "@/lib/pos/http";
 import { refundStripeAppSale } from "@/lib/pos/sales";
 import { stripeAppGateway } from "@/lib/pos/stripe-gateway";
 
@@ -12,10 +12,10 @@ export const dynamic = "force-dynamic";
  * Refunds a paid POS sale in full: takes back the client's share, refunds the
  * card and puts the items back in stock. Body (optional): { restock: false }
  * to leave the items out of stock, e.g. when they come back damaged.
- * Only the owner can refund; staff get 403 owner_only.
+ * Only the owner or an admin can refund; staff get 403 owner_only.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { denied } = await requirePosOwner();
+  const { denied } = await requirePosManager();
 
   if (denied) return denied;
 

@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
  */
 type State =
   | { name: "checking" }
-  | { name: "ready"; who: string; role: "owner" | "staff"; creating: boolean }
+  | { name: "ready"; who: string; role: "owner" | "admin" | "staff"; creating: boolean }
   | { name: "invalid"; message: string };
 
 const post = async (path: string, body: unknown) => {
@@ -95,7 +95,7 @@ export function PasskeySetup() {
         <>
           <p>
               Set up POS sign-in for <strong>{state.who}</strong>
-            {state.role === "owner" ? " (owner)" : ""} on this phone.
+            {state.role === "staff" ? "" : ` (${state.role})`} on this phone.
           </p>
           <p className="text-sm text-neutral-500">
             Your phone saves a passkey and asks for Face ID or your fingerprint. After that you sign in to the POS with it, no PIN.

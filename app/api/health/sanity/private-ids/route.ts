@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { requirePosOwner } from "@/lib/pos/http";
+import { requirePosManager } from "@/lib/pos/http";
 import { posSanityWriter } from "@/lib/pos/sanity-writer";
 import { movePrivateDocs } from "@/lib/sanity-private-ids";
 
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * GET reports what would move; POST moves it. Safe to run again.
  */
 async function run(apply: boolean) {
-  const { denied } = await requirePosOwner();
+  const { denied } = await requirePosManager();
 
   if (denied) return denied;
 

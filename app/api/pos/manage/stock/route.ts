@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { prismaWrite } from "@/lib/prismaClient";
-import { posErrorResponse, requirePosOwner } from "@/lib/pos/http";
+import { posErrorResponse, requirePosManager } from "@/lib/pos/http";
 import { setPosStock } from "@/lib/pos/manage";
 import { sanityAdjustmentLog } from "@/lib/pos/manage-sanity";
 import { posSanityWriter } from "@/lib/pos/sanity-writer";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 /** Owner only. Body: { sku, previousStock, newStock }. 409 stock_changed (with currentStock) if a sale got in first. */
 export async function POST(request: Request) {
-  const { person, denied } = await requirePosOwner();
+  const { person, denied } = await requirePosManager();
 
   if (denied) return denied;
 

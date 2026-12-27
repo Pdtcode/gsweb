@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { parseDiscountInput } from "@/lib/pos/discounts";
 import { sanityDiscountStore } from "@/lib/pos/discounts-sanity";
-import { posErrorResponse, requirePosOwner } from "@/lib/pos/http";
+import { posErrorResponse, requirePosManager } from "@/lib/pos/http";
 import { PosSaleError } from "@/lib/pos/sales";
 import { posSanityWriter } from "@/lib/pos/sanity-writer";
 
@@ -12,7 +12,7 @@ const store = () => sanityDiscountStore(posSanityWriter);
 
 /** Owner only: every POS discount, on or off. */
 export async function GET() {
-  const { denied } = await requirePosOwner();
+  const { denied } = await requirePosManager();
 
   if (denied) return denied;
 
@@ -25,7 +25,7 @@ export async function GET() {
 
 /** Owner only: create ({ ...discount }) or update ({ id, ...discount }) a POS discount. */
 export async function POST(request: Request) {
-  const { denied } = await requirePosOwner();
+  const { denied } = await requirePosManager();
 
   if (denied) return denied;
 
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
 
 /** Owner only: ?id= deletes a POS discount. Past sales keep the discount they got. */
 export async function DELETE(request: Request) {
-  const { denied } = await requirePosOwner();
+  const { denied } = await requirePosManager();
 
   if (denied) return denied;
 

@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
 
 import { prismaWrite } from "@/lib/prismaClient";
-import { posErrorResponse, requirePosOwner } from "@/lib/pos/http";
+import { posErrorResponse, requirePosManager } from "@/lib/pos/http";
 import { createPosProduct, listArchivedProducts } from "@/lib/pos/products";
 import { sanityProductStore } from "@/lib/pos/products-sanity";
 import { posSanityWriter } from "@/lib/pos/sanity-writer";
 
 export const dynamic = "force-dynamic";
 
-/** Owner only: the products removed from the POS (restorable). */
+/** Owner and admins: the products removed from the POS (restorable). */
 export async function GET() {
-  const { denied } = await requirePosOwner();
+  const { denied } = await requirePosManager();
 
   if (denied) return denied;
 
@@ -23,7 +23,7 @@ export async function GET() {
 
 /** Owner only. Body: { name, priceCents, variants: [{ color?, size?, stock }] }. Hidden from the website at first. */
 export async function POST(request: Request) {
-  const { person, denied } = await requirePosOwner();
+  const { person, denied } = await requirePosManager();
 
   if (denied) return denied;
 

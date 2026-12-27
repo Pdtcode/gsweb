@@ -12,7 +12,7 @@ import {
 import type { PrismaClient } from "@/lib/generated/prisma";
 import { posLog } from "@/lib/pos/log";
 import { PosSaleError } from "@/lib/pos/sales";
-import { personByKey, posAccounts, type PosPeople, type PosPerson } from "@/lib/pos/session";
+import { OWNER_KEY, personByKey, posAccounts, type PosPeople, type PosPerson } from "@/lib/pos/session";
 
 /**
  * POS sign-in with passkeys, the only way in (docs/system/pos.md):
@@ -71,7 +71,7 @@ const lib = (deps: PasskeyDeps) => deps.webauthn ?? simpleWebAuthn;
 const clock = (deps: { now?: () => Date }) => (deps.now ?? (() => new Date()))();
 const hash = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
 const invalidInvite = () =>
-  new PosSaleError("invite_invalid", "This invite has expired or was already used. Ask the owner for a new one.");
+  new PosSaleError("invite_invalid", "This invite has expired or was already used. Ask the owner or an admin for a new one.");
 
 // ---------------------------------------------------------------------------
 // Invites
@@ -222,7 +222,7 @@ export async function finishSignIn(
 ) {
   const now = clock(deps);
   const unknown = () =>
-    new PosSaleError("passkey_unknown", "This passkey can't sign in to the POS. Ask the owner for a new invite.");
+    new PosSaleError("passkey_unknown", "This passkey can't sign in to the POS. Ask the owner or an admin for a new invite.");
   const credentialId = typeof response?.id === "string" ? response.id : "";
   const passkey = credentialId
     ? await deps.db.posPasskey.findUnique({ where: { credentialId } })
@@ -286,7 +286,7 @@ export async function listDevices(db: PrismaClient, people: PosPeople) {
 
   for (const p of passkeys) {
     if (!known.has(p.personKey) && !others.has(p.personKey)) {
-      others.set(p.personKey, { key: p.personKey, name: p.personName, role: p.personKey === "owner" ? "owner" : "staff" });
+      others.set(p.personKey, { key: p.personKey, name: p.personName, role: p.personKey === OWNER_KEY ? "owner" : "staff" });
     }
   }
 

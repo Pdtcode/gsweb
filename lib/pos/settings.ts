@@ -31,7 +31,7 @@ export interface PosSettings {
 interface SettingsDoc {
   enabled?: boolean;
   ownerName?: string;
-  staff?: Array<{ _key?: string; name?: string; active?: boolean }>;
+  staff?: Array<{ _key?: string; name?: string; active?: boolean; role?: string }>;
 }
 
 const OFF: PosSettings = { enabled: false, people: { ownerName: "", staff: [] } };
@@ -46,6 +46,7 @@ function toSettings(doc: SettingsDoc | null): PosSettings {
         name: member.name?.trim() || "Staff",
         // On unless switched off in the Studio
         active: member.active !== false,
+        role: member.role === "admin" ? ("admin" as const) : ("staff" as const),
       })),
     },
   };
@@ -62,7 +63,7 @@ export async function getPosSettings(): Promise<PosSettings> {
 
   try {
     const doc = await sanityClient.fetch<SettingsDoc | null>(
-      `*[_id == $id][0]{ enabled, ownerName, staff[]{ _key, name, active } }`,
+      `*[_id == $id][0]{ enabled, ownerName, staff[]{ _key, name, active, role } }`,
       { id: POS_SETTINGS_DOC_ID },
       { next: { revalidate: SETTINGS_REVALIDATE_SECONDS } },
     );

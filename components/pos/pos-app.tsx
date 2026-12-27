@@ -70,7 +70,7 @@ interface Reader {
 interface PosPerson {
   key: string;
   name: string;
-  role: "owner" | "staff";
+  role: "owner" | "admin" | "staff";
 }
 
 interface SaleRecord extends Sale {
@@ -160,7 +160,7 @@ export function PosApp() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // Who is signed in; staff can sell but only the owner can refund
+  // Who is signed in; staff can sell; the owner and admins can also refund and use Admin
   const [me, setMe] = useState<PosPerson | null>(null);
   // Stable, so screens that load data on these don't reload on every redraw
   const toLogin = useCallback(() => setScreen({ name: "login" }), []);
@@ -220,7 +220,7 @@ export function PosApp() {
       // Cancelled at the Face ID prompt, or no POS passkey on this phone
       setError(
         err instanceof Error && err.name === "NotAllowedError"
-          ? "Sign-in was cancelled, or this phone has no POS passkey. New phone? Ask the owner for an invite."
+          ? "Sign-in was cancelled, or this phone has no POS passkey. New phone? Ask the owner or an admin for an invite."
           : "Couldn't use a passkey on this device. Try again.",
       );
     } finally {
@@ -324,8 +324,8 @@ export function PosApp() {
             <IconButton label="History" onClick={() => setScreen({ name: "history" })}>
               <HistoryIcon />
             </IconButton>
-            {/* Owner only (the routes check it too): reports, staff, prices, stock, discounts */}
-            {me?.role === "owner" && (
+            {/* Owner and admins (the routes check it too): reports, staff, prices, stock, discounts */}
+            {canManage(me?.role) && (
               <IconButton label="Admin" onClick={() => setScreen({ name: "admin" })}>
                 <AdminIcon />
               </IconButton>
@@ -355,7 +355,7 @@ export function PosApp() {
           <TabButton active={screen.name === "history"} label="History" onClick={() => setScreen({ name: "history" })}>
             <HistoryIcon />
           </TabButton>
-          {me?.role === "owner" && (
+          {canManage(me?.role) && (
             <TabButton active={screen.name === "admin"} label="Admin" onClick={() => setScreen({ name: "admin" })}>
               <AdminIcon />
             </TabButton>
@@ -409,7 +409,7 @@ export function PosApp() {
       )}
       {screen.name === "history" && (
         <HistoryScreen
-          canRefund={me?.role === "owner"}
+          canRefund={canManage(me?.role)}
           onError={setError}
           onResume={(sale) => {
             localStorage.setItem(ACTIVE_SALE_KEY, sale.orderId);
@@ -438,7 +438,7 @@ function LoginScreen({ busy, onSubmit }: { busy: boolean; onSubmit: () => void }
         {busy ? "Checking…" : "Sign in with passkey"}
       </button>
       <p className="text-sm text-neutral-500">
-        Uses Face ID or your fingerprint. New phone? Ask the owner to invite it from Admin → Devices.
+        Uses Face ID or your fingerprint. New phone? Ask the owner or an admin to invite it from Admin → Devices.
       </p>
     </div>
   );
@@ -1531,7 +1531,7 @@ function SaleDetail({
         </div>
       )}
 
-      {isPaid(sale) && !canRefund && <p className="text-neutral-500">Only the owner can refund a sale.</p>}
+      {isPaid(sale) && !canRefund && <p className="text-neutral-500">Only the owner or an admin can refund a sale.</p>}
 
       {isPaid(sale) && canRefund && !confirming && (
         <button
@@ -1899,7 +1899,7 @@ function ReceiptForm({
 }
 
 // ---------------------------------------------------------------------------
-// Admin (owner only): sales & staff, products (price and stock)
+// Admin (owner and admins): sales & staff, products (price and stock)
 // ---------------------------------------------------------------------------
 
 function AdminScreen({ onError, onSignedOut }: { onError: (message: string | null) => void; onSignedOut: () => void }) {
@@ -1985,7 +1985,7 @@ interface Report {
   };
   people: Array<{
     name: string;
-    role: "owner" | "staff" | "former";
+    role: "owner" | "admin" | "staff" | "former";
     canSignIn: boolean;
     sales: number;
     items: number;
@@ -2090,7 +2090,11 @@ function ReportsPanel({ onError, onSignedOut }: { onError: (message: string | nu
                         <span className="block text-xs text-neutral-500">
                           {person.role === "owner"
                             ? "Owner"
-                            : person.role === "former"
+                            : person.role === "admin"
+                              ? person.canSignIn
+                                ? "Admin · can sign in"
+                                : "Admin · switched off"
+                              : person.role === "former"
                               ? "No longer on the staff list"
                               : person.canSignIn
                                 ? "Staff · can sign in"
@@ -2710,9 +2714,12 @@ interface DeviceInvite {
   person: PosPerson;
 }
 
+const ROLE_NAMES = { owner: "Owner", admin: "Admin", staff: "Staff" } as const;
+const canManage = (role: PosPerson["role"] | undefined) => role === "owner" || role === "admin";
+
 const shortDate = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
-/** Owner only: who can sign in, on which phones; invite a phone, take one away. */
+/** Owner and admins: who can sign in, on which phones; invite a phone, take one away. */
 function DevicesPanel({ onError, onSignedOut }: { onError: (message: string | null) => void; onSignedOut: () => void }) {
   const [people, setPeople] = useState<DevicePerson[] | null>(null);
   const [thisDevice, setThisDevice] = useState<string | null>(null);
@@ -2787,7 +2794,7 @@ function DevicesPanel({ onError, onSignedOut }: { onError: (message: string | nu
             <h2 className="font-semibold">
               {person.name}{" "}
               <span className="text-sm font-normal text-neutral-500">
-                · {person.role === "owner" ? "Owner" : "Staff"}
+                · {ROLE_NAMES[person.role]}
                 {active ? "" : " · switched off"}
               </span>
             </h2>

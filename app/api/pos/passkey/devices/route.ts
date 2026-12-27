@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { prismaWrite } from "@/lib/prismaClient";
-import { posErrorResponse, requirePosOwner } from "@/lib/pos/http";
+import { posErrorResponse, requirePosManager } from "@/lib/pos/http";
 import { inviteLink } from "@/lib/pos/passkey-http";
 import { listDevices, relyingParty, removeDevice } from "@/lib/pos/passkeys";
 import { personByKey } from "@/lib/pos/session";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 /** Owner's Admin → Devices: everyone who can sign in and their devices. */
 export async function GET() {
-  const { denied, passkeyId } = await requirePosOwner();
+  const { denied, passkeyId } = await requirePosManager();
 
   if (denied) return denied;
 
@@ -29,7 +29,7 @@ export async function GET() {
  * { remove: passkeyId } → that device can't sign in any more (and is signed out).
  */
 export async function POST(request: Request) {
-  const { person: owner, denied, passkeyId } = await requirePosOwner();
+  const { person: owner, denied, passkeyId } = await requirePosManager();
 
   if (denied) return denied;
 

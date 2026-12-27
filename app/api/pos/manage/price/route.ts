@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { posErrorResponse, requirePosOwner } from "@/lib/pos/http";
+import { posErrorResponse, requirePosManager } from "@/lib/pos/http";
 import { setPosPrice } from "@/lib/pos/manage";
 import { sanityPriceStore } from "@/lib/pos/manage-sanity";
 import { posSanityWriter } from "@/lib/pos/sanity-writer";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** Owner only. Body: { slug, priceCents }. Writes the Sanity product's price (store and POS read it there). */
 export async function POST(request: Request) {
-  const { denied } = await requirePosOwner();
+  const { denied } = await requirePosManager();
 
   if (denied) return denied;
 

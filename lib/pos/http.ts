@@ -6,7 +6,7 @@ import { prismaWrite } from "@/lib/prismaClient";
 import { posLog, posLogError } from "@/lib/pos/log";
 import { passkeyIsActive } from "@/lib/pos/passkeys";
 import { PosSaleError } from "@/lib/pos/sales";
-import { POS_SESSION_COOKIE, verifySessionToken, type PosPerson } from "@/lib/pos/session";
+import { POS_SESSION_COOKIE, canManage, verifySessionToken, type PosPerson } from "@/lib/pos/session";
 import { getPosSettings } from "@/lib/pos/settings";
 
 /** Signs POS session and challenge cookies. Falls back to the Sanity token, like the site password gate. */
@@ -18,7 +18,7 @@ type PosAuth = { person: PosPerson; passkeyId: string; denied: null } | { person
 
 /**
  * Who is signed in to the POS, or the response to send if nobody is. Every
- * /api/pos route except passkey sign-in/setup calls this (or requirePosOwner) first.
+ * /api/pos route except passkey sign-in/setup calls this (or requirePosManager) first.
  */
 export async function requirePosPerson(): Promise<PosAuth> {
   const deny = (denied: NextResponse): PosAuth => ({ person: null, denied });
@@ -56,14 +56,14 @@ export async function requirePosSession(): Promise<NextResponse | null> {
   return (await requirePosPerson()).denied;
 }
 
-/** Like requirePosPerson, but only the owner (refunds). */
-export async function requirePosOwner(): Promise<PosAuth> {
+/** Like requirePosPerson, but only the owner or an admin (refunds, Admin screen, devices). */
+export async function requirePosManager(): Promise<PosAuth> {
   const auth = await requirePosPerson();
 
-  if (auth.person && auth.person.role !== "owner") {
+  if (auth.person && !canManage(auth.person.role)) {
     return {
       person: null,
-      denied: NextResponse.json({ error: "Only the owner can do this", code: "owner_only" }, { status: 403 }),
+      denied: NextResponse.json({ error: "Only the owner or an admin can do this", code: "owner_only" }, { status: 403 }),
     };
   }
 

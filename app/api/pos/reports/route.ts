@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { prismaWrite } from "@/lib/prismaClient";
-import { posErrorResponse, requirePosOwner } from "@/lib/pos/http";
+import { posErrorResponse, requirePosManager } from "@/lib/pos/http";
 import { posReport } from "@/lib/pos/reports";
 import { getPosSettings } from "@/lib/pos/settings";
 
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * the start and end of the owner's local days). PINs are never included.
  */
 export async function GET(request: Request) {
-  const { denied } = await requirePosOwner();
+  const { denied } = await requirePosManager();
 
   if (denied) return denied;
 

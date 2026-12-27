@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { prismaWrite } from "@/lib/prismaClient";
-import { posErrorResponse, requirePosOwner } from "@/lib/pos/http";
+import { posErrorResponse, requirePosManager } from "@/lib/pos/http";
 import { restorePosProduct } from "@/lib/pos/products";
 import { sanityProductStore } from "@/lib/pos/products-sanity";
 import { posSanityWriter } from "@/lib/pos/sanity-writer";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 /** Owner only. Body: { archiveId }. Undoes a removal (and puts it back online if it was taken off there). */
 export async function POST(request: Request) {
-  const { person, denied } = await requirePosOwner();
+  const { person, denied } = await requirePosManager();
 
   if (denied) return denied;
 
