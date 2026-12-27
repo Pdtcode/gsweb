@@ -2698,6 +2698,8 @@ const NEW_DISCOUNT: PosDiscount = {
 
 interface DevicePerson {
   person: PosPerson;
+  /** False: switched off or removed in the Studio; their phones can't sign in */
+  active: boolean;
   devices: Array<{ id: string; label: string | null; addedAt: string; lastUsedAt: string | null }>;
 }
 
@@ -2779,24 +2781,30 @@ function DevicesPanel({ onError, onSignedOut }: { onError: (message: string | nu
 
   return (
     <div className="flex flex-col gap-4">
-      {people.map(({ person, devices }) => (
+      {people.map(({ person, active, devices }) => (
         <section key={person.key} className="rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-semibold">
-              {person.name} <span className="text-sm font-normal text-neutral-500">· {person.role === "owner" ? "Owner" : "Staff"}</span>
+              {person.name}{" "}
+              <span className="text-sm font-normal text-neutral-500">
+                · {person.role === "owner" ? "Owner" : "Staff"}
+                {active ? "" : " · switched off"}
+              </span>
             </h2>
-            <button
-              className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-semibold disabled:opacity-50 dark:border-neutral-700"
-              disabled={busy}
-              type="button"
-              onClick={async () => {
-                const made = await post({ invite: person.key });
+            {active && (
+              <button
+                className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-semibold disabled:opacity-50 dark:border-neutral-700"
+                disabled={busy}
+                type="button"
+                onClick={async () => {
+                  const made = await post({ invite: person.key });
 
-                if (made) setInvite(made);
-              }}
-            >
-              Invite device
-            </button>
+                  if (made) setInvite(made);
+                }}
+              >
+                Invite device
+              </button>
+            )}
           </div>
           {devices.length === 0 ? (
             <p className="mt-2 text-sm text-neutral-500">No devices yet.</p>

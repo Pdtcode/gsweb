@@ -268,19 +268,35 @@ export async function finishSignIn(
 // Devices (owner's Admin)
 // ---------------------------------------------------------------------------
 
-/** Everyone who can sign in, with their devices (newest first). */
+/**
+ * Everyone who can sign in, with their devices (newest first), then anyone
+ * switched off or removed in the Studio who still has devices (active: false;
+ * those phones can't sign in, but can still be removed).
+ */
 export async function listDevices(db: PrismaClient, people: PosPeople) {
   const passkeys = await db.posPasskey.findMany({
     where: { revokedAt: null },
     orderBy: { createdAt: "desc" },
-    select: { id: true, personKey: true, deviceLabel: true, createdAt: true, lastUsedAt: true },
+    select: { id: true, personKey: true, personName: true, deviceLabel: true, createdAt: true, lastUsedAt: true },
   });
+  const device = (p: (typeof passkeys)[number]) => ({ id: p.id, label: p.deviceLabel, addedAt: p.createdAt, lastUsedAt: p.lastUsedAt });
+  const accounts = posAccounts(people);
+  const known = new Set(accounts.map((a) => a.key));
+  const others = new Map<string, PosPerson>();
 
-  return posAccounts(people).map((person) => ({
+  for (const p of passkeys) {
+    if (!known.has(p.personKey) && !others.has(p.personKey)) {
+      others.set(p.personKey, { key: p.personKey, name: p.personName, role: p.personKey === "owner" ? "owner" : "staff" });
+    }
+  }
+
+  return [
+    ...accounts.map((person) => ({ person, active: true })),
+    ...[...others.values()].map((person) => ({ person, active: false })),
+  ].map(({ person, active }) => ({
     person,
-    devices: passkeys
-      .filter((p) => p.personKey === person.key)
-      .map((p) => ({ id: p.id, label: p.deviceLabel, addedAt: p.createdAt, lastUsedAt: p.lastUsedAt })),
+    active,
+    devices: passkeys.filter((p) => p.personKey === person.key).map(device),
   }));
 }
 

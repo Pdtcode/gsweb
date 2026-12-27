@@ -282,6 +282,18 @@ describe("devices in Admin", () => {
     expect(JSON.stringify(list)).not.toContain("publicKey");
   });
 
+  it("still shows the devices of someone switched off in the Studio, marked as such", async () => {
+    await setUp(sam, "cred-sam");
+    const samOff: PosPeople = { ...people, staff: [{ key: "a1", name: "Sam", active: false }] };
+
+    const list = await listDevices(db, samOff);
+
+    expect(list.map((p) => [p.person.key, p.active, p.devices.length])).toEqual([
+      ["owner", true, 0],
+      ["staff-a1", false, 1],
+    ]);
+  });
+
   it("removing a device signs that phone out", async () => {
     const { passkeyId } = await setUp();
 
